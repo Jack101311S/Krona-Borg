@@ -609,6 +609,87 @@
     .place-panel, .build-drawer, .sheet-modal { bottom: 12px; max-height: 64dvh; }
     .toast { top: 100px; }
   }
+
+  /* ===== Mobil och pekskärm ===== */
+  .cam-tools { display: none; }
+  @media (max-width: 899px), (pointer: coarse) and (max-height: 520px) {
+    html, body { overscroll-behavior: none; }
+
+    /* Resurser: en enda rad som går att svepa i sidled */
+    .top-hud {
+      left: 0; right: 0; margin: 0; max-width: none;
+      top: calc(var(--safe-top) + 6px);
+      padding: 0 8px 4px;
+      display: flex; flex-wrap: nowrap; gap: 4px;
+      overflow-x: auto; overflow-y: hidden;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      touch-action: pan-x;
+      pointer-events: auto;
+      -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+      mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+    }
+    .top-hud::-webkit-scrollbar { display: none; }
+    .top-hud .hud-chip {
+      display: flex; flex-direction: row; align-items: center; justify-content: center;
+      gap: 5px; flex: 0 0 auto; min-width: 0; min-height: 40px; height: 40px; padding: 0 10px;
+    }
+    .top-hud .hud-icon, .top-hud .hud-icon svg { width: 18px; height: 18px; }
+    .top-hud .hud-val { font-size: 15px; }
+
+    /* Nedre raden: status + Bygg i en rad. Klockan flyttas till höger sida. */
+    .bottom-dock { flex-wrap: nowrap; justify-content: flex-start; bottom: calc(var(--safe-bottom) + 8px); }
+    .dock-left { width: 100%; min-width: 0; }
+    .status-square { flex: 1 1 auto; min-width: 0; justify-content: space-between; }
+    .status-square .hud-chip { flex: 1 1 0; min-width: 0; padding: 2px 2px; }
+    .dock-left .build-btn { min-width: 92px; height: 52px; min-height: 52px; padding: 0 14px; }
+    .clock-bar {
+      position: fixed; right: 8px; margin: 0;
+      top: calc(var(--safe-top) + 58px);
+      flex-direction: column; align-items: flex-end; gap: 6px;
+    }
+    .clock-bar .clock-speeds { flex-direction: column; gap: 4px; }
+    .clock-bar .clock-btn, .clock-btn { width: 44px; min-width: 44px; height: 44px; opacity: 0.94; }
+
+    /* Kamerahjälp: vrid och hem */
+    .cam-tools {
+      position: fixed; right: 8px; z-index: 22;
+      top: calc(var(--safe-top) + 58px + 44px + 6px + 3 * 44px + 2 * 4px + 14px);
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .cam-tools .clock-btn { flex: none; width: 44px; height: 44px; min-height: 44px; font-size: 20px; }
+    .clock-bar .clock-btn { flex: none; }
+
+    /* Paneler ligger precis ovanför den nedre raden */
+    .place-panel, .build-drawer, .sheet-modal {
+      bottom: calc(var(--safe-bottom) + 68px);
+      left: 8px; right: 8px;
+      max-height: min(56dvh, calc(100dvh - var(--safe-top) - var(--safe-bottom) - 130px));
+      padding: 12px;
+      gap: 8px;
+    }
+    .place-panel { padding: 10px 12px; gap: 6px; }
+    .place-panel .place-icon { width: 36px; height: 36px; flex: none; }
+    .place-panel .place-title { font-size: 17px; }
+    .build-drawer, .sheet-modal { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+    .build-list { overscroll-behavior: contain; }
+    .cat-tabs { flex-wrap: nowrap; overflow-x: auto; gap: 4px 12px; scrollbar-width: none; }
+    .cat-tabs::-webkit-scrollbar { display: none; }
+    .cat-tab { flex: 0 0 auto; white-space: nowrap; }
+
+    .warn-banner { top: calc(var(--safe-top) + 58px); left: 8px; right: auto; max-width: min(190px, 50vw); }
+    .toast { top: calc(var(--safe-top) + 58px); max-width: calc(100vw - 120px); }
+  }
+  @media (max-width: 899px) and (max-height: 520px), (pointer: coarse) and (max-height: 520px) {
+    .place-panel, .build-drawer, .sheet-modal {
+      max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 118px);
+      max-width: min(560px, calc(100vw - 80px));
+      margin-left: 8px; margin-right: auto;
+    }
+    .cam-tools { display: none; }
+  }
+  .place-btn.rotate { flex: 0 0 auto; padding: 0 14px; display: none; }
+  .place-btn.rotate.show { display: flex; }
 </style>
 </head>
 <body>
@@ -659,6 +740,11 @@
 </nav>
 </div>
 
+<div class="cam-tools" id="camTools">
+  <button type="button" class="bar-btn clock-btn" id="camLeftBtn" aria-label="Vrid kartan åt vänster" title="Vrid vänster">&#8634;</button>
+  <button type="button" class="bar-btn clock-btn" id="camRightBtn" aria-label="Vrid kartan åt höger" title="Vrid höger">&#8635;</button>
+  <button type="button" class="bar-btn clock-btn" id="camHomeBtn" aria-label="Centrera på borgen" title="Centrera på borgen"></button>
+</div>
 <div class="toast" id="toast"></div>
 
 <!-- Flytande placerings- & bekräftelsepanel -->
@@ -675,6 +761,7 @@
     </div>
   </div>
   <div class="place-actions">
+    <button type="button" class="place-btn rotate" id="rotateBuildBtn" aria-label="Vrid byggnaden">&#8635; Vrid</button>
     <button type="button" class="place-btn confirm" id="confirmBuildBtn" disabled>Bygg här</button>
     <button type="button" class="place-btn cancel" id="cancelBuildBtn">Avbryt</button>
   </div>
@@ -4771,9 +4858,9 @@ function renderUnitPanel() {
         : (u.mode || 'near') === 'guard' ? 'Välj en byggnad att vakta'
         : 'Attackerar bara fiender i närheten';
       document.getElementById('unitHint').textContent =
-        pickingGuardBuilding ? 'Klicka på den byggnad soldaten ska vakta'
+        pickingGuardBuilding ? `${TAP} på den byggnad soldaten ska vakta`
         : u.targetId ? 'Anfaller fienden'
-        : u.dest ? 'På väg. Klicka på en annan plats för att ändra.'
+        : u.dest ? `På väg. ${TAP} på en annan plats för att ändra.`
         : modeHint;
     } else {
       const swords = selected.filter(u => u.type === 'sword').length;
@@ -4792,11 +4879,11 @@ function renderUnitPanel() {
       const maxHp = selected.reduce((s, u) => s + unitMaxHp(u), 0);
       document.getElementById('unitStats').textContent = `Total HP ${totalHp}/${maxHp}`;
       document.getElementById('unitHint').textContent =
-        pickingGuardBuilding ? 'Klicka på den byggnad gruppen ska vakta'
+        pickingGuardBuilding ? `${TAP} på den byggnad gruppen ska vakta`
         : commonMode === 'all' ? 'Attackerar alla fiender på ön'
-        : commonMode === 'guard' ? 'Vaktar en byggnad. Klicka dit gruppen ska gå.'
+        : commonMode === 'guard' ? `Vaktar en byggnad. ${TAP} dit gruppen ska gå.`
         : commonMode === 'near' ? 'Attackerar bara fiender i närheten'
-        : 'Klicka dit gruppen ska gå, eller på en fiende för att anfalla';
+        : `${TAP} dit gruppen ska gå, eller på en fiende för att anfalla`;
     }
 
     actionsEl.style.display = 'flex';
@@ -4850,7 +4937,7 @@ function renderUnitPanel() {
     document.getElementById('unitTitle').textContent = `${buildings.length} byggnad${buildings.length > 1 ? 'er' : ''} vald${buildings.length > 1 ? 'a' : ''}`;
     document.getElementById('unitHp').textContent = '';
     document.getElementById('unitStats').textContent = upgradable.length ? `${upgradable.length} kan uppgraderas` : 'Maxnivå';
-    document.getElementById('unitHint').textContent = 'Välj åtgärd. R vrider byggnaderna.';
+    document.getElementById('unitHint').textContent = (IS_TOUCH ? 'Välj åtgärd.' : 'Välj åtgärd. R vrider byggnaderna.');
 
     if (upgradable.length > 0) {
       const btn = document.createElement('button');
@@ -5964,6 +6051,10 @@ function withResIcons(text) {
   });
 }
 
+const IS_TOUCH = window.matchMedia ? window.matchMedia('(pointer: coarse)').matches : false;
+const TAP = IS_TOUCH ? 'Tryck' : 'Klicka';
+const tapLower = IS_TOUCH ? 'tryck' : 'klicka';
+
 function renderPlacePanel() {
   const panel = document.getElementById('placePanel');
   if (!selectedBuildId || !state) {
@@ -5978,14 +6069,16 @@ function renderPlacePanel() {
   document.getElementById('placeTitle').firstChild.textContent = isCastle ? 'Placera din borg' : def.name;
   document.getElementById('placeCosts').innerHTML = formatCostTags(def.cost);
   document.getElementById('cancelBuildBtn').style.display = isCastle ? 'none' : '';
+  document.getElementById('rotateBuildBtn').classList.toggle('show', canRotateType(def.id));
 
   const confirmBtn = document.getElementById('confirmBuildBtn');
   if (!pendingBuildTile) {
     confirmBtn.textContent = isCastle ? 'Placera här' : 'Bygg här';
     document.getElementById('placeCoords').textContent = '';
     document.getElementById('placeBonus').innerHTML = isCastle
-      ? 'Klicka där riket ska börja. R vrider borgen. Fiender landstiger vid kusten.'
-      : 'Rör musen och klicka för att placera · R vrider · Esc avslutar';
+      ? (IS_TOUCH ? 'Tryck där riket ska börja. Dra för att flytta kartan. Fiender landstiger vid kusten.'
+                  : 'Klicka där riket ska börja. R vrider borgen. Fiender landstiger vid kusten.')
+      : (IS_TOUCH ? 'Tryck på en grön ruta för att välja plats' : 'Rör musen och klicka för att placera · R vrider · Esc avslutar');
     document.getElementById('placeBonus').className = 'place-bonus hint';
     confirmBtn.disabled = true;
     return;
@@ -6055,7 +6148,7 @@ function renderBuildList() {
         closeAllDrawers();
         renderBuildList();
         renderPlacePanel();
-        showToast(`Klicka på kartan för att placera ${def.name}`);
+        showToast(`${TAP} på kartan för att placera ${def.name}`);
       }
     });
     list.appendChild(btn);
@@ -6832,6 +6925,7 @@ document.getElementById('unitCloseBtn').addEventListener('click', () => {
 });
 
 // Bekräftelseknappar i placeringspanelen
+document.getElementById('rotateBuildBtn').addEventListener('click', () => rotateWithR());
 document.getElementById('confirmBuildBtn').addEventListener('click', () => {
   if (!selectedBuildId || !pendingBuildTile) return;
   const { x, y } = pendingBuildTile;
@@ -11763,7 +11857,12 @@ Object.assign(controls, {
   minPolarAngle: 0.15,
   maxPolarAngle: 1.3,
   keyPanSpeed: 24,
-  mouseButtons: { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN }
+  mouseButtons: { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN },
+  // Pekskärm: ett finger drar kartan, två fingrar zoomar och vrider
+  touches: { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE },
+  panSpeed: 1.4,
+  rotateSpeed: 0.8,
+  zoomSpeed: 1.2
 });
 controls.listenToKeyEvents(window);
 
@@ -12102,7 +12201,24 @@ function render(dt) {
   drawOverlay(dt, econ);
 }
 
-window.View3D = { render, pick, project, preview, focusMap, focusCastle: focusCastleView, camera, controls };
+// Vrid kameran runt punkten i mitten av skärmen (knappar för pekskärm)
+function rotateView(angle) {
+  const off = camera.position.clone().sub(controls.target);
+  off.applyAxisAngle(UP, angle);
+  camera.position.copy(controls.target).add(off);
+  controls.update();
+}
+window.View3D = { render, pick, project, preview, focusMap, focusCastle: focusCastleView, rotateView, camera, controls };
+
+document.getElementById('camLeftBtn')?.addEventListener('click', () => rotateView(Math.PI / 4));
+document.getElementById('camRightBtn')?.addEventListener('click', () => rotateView(-Math.PI / 4));
+const camHome = document.getElementById('camHomeBtn');
+if (camHome) {
+  camHome.innerHTML = svgIcon('castle', 20);
+  camHome.addEventListener('click', () => focusCastleView());
+}
+// Hindra webbläsaren från att zooma hela sidan med två fingrar (iOS)
+['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault()));
 const size = getViewSize();
 camera.aspect = size.vw / size.vh;
 camera.updateProjectionMatrix();
