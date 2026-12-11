@@ -611,7 +611,6 @@
   }
 
   /* ===== Mobil och pekskärm ===== */
-  .cam-tools { display: none; }
   @media (max-width: 899px), (pointer: coarse) and (max-height: 520px) {
     html, body { overscroll-behavior: none; }
 
@@ -651,13 +650,6 @@
     .clock-bar .clock-speeds { flex-direction: column; gap: 4px; }
     .clock-bar .clock-btn, .clock-btn { width: 44px; min-width: 44px; height: 44px; opacity: 0.94; }
 
-    /* Kamerahjälp: vrid och hem */
-    .cam-tools {
-      position: fixed; right: 8px; z-index: 22;
-      top: calc(var(--safe-top) + 58px + 44px + 6px + 3 * 44px + 2 * 4px + 14px);
-      display: flex; flex-direction: column; gap: 4px;
-    }
-    .cam-tools .clock-btn { flex: none; width: 44px; height: 44px; min-height: 44px; font-size: 20px; }
     .clock-bar .clock-btn { flex: none; }
 
     /* Paneler ligger precis ovanför den nedre raden */
@@ -686,7 +678,6 @@
       max-width: min(560px, calc(100vw - 80px));
       margin-left: 8px; margin-right: auto;
     }
-    .cam-tools { display: none; }
   }
   .place-btn.rotate { flex: 0 0 auto; padding: 0 14px; display: none; }
   .place-btn.rotate.show { display: flex; }
@@ -740,11 +731,6 @@
 </nav>
 </div>
 
-<div class="cam-tools" id="camTools">
-  <button type="button" class="bar-btn clock-btn" id="camLeftBtn" aria-label="Vrid kartan åt vänster" title="Vrid vänster">&#8634;</button>
-  <button type="button" class="bar-btn clock-btn" id="camRightBtn" aria-label="Vrid kartan åt höger" title="Vrid höger">&#8635;</button>
-  <button type="button" class="bar-btn clock-btn" id="camHomeBtn" aria-label="Centrera på borgen" title="Centrera på borgen"></button>
-</div>
 <div class="toast" id="toast"></div>
 
 <!-- Flytande placerings- & bekräftelsepanel -->
@@ -12210,13 +12196,6 @@ function rotateView(angle) {
 }
 window.View3D = { render, pick, project, preview, focusMap, focusCastle: focusCastleView, rotateView, camera, controls };
 
-document.getElementById('camLeftBtn')?.addEventListener('click', () => rotateView(Math.PI / 4));
-document.getElementById('camRightBtn')?.addEventListener('click', () => rotateView(-Math.PI / 4));
-const camHome = document.getElementById('camHomeBtn');
-if (camHome) {
-  camHome.innerHTML = svgIcon('castle', 20);
-  camHome.addEventListener('click', () => focusCastleView());
-}
 // Hindra webbläsaren från att zooma hela sidan med två fingrar (iOS)
 ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault()));
 const size = getViewSize();
