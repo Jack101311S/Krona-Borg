@@ -79,7 +79,7 @@ Exakt utseende på glädjepanelen och husrutan. Var cachen för husens mål läg
 
 ## Utfall av provkörning
 
-Trängselstraffet `crowd` är borttaget helt och sjukdom sänktes (`disease` 0,02 till 0,01), annars gick 100-200 invånare inte att göra glada eller friska även med många tjänster. Provkörning med 150 invånare i 37 radhus: utan tjänster ca 53 % glädje och 48 hälsa, ingen flyttar ut. Med 4 kyrkor, 2 värdshus, 2 torg, domkyrka, park, 2 brunnar och 4 sjukstugor ca 68-72 % glädje och 71 hälsa, och byn växte till 191. Med de gamla talen låg samma välbyggda by på 44 % glädje och 54 hälsa.
+Trängselstraffet `crowd` och sjukdomen `disease` är borttagna helt (vintern drar fortfarande hälsa), annars gick 100-200 invånare inte att göra glada eller friska även med många tjänster. Siffrorna nedan är från ett mellansteg, före att sjukdomen togs bort. Alla provkörningar har skatt 10 % (neutral). Provkörning med 150 invånare i 37 radhus: utan tjänster ca 53 % glädje och 48 hälsa, ingen flyttar ut. Med 4 kyrkor, 2 värdshus, 2 torg, domkyrka, park, 2 brunnar och 4 sjukstugor ca 68-72 % glädje och 71 hälsa, och byn växte till 191. Med de gamla talen låg samma välbyggda by på 44 % glädje och 54 hälsa.
 
 ## Kontroll
 

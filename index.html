@@ -883,10 +883,9 @@ const CONFIG = {
   balance: {
     happyBase: 54, happyScale: 8, happyRate: 0.1,
     healthBase: 52, healthScale: 8, healthRate: 0.1,
-    disease: 0.4,         // sjukdom, lika stor oavsett folkmängd (förr 0,02 per invånare, som gjorde stora byar omöjliga att hålla friska)
     infirmaryMax: 2.5,    // hälsobidrag när sjukstugorna räcker till alla invånare. Mindre täckning ger proportionellt mindre.
     wellHealth: 1.2,      // hälsobidrag till bostäder inom räckvidd av en brunn (per nivå)
-    winterCold: 0.2,      // extra sjukdom på vintern
+    winterCold: 0.2,      // hälsoavdrag på vintern
     heatPerPop: 0.2,      // ved per invånare och dag på vintern (före OUTPUT). Utan ved fryser folk.
     // Boende med egen glädje och hälsa
     baseJoy: { house: 50, townhouse: 62, manor: 74, castle: 60 }, // grundglädje per hustyp
@@ -3312,7 +3311,7 @@ function computeEconomy(s = state) {
   // Sjukstugan räcker bara till så många invånare, sedan sjukdom
   // Sjukstugornas bidrag växer jämnt med antalet tills de räcker till alla invånare
   healthDelta += B.infirmaryMax * Math.min(1, infirmCap / Math.max(1, s.pop));
-  healthDelta -= B.disease + (season.id === 'winter' ? B.winterCold : 0);
+  if (season.id === 'winter') healthDelta -= B.winterCold;
   if (heatShort) { healthDelta -= 1.5; happyDelta -= 0.8; }
   // Glädje och hälsa närmar sig ett mål i stället för att växa utan tak
   // rawHappy och rawHealth är de globala bidragen (lika för alla). Husets mål lägger till husets egen grundglädje
