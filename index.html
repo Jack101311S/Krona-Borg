@@ -1574,92 +1574,146 @@ function mapDistField(n, at, starts, pass) {
 }
 
 // ---------- Floder ----------
-// Floder rinner mot havet längs dalgångar. De är smala uppe i landet och lite bredare vid mynningen.
+// Floder rinner mot havet. Höjdkartan fylls så att allt vatten har en väg ut, flödet räknas upp genom
+// avrinningsträdet och rutor med stort flöde blir flod. Många bäckar flyter ihop till få stora floder,
+// och bredden (1-5 rutor) följer flödet. Flodrutor får t.river = true och går alltid att bygga bro över.
+const RIVER_MAX_WIDTH = 5;
 function carveRivers(tiles, n, rng, height, riverNoise, distSea) {
   const center = Math.floor(n / 2);
   const at = (x, y) => (tiles[y] && tiles[y][x]) || null;
   const fromCenter = t => Math.hypot(t.x - center, t.y - center);
   const all = tiles.flat();
-  const isWater = t => t && t.terrain === 'water';
-  const sinks = new Set(all.filter(isWater));
+  const idx = t => t.y * n + t.x;
+  const wiggle = fbmNoise2(rng, 3, 14);
 
-  const nextOf = new Map();
+  // Havet är vatten som hänger ihop med kartkanten. Sjöar räknas som land i avrinningen och rinner över.
+  const seaKeys = mapFlood(0, 0, (x, y) => { const t = at(x, y); return t && t.terrain === 'water'; }, MAP_DIRS4);
+  const isSea = t => seaKeys.has(t.x + ',' + t.y);
+
+  // Effektiv höjd: terrängen, lite brus som får floderna att slingra, och mitten höjs så att inget rinner genom den
+  const eff = new Float32Array(n * n);
   for (const t of all) {
-    if (isWater(t)) continue;
-    let best = null, bestH = Infinity;
-    for (const [dx, dy] of MAP_DIRS8) {
-      const nb = at(t.x + dx, t.y + dy);
-      if (!nb) continue;
-      let h = isWater(nb) ? -2 : height[nb.y][nb.x];
-      h += distSea[nb.y][nb.x] * 0.028;
-      h += (dx && dy ? 0.012 : 0);
-      h += (riverNoise(nb.x / n, nb.y / n) - 0.5) * 0.07;
-      if (h < bestH) { bestH = h; best = nb; }
-    }
-    if (best) nextOf.set(t, best);
+    let h = height[t.y][t.x] + (riverNoise(t.x / n, t.y / n) - 0.5) * 0.1 + (wiggle(t.x / n, t.y / n) - 0.5) * 0.06;
+    h += distSea[t.y][t.x] * -0.01;
+    if (fromCenter(t) < 9) h += 2;
+    eff[idx(t)] = h;
   }
 
-  const follow = start => {
-    const path = [];
-    const seen = new Set();
-    let cur = start;
-    for (let i = 0; i < n * 3 && cur && !seen.has(cur); i++) {
-      seen.add(cur);
-      if (sinks.has(cur)) {
-        path.push(cur);
-        return path;
-      }
-      if (fromCenter(cur) >= 7) path.push(cur);
-      cur = nextOf.get(cur);
+  // Priority-flood från havet: varje landruta får en förälder närmare havet, så allt vatten når havet
+  const parent = new Int32Array(n * n).fill(-1);
+  const filled = new Float32Array(n * n);
+  const done = new Uint8Array(n * n);
+  const heap = [];
+  const push = (pr, k) => {
+    heap.push([pr, k]);
+    for (let i = heap.length - 1; i > 0;) {
+      const up = (i - 1) >> 1;
+      if (heap[up][0] <= heap[i][0]) break;
+      [heap[up], heap[i]] = [heap[i], heap[up]];
+      i = up;
     }
-    return path.length >= 8 ? path : [];
   };
-
-  const sources = [];
-  const far = (t, d) => sources.every(s => Math.hypot(s.x - t.x, s.y - t.y) >= d);
-  const highs = all.filter(t => t.terrain === 'grass' && fromCenter(t) > 14)
-    .sort((a, b) => (height[b.y][b.x] + distSea[b.y][b.x] * 0.01) - (height[a.y][a.x] + distSea[a.y][a.x] * 0.01));
-
-  const rivers = new Set();
-  const mains = [];
-  const bigCount = 2 + (rng() < 0.5 ? 1 : 0);
-  for (const t of highs) {
-    if (mains.length >= bigCount) break;
-    if (!far(t, 18)) continue;
-    const path = follow(t);
-    if (path.length < 11) continue;
-    if (!path.some(p => sinks.has(p) || isWater(p))) continue;
-    sources.push(t);
-    mains.push(path);
-    for (const p of path) {
-      if (!sinks.has(p) && fromCenter(p) >= 7) rivers.add(p);
+  const pop = () => {
+    const top = heap[0], last = heap.pop();
+    if (heap.length) {
+      heap[0] = last;
+      for (let i = 0; ;) {
+        const l = i * 2 + 1, r = l + 1;
+        let m = i;
+        if (l < heap.length && heap[l][0] < heap[m][0]) m = l;
+        if (r < heap.length && heap[r][0] < heap[m][0]) m = r;
+        if (m === i) break;
+        [heap[m], heap[i]] = [heap[i], heap[m]];
+        i = m;
+      }
+    }
+    return top;
+  };
+  for (const t of all) {
+    if (!isSea(t)) continue;
+    filled[idx(t)] = -1e9;
+    done[idx(t)] = 1;
+    push(-1e9, idx(t));
+  }
+  const order = [];
+  while (heap.length) {
+    const [pr, k] = pop();
+    const cx = k % n, cy = (k - cx) / n;
+    for (const [dx, dy] of MAP_DIRS4) {
+      const nb = at(cx + dx, cy + dy);
+      if (!nb || done[idx(nb)]) continue;
+      const nk = idx(nb);
+      done[nk] = 1;
+      parent[nk] = k;
+      filled[nk] = Math.max(eff[nk], pr + 1e-5);
+      order.push(nk);
+      push(filled[nk], nk);
     }
   }
-  for (const path of mains) {
-    path.forEach((t, idx) => {
-      if (idx / Math.max(1, path.length) < 0.55 || fromCenter(t) < 7.5) return;
-      const to = path[idx + 1] || path[idx - 1] || t;
-      const perps = Math.abs(to.x - t.x) >= Math.abs(to.y - t.y) ? [[0, 1], [0, -1]] : [[1, 0], [-1, 0]];
-      const side = riverNoise(t.x / n, t.y / n) > 0.5 ? perps[0] : perps[1];
-      const nb = at(t.x + side[0], t.y + side[1]);
-      if (nb && nb.terrain === 'grass' && fromCenter(nb) >= 7.5) rivers.add(nb);
-    });
+
+  // Flöde: varje ruta bidrar med sig själv till sin förälder, nedströms
+  const flow = new Int32Array(n * n);
+  for (const t of all) if (!isSea(t)) flow[idx(t)] = 1;
+  for (let i = order.length - 1; i >= 0; i--) {
+    const k = order[i], p = parent[k];
+    if (p >= 0 && flow[k]) flow[p] += flow[k];
   }
-  const wanted = mains.length * 2 + Math.floor(rng() * 3);
-  for (const t of highs) {
-    if (sources.length >= bigCount + wanted) break;
-    if (!far(t, 10) || fromCenter(t) < 11) continue;
-    const path = follow(t);
-    if (path.length < 7 || path.length > 48) continue;
-    const hits = path.some(p => rivers.has(p) || sinks.has(p));
-    if (!hits) continue;
-    sources.push(t);
-    for (const p of path) {
-      if (!sinks.has(p) && fromCenter(p) >= 7) rivers.add(p);
+  let land = 0;
+  for (const t of all) if (t.terrain !== 'water') land++;
+
+  // Trösklar som andel av landytan: bäck börjar, sedan bredd 2, 3, 4 och 5
+  const steps = [0.02, 0.06, 0.12, 0.2, 0.3].map(f => Math.max(2, Math.round(f * land)));
+  const widthOf = f => { let w = 0; for (const s of steps) if (f >= s) w++; return w; };
+
+  const river = new Set();
+  const centerline = new Set();
+  for (const t of all) {
+    const k = idx(t);
+    if (isSea(t) || t.terrain !== 'grass' || fromCenter(t) < 7) continue;
+    const w = widthOf(flow[k]);
+    if (!w) continue;
+    river.add(t);
+    centerline.add(t);
+    if (w === 1) continue;
+    // Bredare flod: en skiva med radie w/2. Jämn bredd förskjuts en halv ruta åt sidan
+    const p = parent[k];
+    const flowsX = (p % n) !== t.x;
+    const side = wiggle(t.x / n, t.y / n) > 0.5 ? 0.5 : -0.5;
+    const cx = flowsX || w % 2 ? 0 : side, cy = flowsX && w % 2 === 0 ? side : 0;
+    const reach = Math.ceil(w / 2) + 1;
+    for (let oy = -reach; oy <= reach; oy++) {
+      for (let ox = -reach; ox <= reach; ox++) {
+        if (Math.hypot(ox - cx, oy - cy) > w / 2 + 0.01) continue;
+        const nb = at(t.x + ox, t.y + oy);
+        if (nb && nb.terrain === 'grass' && fromCenter(nb) >= 7) river.add(nb);
+      }
     }
   }
-  for (const t of rivers) {
-    if (t.terrain === 'grass' && fromCenter(t) >= 7) t.terrain = 'water';
+  // Vid krökar och sammanflöden kan skivorna överlappa så att floden blir för tjock. Ta bort överskottet
+  // (aldrig själva mittlinjen) så att bredden håller sig inom RIVER_MAX_WIDTH.
+  const limit = RIVER_MAX_WIDTH / 2 + 0.5;
+  for (let pass = 0; pass < 3; pass++) {
+    const drop = [];
+    for (const t of river) {
+      if (centerline.has(t)) continue;
+      let landD = 99, openWater = false;
+      for (let oy = -4; oy <= 4; oy++) {
+        for (let ox = -4; ox <= 4; ox++) {
+          const nb = at(t.x + ox, t.y + oy);
+          if (!nb) continue;
+          const d = Math.hypot(ox, oy);
+          if (nb.terrain === 'water' && !river.has(nb)) { if (d <= 4.5) openWater = true; }
+          else if (!river.has(nb) && d < landD) landD = d;
+        }
+      }
+      if (!openWater && landD > limit) drop.push(t);
+    }
+    if (!drop.length) break;
+    for (const t of drop) river.delete(t);
+  }
+  for (const t of river) {
+    t.terrain = 'water';
+    t.river = true;
   }
 }
 
@@ -3327,11 +3381,13 @@ function rotatePlaced(b) {
 }
 
 // ---------- Grunt och djupt vatten ----------
-// Vatten högst två rutor från land är grunt, och bara där går det att bygga broar
+// Vatten högst två rutor från land är grunt, och bara där går det att bygga broar. Floder är alltid grunda.
 const SHALLOW_REACH = 2;
 const depthCache = new WeakMap();
 function isDeep(t, s = state) {
   if (!t || t.terrain !== 'water') return false;
+  // Floder går alltid att bygga bro över, hur breda de än är
+  if (t.river) return false;
   let shallow = depthCache.get(s.tiles);
   if (!shallow) {
     shallow = new Set();

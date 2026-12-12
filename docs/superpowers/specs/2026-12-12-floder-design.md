@@ -1,6 +1,6 @@
 # Större och mer sammanhängande floder – design
 
-Status: godkänd av användaren 2026-12-12. Genomförandet väntar tills ändringen av lönesystem och byggnadspriser i `index.html` är klar. Börja inte före det.
+Status: godkänd och genomförd 2026-12-12. Se `tests/rivers-check.js` för kontrollerna.
 
 ## Syfte
 Floderna ska vara längre, bredare och sammanhängande, som riktiga floder: många bäckar som möts till några stora floder som slingrar mot havet.
