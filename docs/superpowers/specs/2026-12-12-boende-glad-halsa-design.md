@@ -10,7 +10,7 @@ Målet är att varje hus har sin egen glädje (som spelaren ser på en karta), a
 
 ## Mål
 
-1. **Resursraden** högst upp går trä, sten, vete, bröd, guld, fisk, äpplen, kött, öl, järn, träkol, verktyg, vapen, rustning. *(Klart och pushat.)*
+1. **Resursraden** högst upp går guld, trä, sten, vete, bröd, fisk, äpplen, kött, öl, järn, träkol, verktyg, vapen, rustning. *(Klart och pushat.)*
 2. **Glädje per hus.** Varje hustyp har en grundglädje. Närhet till kyrka, domkyrka, värdshus, torg, bageri, herrgård och park höjer den. Skatt, mat, kyla och trängsel drar lika mycket av alla hus.
 3. **Glädjevy.** Klick på Glädje i övre/nedre raden öppnar en vy där varje bostad är färgad från mörkrött (lite glädje) till mörkgrönt (mycket). Ett litet panel visar snitt, förklaring av färgerna och hur många som är missnöjda.
 4. **Husruta.** Klick på ett hus visar husets glädje, vad som just nu höjer och sänker den (med tecken och tal), samt boende och deras hälsa.
