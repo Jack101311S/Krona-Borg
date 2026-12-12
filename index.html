@@ -883,7 +883,9 @@ const CONFIG = {
   balance: {
     happyBase: 54, happyScale: 8, happyRate: 0.1,
     healthBase: 52, healthScale: 8, healthRate: 0.1,
-    disease: 0.01,        // sjukdom per invånare och dag (0,02 gjorde att hälsan aldrig gick att höja vid 100-200 invånare)
+    disease: 0.4,         // sjukdom, lika stor oavsett folkmängd (förr 0,02 per invånare, som gjorde stora byar omöjliga att hålla friska)
+    infirmaryMax: 2.5,    // hälsobidrag när sjukstugorna räcker till alla invånare. Mindre täckning ger proportionellt mindre.
+    wellHealth: 1.2,      // hälsobidrag till bostäder inom räckvidd av en brunn (per nivå)
     winterCold: 0.2,      // extra sjukdom på vintern
     heatPerPop: 0.2,      // ved per invånare och dag på vintern (före OUTPUT). Utan ved fryser folk.
     // Boende med egen glädje och hälsa
@@ -1245,7 +1247,7 @@ const BUILD_DEFS = {
     id: 'infirmary',
     cat: 'economy',
     name: 'Sjukstuga',
-    shortDesc: 'Höjer hälsan och gör att färre dör av sjukdom. Tar 2 rutor.',
+    shortDesc: 'Höjer hälsan i hela riket. Varje sjukstuga räcker till 26 invånare. Tar 2 rutor.',
     yieldText: 'hälsa',
     cost: { gold: 15, wood: 10, stone: 10 },
     maxHp: 150,
@@ -2715,7 +2717,7 @@ function serviceAuraDeltas(s, wf) {
       let best = 0;
       for (const w of wells) {
         const lvlMult = 1 + (w.building.level - 1) * 0.45;
-        if (0.8 * lvlMult > best && inAuraOf(home.x, home.y, home.b.type, home.b.rot, w.x, w.y, w.building)) best = 0.8 * lvlMult;
+        if (CONFIG.balance.wellHealth * lvlMult > best && inAuraOf(home.x, home.y, home.b.type, home.b.rot, w.x, w.y, w.building)) best = CONFIG.balance.wellHealth * lvlMult;
       }
       health += best * home.cap / totalCap;
       const ph = perHome.find(p => p.b === home.b);
@@ -3043,7 +3045,7 @@ function computeEconomy(s = state) {
   let fishUsed = 0, applesUsed = 0, meatUsed = 0;
   let healthDelta = 0;
   let healMult = 1;
-  let infirmHealth = 0, infirmCap = 0; // BALANS: sjukstugor räcker till ett visst antal invånare
+  let infirmCap = 0; // BALANS: sjukstugor räcker till ett visst antal invånare
   const satietyNeed = s.pop * 0.45 * season.needMult * OUTPUT;
   // === KRONA-MAT END: ECON_VARS ===
   let woodInc = 0;
@@ -3175,7 +3177,6 @@ function computeEconomy(s = state) {
         const reqWheat = Math.max(1, Math.round(5 * lvlMult * scale));
         breweries.push({ x, y, reqWheat, fullBeer: 4 * lvlMult * roadMult });
       } else if (b.type === 'infirmary') {
-        infirmHealth += 1.4 * lvlMult * scale;
         infirmCap += 26 * lvlMult * scale;
         healMult = 0.25;
       } else if (b.type === 'harbor') {
@@ -3309,8 +3310,9 @@ function computeEconomy(s = state) {
 
   // === BALANS START: TARGETS ===
   // Sjukstugan räcker bara till så många invånare, sedan sjukdom
-  healthDelta += infirmHealth * Math.min(1, infirmCap / Math.max(1, s.pop));
-  healthDelta -= s.pop * B.disease + (season.id === 'winter' ? B.winterCold : 0);
+  // Sjukstugornas bidrag växer jämnt med antalet tills de räcker till alla invånare
+  healthDelta += B.infirmaryMax * Math.min(1, infirmCap / Math.max(1, s.pop));
+  healthDelta -= B.disease + (season.id === 'winter' ? B.winterCold : 0);
   if (heatShort) { healthDelta -= 1.5; happyDelta -= 0.8; }
   // Glädje och hälsa närmar sig ett mål i stället för att växa utan tak
   // rawHappy och rawHealth är de globala bidragen (lika för alla). Husets mål lägger till husets egen grundglädje
