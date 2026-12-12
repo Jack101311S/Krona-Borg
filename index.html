@@ -495,7 +495,7 @@
   .job-row {
     user-select: none;
     display: grid;
-    grid-template-columns: 44px minmax(0, 1fr) 44px 7ch 44px;
+    grid-template-columns: 44px minmax(0, 1fr) 44px 7ch 44px 10ch;
     align-items: center;
     gap: 4px 8px;
     padding: 4px;
@@ -508,6 +508,10 @@
     white-space: nowrap;
   }
   .job-row .job-name { min-width: 0; }
+  .wage-btn { width: auto; min-width: 0; padding: 0 6px; font-size: 12px; gap: 4px; white-space: nowrap; opacity: 0.75; }
+  .wage-btn.paid { opacity: 1; }
+  .wage-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px 7ch 44px 10ch; align-items: center; gap: 4px 8px; padding: 4px; margin-top: 6px; }
+  .wage-row .staff-mid { width: 7ch; min-width: 7ch; justify-content: center; }
   .job-row .staff-btn[data-job-max] { cursor: pointer; touch-action: manipulation; }
   .job-row.job-ghost {
     position: fixed;
@@ -898,9 +902,10 @@ const CONFIG = {
   },
   // === BALANS END: CONFIG ===
   raids: {
-    firstTurn: 24,
-    intervalTurns: 32,
-    baseStrength: 3
+    firstTurn: 72,       // första räden kommer senare än de följande (18 min)
+    intervalTurns: 56,   // sedan var 14:e minut
+    baseStrength: 3,
+    growthPerWave: 2     // extra fiender för varje våg
   }
 };
 
@@ -939,7 +944,7 @@ const BUILD_DEFS = {
     name: 'Stenväg',
     shortDesc: 'Samma bonus som träväg, men folk går fortare och vägen tål mer. Kan också byggas som bro.',
     yieldText: '+25 % · mer fart',
-    cost: { gold: 1, stone: 2 },
+    cost: { stone: 2 },
     maxHp: 80,
     popCap: 0
   },
@@ -1035,7 +1040,7 @@ const BUILD_DEFS = {
     name: 'Korsvirkeshus',
     shortDesc: 'Två våningar. Plats för +10 invånare. Tar 2 rutor.',
     yieldText: '+10 folk',
-    cost: { gold: 15, wood: 15, stone: 5 },
+    cost: { gold: 30, wood: 15, stone: 5 },
     maxHp: 180,
     popCap: 10,
     size: [2, 1]
@@ -1046,7 +1051,7 @@ const BUILD_DEFS = {
     name: 'Köpmansgård',
     shortDesc: 'Plats för +22 invånare, extra skatt, och glädje till bostäder inom räckvidd. Tar 2×2 rutor.',
     yieldText: '+22 folk',
-    cost: { gold: 50, wood: 40, stone: 30 },
+    cost: { gold: 120, wood: 40, stone: 30 },
     maxHp: 320,
     popCap: 22,
     size: [2, 2],
@@ -1158,7 +1163,7 @@ const BUILD_DEFS = {
     name: 'Bygghytta',
     shortDesc: 'Yrkesbyggare som går fortare, bär dubbelt och bygger tre gånger så fort. Utan den bygger vanliga invånare.',
     yieldText: 'Snabbare byggen',
-    cost: { gold: 10, wood: 10, stone: 5 },
+    cost: { wood: 10, stone: 5 },
     maxHp: 120,
     popCap: 0
   },
@@ -1189,7 +1194,7 @@ const BUILD_DEFS = {
     name: 'Smedja',
     shortDesc: 'Järn och träkol blir verktyg, vapen eller rustning. Välj i rutan.',
     yieldText: 'Järn + träkol → smide',
-    cost: { gold: 10, wood: 10, stone: 10 },
+    cost: { wood: 10, stone: 10 },
     maxHp: 140,
     popCap: 0
   },
@@ -1200,7 +1205,7 @@ const BUILD_DEFS = {
     name: 'Värdshus',
     shortDesc: 'Ger guld och höjer glädjen i bostäder inom räckvidd.',
     yieldText: '+14 guld · glädje',
-    cost: { gold: 15, wood: 10, stone: 5 },
+    cost: { gold: 30, wood: 10, stone: 5 },
     maxHp: 120,
     popCap: 0,
     auraRange: 5
@@ -1235,7 +1240,7 @@ const BUILD_DEFS = {
     name: 'Katedral',
     shortDesc: 'Stor gotisk kyrka. Höjer glädjen mer än två kyrkor, i bostäder inom räckvidd. Ger inget guld. Tar 2×3 rutor.',
     yieldText: 'mycket glädje',
-    cost: { gold: 25, wood: 25, stone: 40 },
+    cost: { gold: 80, wood: 25, stone: 40 },
     maxHp: 320,
     popCap: 0,
     size: [2, 3],
@@ -1248,7 +1253,7 @@ const BUILD_DEFS = {
     name: 'Sjukstuga',
     shortDesc: 'Höjer hälsan i hela riket. Varje sjukstuga räcker till 26 invånare. Tar 2 rutor.',
     yieldText: 'hälsa',
-    cost: { gold: 15, wood: 10, stone: 10 },
+    cost: { gold: 35, wood: 10, stone: 10 },
     maxHp: 150,
     popCap: 0,
     size: [2, 1]
@@ -1259,7 +1264,7 @@ const BUILD_DEFS = {
     name: 'Hamn',
     shortDesc: 'Köp och sälj varor. Måste stå intill vatten. Ger inget guld per årstid. Tar 2 rutor.',
     yieldText: 'handel',
-    cost: { gold: 15, wood: 20, stone: 10 },
+    cost: { gold: 40, wood: 20, stone: 10 },
     maxHp: 140,
     popCap: 0,
     size: [2, 1]
@@ -1272,7 +1277,7 @@ const BUILD_DEFS = {
     name: 'Marknad',
     shortDesc: 'Torgfest och glädje till bostäder inom räckvidd. Ingen handel och inget guld per årstid.',
     yieldText: 'glädje · fest',
-    cost: { gold: 15, wood: 10, stone: 5 },
+    cost: { wood: 10, stone: 5 },
     maxHp: 125,
     popCap: 0,
     auraRange: 5
@@ -1309,7 +1314,7 @@ const BUILD_DEFS = {
     name: 'Försvarsmur',
     shortDesc: 'Tandad stenmur som kopplar ihop med grannmurar och stoppar fiender. Kan även byggas om från trämur.',
     yieldText: '360 HP skydd',
-    cost: { gold: 2, stone: 4 },
+    cost: { stone: 4 },
     maxHp: 360,
     popCap: 0
   },
@@ -1319,7 +1324,7 @@ const BUILD_DEFS = {
     name: 'Vakttorn',
     shortDesc: 'Skjuter pilar mot anfallande fiender inom räckhåll.',
     yieldText: 'Skjuter fiender',
-    cost: { gold: 10, wood: 5, stone: 10 },
+    cost: { gold: 5, wood: 5, stone: 10 },
     maxHp: 280,
     popCap: 0
   },
@@ -3186,6 +3191,28 @@ function computeEconomy(s = state) {
       }
     }
   }
+  // Lön: kostar guld per arbetare och ger gladare folk. Tom kassa betyder utebliven lön.
+  let wageCost = 0, wageHappy = 0, unpaidWorkers = 0;
+  {
+    const paid = wagesPaid(s);
+    const addWage = (id, n, mult) => {
+      const lvl = wageLevel(s, id);
+      if (!lvl || !n) return;
+      if (!paid) { unpaidWorkers += n; return; }
+      wageCost += n * WAGE_LEVELS[lvl].cost * mult;
+      wageHappy += n * WAGE_LEVELS[lvl].happy;
+    };
+    for (const g of JOB_GROUP_DEFS) {
+      if (!WAGE_GROUPS.has(g.id)) continue;
+      let n = 0;
+      for (const t of groupBuildings(s, g)) n += wf.staffed.get(`${t.x},${t.y}`) || 0;
+      addWage(g.id, n, 1);
+    }
+    addWage('soldier', (s.units || []).length, SOLDIER_WAGE_MULT);
+    happyDelta += wageHappy / Math.max(1, s.pop);
+    happyDelta -= 0.5 * Math.min(1, unpaidWorkers / Math.max(1, s.pop));
+    goldExp += wageCost;
+  }
   // Tjänster och brunnar är lokala: varje bostad får sina egna bidrag (se homeTargets nedan)
   const aura = serviceAuraDeltas(s, wf);
 
@@ -3343,6 +3370,8 @@ function computeEconomy(s = state) {
     goldNet: goldInc - goldExp,
     goldInc,
     goldExp,
+    wageExp: wageCost * OUTPUT,
+    unpaidWorkers,
     wheatNet: wheatInc - wheatUsed,
     wheatInc,
     wheatUsed,
@@ -3919,13 +3948,13 @@ const goods = v => perSeason(v * OUTPUT);
 const yearOf = turn => Math.floor((turn - 1) / (CONFIG.seasonDays * CONFIG.seasons.length)) + 1;
 
 // ---------- Lager: varje resurs har ett tak ----------
-// Borgen är ett litet lager för allt. Guldet ligger i skattkistan och har inget tak.
+// Borgen är ett litet lager för allt. Guldet ryms mest i skattkammaren (300 per nivå).
 const STORE_CAP = {
-  castle:    { gold: 20, wood: 40, stone: 40, wheat: 40, bread: 40,
+  castle:    { gold: 50, wood: 40, stone: 40, wheat: 40, bread: 40,
     fish: 40, apples: 40, meat: 40, beer: 40,
     iron: 40, charcoal: 40, tools: 40, weapons: 40, armor: 40
   },
-  treasury:  { gold: 100 },
+  treasury:  { gold: 300 },
   warehouse: { wood: 60, stone: 60, iron: 60, charcoal: 60, tools: 60, weapons: 60, armor: 60 },
   granary:   { wheat: 60, bread: 60, fish: 60, apples: 60, meat: 60, beer: 60 },
   // === NYA-BYGGNADER START: STORE_CAP ===
@@ -4129,6 +4158,34 @@ const JOB_GROUP_DEFS = [
   { id: 'harbor', name: 'Hamn', icon: 'harbor', types: ['harbor'] },
   { id: 'tower', name: 'Vakt', icon: 'tower', types: ['tower'] }
 ];
+// ---------- Lön: ändrar bara hur effektiv byggnaden är, och gör folket gladare ----------
+// BALANS: cost är guld per arbetare och dag före OUTPUT, happy är glädje (som andra poster i happyDelta) när alla arbetar
+const WAGE_LEVELS = [
+  { name: 'Ingen', eff: 1, cost: 0, happy: 0 },
+  { name: 'Normal', eff: 1.15, cost: 0.18, happy: 0.3 },
+  { name: 'Hög', eff: 1.3, cost: 0.54, happy: 0.8 }
+];
+const SOLDIER_WAGE_MULT = 3; // soldater är yrkesmän och kostar mer
+const WAGE_GROUPS = new Set(['farm', 'mill', 'bakery', 'fishery', 'orchard', 'pasture', 'wood', 'quarry', 'ironmine', 'smithy', 'tower']);
+const WAGE_DEFAULT = { tower: 1, soldier: 1 };
+function wageLevel(s, id) {
+  const v = s.wages && s.wages[id];
+  return v == null ? (WAGE_DEFAULT[id] ?? 0) : Math.max(0, Math.min(WAGE_LEVELS.length - 1, v | 0));
+}
+// Lön betalas bara så länge det finns guld i kassan
+const wagesPaid = s => (s.gold || 0) > 0;
+function wageEff(s, id) {
+  if (!wagesPaid(s)) return 1;
+  if (id !== 'soldier' && !WAGE_GROUPS.has(id)) return 1;
+  return WAGE_LEVELS[wageLevel(s, id)].eff;
+}
+function cycleWage(id) {
+  if (id !== 'soldier' && !WAGE_GROUPS.has(id)) return;
+  state.wages = state.wages || {};
+  state.wages[id] = (wageLevel(state, id) + 1) % WAGE_LEVELS.length;
+  econMemo = null;
+  applyStaffing();
+}
 const JOB_GROUP_BY_TYPE = Object.fromEntries(JOB_GROUP_DEFS.flatMap(g => g.types.map(t => [t, g])));
 
 function defaultJobOrder() {
@@ -4192,7 +4249,7 @@ function jobScale(wf, x, y, b) {
   if (!b || !JOBS[b.type]) return 1;
   const cap = jobCap(b);
   if (!cap) return 0;
-  return (wf.staffed.get(`${x},${y}`) || 0) / cap;
+  return (wf.staffed.get(`${x},${y}`) || 0) / cap * (wf.eff?.get(jobGroupOf(b.type)?.id) ?? 1);
 }
 
 function jobList(s = state) {
@@ -4215,6 +4272,7 @@ function getWorkforce(s = state) {
   const idle = new Set();
   const staffed = new Map();
   const building = [];
+  const eff = new Map([...WAGE_GROUPS].map(id => [id, wageEff(s, id)]));
   for (const gid of s.jobOrder) {
     const group = JOB_GROUP_DEFS.find(g => g.id === gid);
     if (!group || !groupHasWork(s, group)) continue;
@@ -4255,7 +4313,7 @@ function getWorkforce(s = state) {
       }
     }
   }
-  return { idle, working, soldiers, free: Math.max(0, free), staffed, building };
+  return { idle, working, soldiers, free: Math.max(0, free), staffed, building, eff };
 }
 
 function adjustWanted(x, y, delta) {
@@ -4336,6 +4394,27 @@ function groupGot(wf, s, group) {
   if (group.extra === 'sites') n += wf.building.filter(t => t.building?.build).length;
   return n;
 }
+function wageButton(id) {
+  const lvl = wageLevel(state, id);
+  const L = WAGE_LEVELS[lvl];
+  const mult = id === 'soldier' ? SOLDIER_WAGE_MULT : 1;
+  const per = Math.round(L.cost * mult * OUTPUT * CONFIG.seasonDays * 10) / 10;
+  const tip = `Lön: ${L.name}. ` + (lvl
+    ? `+${Math.round((L.eff - 1) * 100)} % ${id === 'soldier' || id === 'tower' ? 'anfallstakt' : 'effektivitet'}, gladare folk. Kostar ${per} guld per arbetare och årstid.`
+    : 'Ingen lön och ingen bonus. Tryck för att höja.');
+  return `<button type="button" class="act-btn staff-btn wage-btn${lvl ? ' paid' : ''}" data-wage="${id}" aria-label="Lön ${L.name}" title="${tip}">${svgIcon('gold', 16)} ${L.name}</button>`;
+}
+function soldierWageRow() {
+  if (!(state.units || []).length && !finishedBarracks().length) return '';
+  return `<div class="staff-box wage-row">
+      <span></span>
+      <div class="job-name">${svgIcon('tower', 18)} Soldater</div>
+      <span></span>
+      <div class="staff-mid">${(state.units || []).length}</div>
+      <span></span>
+      ${wageButton('soldier')}
+  </div>`;
+}
 function jobOverview() {
   const groups = visibleJobGroups();
   if (!groups.length) return '<div class="sheet-sub">Inga arbetsplatser än. Bygg till exempel en veteåker.</div>';
@@ -4349,14 +4428,17 @@ function jobOverview() {
       const got = groupGot(wf, state, g);
       const first = groupBuildings(state, g)[0];
       const open = first ? `data-open="${first.x},${first.y}"` : '';
+      const wageBtn = WAGE_GROUPS.has(g.id) ? wageButton(g.id) : '<span></span>';
       return `<div class="staff-box job-row" data-job="${g.id}">
           <button type="button" class="act-btn staff-btn job-drag" data-job-drag="${g.id}" aria-label="Dra ${g.name}" title="Dra för att ändra ordning">${svgIcon('grip', 18)}</button>
           <button type="button" class="job-name" ${open} title="${g.name}">${i + 1}. ${svgIcon(g.icon, 18)} ${g.name}</button>
           <button type="button" class="act-btn staff-btn" data-job-max="${g.id},-1" ${max <= 0 ? 'disabled' : ''} aria-label="Färre ${g.name}" title="Färre arbetare">${svgIcon('minus', 18)}</button>
           <div class="staff-mid${got < max ? ' short' : ''}" title="${got} arbetar. Tak ${max} av ${cap} platser.">${got}/${cap}</div>
           <button type="button" class="act-btn staff-btn" data-job-max="${g.id},1" ${max >= cap ? 'disabled' : ''} aria-label="Fler ${g.name}" title="Fler arbetare">${svgIcon('plus', 18)}</button>
+          ${wageBtn}
       </div>`;
     }).join('')}
+    ${soldierWageRow()}
   </div>`;
 }
 
@@ -4388,7 +4470,7 @@ const UNIT_DEFS = {
   sword: { name: 'Svärdsman', cost: { gold: 10, bread: 3, weapons: 1 }, hp: 140, atk: 14, armor: 6, range: 1, speed: 1.1 },
   archer: { name: 'Bågskytt', cost: { gold: 10, wood: 4, bread: 2, weapons: 1 }, hp: 85, atk: 9, armor: 2, range: 3, speed: 0.75 }
 };
-const UNIT_UPKEEP = 2;
+const UNIT_UPKEEP = 1; // plus lön (se WAGE_LEVELS)
 let selectedUnitIds = new Set();
 let selectedTiles = []; // [{ x, y }] för markerade byggnader eller skog/berg
 let pickingGuardBuilding = false;
@@ -4518,7 +4600,7 @@ function recruitButtons() {
     return `<button type="button" class="act-btn primary" data-recruit="${type}" ${recruitProblem(type) ? 'disabled' : ''}>${d.name} ${formatCostTags(d.cost)}</button>`;
   }).join('');
 }
-const recruitHelp = () => `Varje soldat tar 1 ledig invånare och kostar ${goods(UNIT_UPKEEP)} guld per årstid.`;
+const recruitHelp = () => `Varje soldat tar 1 ledig invånare och kostar ${goods(UNIT_UPKEEP)} guld per årstid, plus lön.`;
 // Varor säljs billigare än de köps in. Priserna följer årstiden.
 const TRADE_LOT = 5;
 const TRADE_GOODS = {
@@ -4788,6 +4870,10 @@ function bindRecruitButtons(root) {
     const [id, delta] = btn.dataset.jobMax.split(',');
     adjustGroupMax(id, Number(delta));
   }));
+  root.querySelectorAll('[data-wage]').forEach(btn => btn.addEventListener('click', () => {
+    sound.click();
+    cycleWage(btn.dataset.wage);
+  }));
   root.querySelectorAll('[data-open]').forEach(btn => btn.addEventListener('click', () => {
     sound.click();
     openTileSheet(...btn.dataset.open.split(',').map(Number));
@@ -4800,7 +4886,7 @@ function bindJobDrag(root) {
   if (!list) return;
   list.addEventListener('pointerdown', e => {
     if (e.button) return;
-    if (e.target.closest('[data-job-max]')) return;
+    if (e.target.closest('[data-job-max], [data-wage]')) return;
     const fromHandle = e.target.closest('[data-job-drag]');
     if (e.pointerType === 'touch' && !fromHandle) return;
     const row = e.target.closest('.job-row');
@@ -4889,7 +4975,7 @@ function bindJobDrag(root) {
 function attackWith(u, e) {
   const d = UNIT_DEFS[u.type];
   e.hp -= d.atk;
-  u.cd = CONFIG.strikeSeconds;
+  u.cd = CONFIG.strikeSeconds / wageEff(state, 'soldier');
   if (d.range > 1) arrows.push({ sx: u.x + 0.5, sy: u.y + 0.5, tx: e.x + 0.5, ty: e.y + 0.5, t: 0 });
   spawnBurst(e.x, e.y, '#60a5fa', 8);
   spawnFloatingText(e.x, e.y, `-${d.atk} HP`, '#93c5fd');
@@ -5379,6 +5465,10 @@ function getNextRaidTurnInfo() {
   return { turnsLeft, seconds, imminent: turnsLeft <= 1 };
 }
 
+function raidDaysText(turnsLeft) {
+  return turnsLeft === 1 ? '1 dag' : `${turnsLeft} dagar`;
+}
+
 function getCoastalThreatTiles() {
   const raidInfo = getNextRaidTurnInfo();
   const list = [];
@@ -5553,10 +5643,10 @@ function raidSteal(e) {
     if (got > 0) addGoods(key, -got);
     return got;
   };
-  const gold = take('gold', 5 + wave * 3);
-  const wood = take('wood', 4 + wave * 2);
-  const bread = take('bread', 3 + wave);
-  const stone = gold + wood + bread === 0 ? take('stone', 4 + wave) : 0;
+  const gold = take('gold', 8 + wave * 6);
+  const wood = take('wood', 6 + wave * 4);
+  const bread = take('bread', 4 + wave * 2);
+  const stone = gold + wood + bread === 0 ? take('stone', 6 + wave * 3) : 0;
   const bits = [
     gold && `${gold} guld`,
     wood && `${wood} trä`,
@@ -5668,7 +5758,7 @@ function raidWave(turn) {
   return Math.floor((turn - CONFIG.raids.firstTurn) / CONFIG.raids.intervalTurns);
 }
 function getRaidSize(turn) {
-  return CONFIG.raids.baseStrength + raidWave(turn);
+  return CONFIG.raids.baseStrength + raidWave(turn) * CONFIG.raids.growthPerWave;
 }
 
 // Väljer en egen ruta åt varje fiende så länge det finns lediga
@@ -5723,7 +5813,7 @@ function spawnEnemiesIfDue() {
       used.add(`${target.x},${target.y}`);
     }
     const { mission, target } = packed;
-    const hp = 52 + wave * 14;
+    const hp = 60 + wave * 26;
     const wrecksLeft = mission === 'castle' ? 4 : 1;
     const foe = {
       id: Date.now() + '_' + i + '_' + Math.random(),
@@ -5731,7 +5821,7 @@ function spawnEnemiesIfDue() {
       y: ey,
       hp,
       maxHp: hp,
-      atk: 12 + wave * 3,
+      atk: 12 + wave * 5,
       mission,
       tx: target.x,
       ty: target.y,
@@ -5777,7 +5867,9 @@ function fireArrow(fromX, fromY, e, dmg, height = 0.55) {
 }
 function updateTowers(dt) {
   if (!state.enemies.length) return;
-  const idle = getWorkforce().idle;
+  const wf = getWorkforce();
+  const idle = wf.idle;
+  const towerEff = wf.eff.get('tower') || 1;
   for (const row of state.tiles) {
     for (const t of row) {
       const b = t.building;
@@ -5807,7 +5899,7 @@ function updateTowers(dt) {
       } else {
         fireArrow(t.x + 0.5, t.y + 0.5, foes[0], dmg, 0.85);
       }
-      towerCooldowns.set(b, CONFIG.strikeSeconds);
+      towerCooldowns.set(b, CONFIG.strikeSeconds / (isCastle ? 1 : towerEff));
     }
   }
   state.enemies = state.enemies.filter(e => e.hp > 0);
@@ -6159,6 +6251,7 @@ function loadGame() {
     state.taxRate = normalizeTax(state.taxRate);
     ensureJobOrder(state);
     if (!state.jobMax || typeof state.jobMax !== 'object') state.jobMax = {};
+    if (!state.wages || typeof state.wages !== 'object') state.wages = {};
     for (const row of state.tiles) {
       for (const tt of row) {
         if (tt.building?.type === 'smithy' && !tt.building.craft) tt.building.craft = 'tools';
@@ -6347,12 +6440,12 @@ const niceCost = v => v <= 5 ? Math.max(1, Math.round(v)) : Math.round(v / 5) * 
 // Träväg kan bli stenväg, allt annat har tre nivåer
 const maxLevel = type => type === 'road' || type === 'woodwall' ? 2 : 3;
 function upgradeCost(b) {
-  if (b.type === 'road') return { gold: 1, stone: 2 };
-  // Trämuren byggs om till en stenmur (kostar lite guld, som en ny stenmur, men ingen ny mur ska bli dyrare)
-  if (b.type === 'woodwall') return { gold: 1, stone: 4 };
+  if (b.type === 'road') return { stone: 2 };
+  // Trämuren byggs om till en stenmur (kostar som en ny stenmur, ingen ny mur ska bli dyrare)
+  if (b.type === 'woodwall') return { stone: 4 };
   if (b.type === 'castle') return b.level === 1
-    ? { gold: 20, wood: 20, stone: 20 }
-    : { gold: 40, wood: 30, stone: 40 };
+    ? { gold: 60, wood: 20, stone: 20 }
+    : { gold: 150, wood: 30, stone: 40 };
   const cost = {};
   for (const [key, v] of Object.entries(BUILD_DEFS[b.type].cost)) if (v) cost[key] = niceCost(v * (b.level + 0.5));
   return cost;
@@ -6594,7 +6687,8 @@ function openHudSheet(key) {
         <div class="stat-box"><div class="stat-label">I kassan</div><div class="stat-num">${Math.floor(state.gold || 0)}</div></div>
         <div class="stat-box"><div class="stat-label">Lagertak</div><div class="stat-num">${state.castle ? storeCap('gold') : '–'}</div></div>
         <div class="stat-box"><div class="stat-label">Skatter (${state.pop} folk)</div><div class="stat-num pos">+${perSeason(econ.goldInc)}</div></div>
-        <div class="stat-box"><div class="stat-label">Underhåll (soldater, torn, hus)</div><div class="stat-num neg">-${perSeason(econ.goldExp)}</div></div>
+        <div class="stat-box"><div class="stat-label">Underhåll (soldater, torn, hus)</div><div class="stat-num neg">-${perSeason(econ.goldExp - econ.wageExp)}</div></div>
+        <div class="stat-box"><div class="stat-label">Löner</div><div class="stat-num neg">-${perSeason(econ.wageExp)}</div></div>
         <div class="stat-box"><div class="stat-label">Glädje från skatt</div><div class="stat-num ${happyTax >= 0 ? 'pos' : 'neg'}">${happyTax >= 0 ? '+' : ''}${happyTax}%/årstid</div></div>
       </div>
       ${state.tiles.flat().some(t => t.building?.type === 'treasury' && !t.building.build) ? fullNote(['gold']) : '<div class="sheet-sub neg">Ingen skatt kommer in. Bygg en skattkammare.</div>'}
@@ -6844,8 +6938,8 @@ function updateWarnBanner(econ) {
   const nEnemies = state.enemies.length;
   if (nEnemies > 0) {
     lines.push(nEnemies === 1 ? 'En viking anfaller' : 'Vikingarna anfaller');
-  } else if (raidInfo.seconds <= 60) {
-    lines.push('Vikingarna kommer inom kort');
+  } else if (raidInfo.turnsLeft <= 4) {
+    lines.push(`Vikingarna landstiger om ${raidDaysText(raidInfo.turnsLeft)}`);
   }
   const stock = (state.bread || 0) + (state.fish || 0) + (state.apples || 0) + (state.meat || 0);
   const extra = (state.fish || 0) + (state.apples || 0) + (state.meat || 0);
@@ -6910,7 +7004,7 @@ function updateHud() {
   const seasonChip = document.getElementById('chipSeason');
   seasonChip.title = state.enemies.length > 0
     ? `${econ.season.name} · ${state.enemies.length} ${state.enemies.length === 1 ? 'fiende' : 'fiender'}`
-    : `${econ.season.name} · räd om ${raidInfo.seconds} s`;
+    : `${econ.season.name} · räd om ${raidDaysText(raidInfo.turnsLeft)}`;
   if (state.enemies.length > 0 || raidInfo.imminent) seasonChip.classList.add('alert');
   else seasonChip.classList.remove('alert');
 
@@ -7310,7 +7404,7 @@ function playLook(radius = 8) {
     `fisk ${Math.floor(state.fish || 0)} (${sign(perSeason(econ.fishNet || 0))}) äpplen ${Math.floor(state.apples || 0)} (${sign(perSeason(econ.applesNet || 0))}) kött ${Math.floor(state.meat || 0)} (${sign(perSeason(econ.meatNet || 0))}) öl ${Math.floor(state.beer || 0)} (${sign(perSeason(econ.beerNet || 0))})`,
     `järn ${Math.floor(state.iron || 0)} träkol ${Math.floor(state.charcoal || 0)} verktyg ${Math.floor(state.tools || 0)} vapen ${Math.floor(state.weapons || 0)} rustning ${Math.floor(state.armor || 0)}`,
     `folk ${state.pop}/${cap || '–'} glädje ${Math.round(state.happiness)}% hälsa ${Math.round(state.health == null ? 80 : state.health)} skatt ${taxInfo(state.taxRate).pct}% lediga ${getWorkforce().free} soldater ${state.units.length} fiender ${state.enemies.length}`,
-    state.castle ? `borg ${state.castle.x},${state.castle.y} · räd om ${raid.seconds} s` : 'ingen borg — bygg castle X Y på gräs'
+    state.castle ? `borg ${state.castle.x},${state.castle.y} · räd om ${raidDaysText(raid.turnsLeft)}` : 'ingen borg — bygg castle X Y på gräs'
   ];
   const wf = getWorkforce();
   const built = [];
