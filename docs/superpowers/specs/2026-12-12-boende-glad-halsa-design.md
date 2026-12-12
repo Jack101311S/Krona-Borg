@@ -17,11 +17,14 @@ Målet är att varje hus har sin egen glädje (som spelaren ser på en karta), a
 5. **Utflyttning.** Ingen flyttar automatiskt. Under 40 % glädje *börjar* invånarna i huset flytta ut. Oddsen per boende och dag växer kvadratiskt ju lägre glädjen är, så varje hus har sin egen takt.
 6. **Hälsa per invånare.** Snittet visas i menyn. Frisk invånare dör inte. Låg hälsa ger bara ökad *risk* per dag, ingen tröskel där någon dör direkt.
 
+7. **Sammanhängande floder och åar.** Floder och åar på kartan ska bilda obrutna vattendrag från källa till hav eller sjö, utan avbrott av land mitt i. Ändringen sitter i kartgenereringen (`carveRivers` i `generateMap`) och är skild från glädje och hälsa. Byggaren undersöker först var luckorna uppstår (t.ex. att rutor nära kartans mitt hoppas över, att diagonala steg i banan lämnar hörn utan vatten, eller att bifloder kapas) och rättar det utan att ändra resten av terrängen.
+
 ## Icke-mål
 
 - Inga namn eller id på invånare, ingen individuell livshistoria.
 - Byinvånarna (figurerna som bär varor) ändras inte och bor inte i sina hus.
 - Inga nya byggnader. Ingen ny omvägning av ekonomin, bara glädje och hälsa.
+- Flodändringen ändrar inte var berg, skog, hav eller startplatsen hamnar mer än vad som behövs för att vattnet ska hänga ihop.
 - Ingen omtrimning av hela balansen. Snittglädjen i ett typiskt rike ska landa nära dagens.
 
 ## Anti-mål
@@ -69,7 +72,7 @@ Alla tal ligger som rattar i `CONFIG.balance` så att de går att ändra.
 
 ## Rör vid
 
-`CONFIG.balance`, `createNewState`, `serviceAuraDeltas`, `computeEconomy` (mål per hus och per invånare), `endDay`, `updateMigration`, `buyPerson`, `raidKidnap`, soldatdöd, `removeBuildingAt`, `getPopCapacity`/`recalcPop`, laddning av sparfil, HUD-rutorna, husrutan, nytt lager i tre.js för färgplattor.
+`CONFIG.balance`, `createNewState`, `serviceAuraDeltas`, `computeEconomy` (mål per hus och per invånare), `endDay`, `updateMigration`, `buyPerson`, `raidKidnap`, soldatdöd, `removeBuildingAt`, `carveRivers`, `getPopCapacity`/`recalcPop`, laddning av sparfil, HUD-rutorna, husrutan, nytt lager i tre.js för färgplattor.
 
 ## Överlåtet åt byggaren
 
@@ -77,4 +80,4 @@ Exakt utseende på glädjepanelen och husrutan. Var cachen för husens mål läg
 
 ## Kontroll
 
-Provkör med `simQuiet` över många dagar: (1) snittet landar nära dagens, (2) hus under 40 tappar folk i olika takt, och ett hus på 39 nästan ingen, (3) ingen dör med hälsa över 35, (4) gammal sparfil laddas, (5) inga fel i konsolen, (6) glädjevyn byter färg när kyrka byggs.
+Provkör med `simQuiet` över många dagar: (1) snittet landar nära dagens, (2) hus under 40 tappar folk i olika takt, och ett hus på 39 nästan ingen, (3) ingen dör med hälsa över 35, (4) gammal sparfil laddas, (5) inga fel i konsolen, (6) glädjevyn byter färg när kyrka byggs, (7) på ett tiotal slumpade kartor går varje flod att följa rutvis (inklusive diagonalt) från källa till hav eller sjö utan lucka.
