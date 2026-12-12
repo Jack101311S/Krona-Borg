@@ -11245,10 +11245,6 @@ function syncMarks(threats, t) {
     n++;
   };
   const selDef = selectedBuildId ? BUILD_DEFS[selectedBuildId] : null;
-  if (selDef) {
-    const color = canAfford(selDef.cost) ? '#c9ffd8' : '#ffd76a';
-    for (const row of state.tiles) for (const tile of row) if (canBuildOn(selDef, tile)) mark(tile.x, tile.y, color);
-  }
   const range = getActiveTowerRangeInfo();
   if (range) {
     const cells = range.cells || [[range.x, range.y]];
