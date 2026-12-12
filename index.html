@@ -5216,6 +5216,10 @@ function getNextRaidTurnInfo() {
   return { turnsLeft, seconds, imminent: turnsLeft <= 1 };
 }
 
+function raidDaysText(turnsLeft) {
+  return turnsLeft === 1 ? '1 dag' : `${turnsLeft} dagar`;
+}
+
 function getCoastalThreatTiles() {
   const raidInfo = getNextRaidTurnInfo();
   const list = [];
@@ -6552,8 +6556,8 @@ function updateWarnBanner(econ) {
   const nEnemies = state.enemies.length;
   if (nEnemies > 0) {
     lines.push(nEnemies === 1 ? 'En viking anfaller' : 'Vikingarna anfaller');
-  } else if (raidInfo.seconds <= 60) {
-    lines.push(`Vikingarna landstiger om ${raidInfo.seconds} s`);
+  } else if (raidInfo.turnsLeft <= 4) {
+    lines.push(`Vikingarna landstiger om ${raidDaysText(raidInfo.turnsLeft)}`);
   }
   const stock = (state.bread || 0) + (state.fish || 0) + (state.apples || 0) + (state.meat || 0);
   const extra = (state.fish || 0) + (state.apples || 0) + (state.meat || 0);
@@ -6618,7 +6622,7 @@ function updateHud() {
   const seasonChip = document.getElementById('chipSeason');
   seasonChip.title = state.enemies.length > 0
     ? `${econ.season.name} · ${state.enemies.length} ${state.enemies.length === 1 ? 'fiende' : 'fiender'}`
-    : `${econ.season.name} · räd om ${raidInfo.seconds} s`;
+    : `${econ.season.name} · räd om ${raidDaysText(raidInfo.turnsLeft)}`;
   if (state.enemies.length > 0 || raidInfo.imminent) seasonChip.classList.add('alert');
   else seasonChip.classList.remove('alert');
 
@@ -7018,7 +7022,7 @@ function playLook(radius = 8) {
     `fisk ${Math.floor(state.fish || 0)} (${sign(perSeason(econ.fishNet || 0))}) äpplen ${Math.floor(state.apples || 0)} (${sign(perSeason(econ.applesNet || 0))}) kött ${Math.floor(state.meat || 0)} (${sign(perSeason(econ.meatNet || 0))}) öl ${Math.floor(state.beer || 0)} (${sign(perSeason(econ.beerNet || 0))})`,
     `järn ${Math.floor(state.iron || 0)} träkol ${Math.floor(state.charcoal || 0)} verktyg ${Math.floor(state.tools || 0)} vapen ${Math.floor(state.weapons || 0)} rustning ${Math.floor(state.armor || 0)}`,
     `folk ${state.pop}/${cap || '–'} glädje ${Math.round(state.happiness)}% hälsa ${Math.round(state.health == null ? 80 : state.health)} skatt ${taxInfo(state.taxRate).pct}% lediga ${getWorkforce().free} soldater ${state.units.length} fiender ${state.enemies.length}`,
-    state.castle ? `borg ${state.castle.x},${state.castle.y} · räd om ${raid.seconds} s` : 'ingen borg — bygg castle X Y på gräs'
+    state.castle ? `borg ${state.castle.x},${state.castle.y} · räd om ${raidDaysText(raid.turnsLeft)}` : 'ingen borg — bygg castle X Y på gräs'
   ];
   const wf = getWorkforce();
   const built = [];
