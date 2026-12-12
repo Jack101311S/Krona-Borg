@@ -2668,10 +2668,6 @@ function auraFarmCount(s, x, y, b) {
   }
   return n;
 }
-// === BALANS START: SERVICE_CAP ===
-// Hur många invånare en tjänst räcker till (per nivå). Fler invånare än så späder ut glädjen.
-const SERVICE_CAP = { church: 24, tavern: 20, market: 24, cathedral: 70, park: 14 };
-// === BALANS END: SERVICE_CAP ===
 function serviceAuraDeltas(s, wf) {
   const sources = { church: [], tavern: [], market: [], bakery: [], manor: [], cathedral: [], park: [] };
   const homes = [];
@@ -2692,16 +2688,8 @@ function serviceAuraDeltas(s, wf) {
   let happy = 0;
   const perHome = [];
   const totalCap = homes.reduce((n, h) => n + h.cap, 0);
-  // === BALANS START: SERVICE_RATIO ===
-  const ratio = {};
-  for (const type of Object.keys(sources)) {
-    const per = SERVICE_CAP[type];
-    if (!per) { ratio[type] = 1; continue; }
-    let capSum = 0;
-    for (const src of sources[type]) capSum += per * (1 + (src.b.level - 1) * 0.45) * (JOBS[type] ? jobScale(wf, src.x, src.y, src.b) : 1);
-    ratio[type] = Math.min(1, capSum / Math.max(1, s.pop));
-  }
-  // === BALANS END: SERVICE_RATIO ===
+  // Varje bostad inom räckvidd av en bemannad glädjebyggnad får hela dess bonus, utan utspädning.
+  // Bara den starkaste byggnaden av varje typ räknas per bostad, så ingen dubbelbonus.
   if (totalCap) {
     for (const home of homes) {
       const share = home.cap / totalCap;
@@ -2712,8 +2700,8 @@ function serviceAuraDeltas(s, wf) {
         for (const src of sources[type]) {
           if (src.strength > best && inAuraOf(home.x, home.y, home.b.type, home.b.rot, src.x, src.y, src.b)) best = src.strength;
         }
-        local += best * ratio[type];
-        if (best > 0) parts[type] = best * ratio[type];
+        local += best;
+        if (best > 0) parts[type] = best;
       }
       happy += local * share;
       perHome.push({ x: home.x, y: home.y, b: home.b, happy: local, health: 0, parts });
@@ -3002,8 +2990,7 @@ function getBuildingTileEffect(x, y, overrideLevel = null, s = state) {
   }
 
   // === BALANS START: TILE_CAP ===
-  if (SERVICE_CAP[b.type]) lines.push(`Räcker till ${Math.round(SERVICE_CAP[b.type] * (1 + ((b.level || 1) - 1) * 0.45) * scale)} invånare`);
-  else if (b.type === 'infirmary') lines.push(`Räcker till ${Math.round(26 * lvlMult * scale)} invånare`);
+  if (b.type === 'infirmary') lines.push(`Räcker till ${Math.round(26 * lvlMult * scale)} invånare`);
   // === BALANS END: TILE_CAP ===
   if (UPKEEP[b.type]) lines.push(`Underhåll ${goods(UPKEEP[b.type])} guld/årstid`);
   let summary = lines.join(' · ');
