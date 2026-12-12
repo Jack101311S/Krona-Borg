@@ -882,7 +882,6 @@ const CONFIG = {
   // maten, tjänsterna och folkmängden (base + scale × summan av effekterna), i stället för att bara växa.
   balance: {
     happyBase: 54, happyScale: 8, happyRate: 0.1,
-    crowd: 0.015,         // missnöje per invånare och dag (0,03 gjorde att 100-200 invånare aldrig kunde bli glada)
     healthBase: 52, healthScale: 8, healthRate: 0.1,
     disease: 0.01,        // sjukdom per invånare och dag (0,02 gjorde att hälsan aldrig gick att höja vid 100-200 invånare)
     winterCold: 0.2,      // extra sjukdom på vintern
@@ -3322,10 +3321,9 @@ function computeEconomy(s = state) {
   // === KRONA-MAT END: FOOD_MEALS ===
 
   // === BALANS START: TARGETS ===
-  // Sjukstugan räcker bara till så många invånare, sedan sjukdom och trängsel
+  // Sjukstugan räcker bara till så många invånare, sedan sjukdom
   healthDelta += infirmHealth * Math.min(1, infirmCap / Math.max(1, s.pop));
   healthDelta -= s.pop * B.disease + (season.id === 'winter' ? B.winterCold : 0);
-  happyDelta -= s.pop * B.crowd;
   if (heatShort) { healthDelta -= 1.5; happyDelta -= 0.8; }
   // Glädje och hälsa närmar sig ett mål i stället för att växa utan tak
   // rawHappy och rawHealth är de globala bidragen (lika för alla). Husets mål lägger till husets egen grundglädje
@@ -6555,12 +6553,10 @@ function houseFolkHtml(b) {
   if (t) {
     const S = B.happyScale;
     const tax = taxInfo(state.taxRate);
-    const crowd = -S * state.pop * B.crowd;
-    const other = S * econ.rawHappy - S * tax.happyDelta - crowd;
+    const other = S * econ.rawHappy - S * tax.happyDelta;
     why += `<div class="why-line"><span>Grundglädje för ${BUILD_DEFS[b.type].name.toLowerCase()}</span><b>${baseJoyOf(b.type)}</b></div>`;
     for (const [type, v] of Object.entries(t.parts || {})) why += line(SERVICE_NAMES[type] || type, S * v);
     why += line('Skatt', S * tax.happyDelta);
-    why += line('Trängsel', crowd);
     why += line('Mat, årstid och övrigt', other);
     why += `<div class="why-line"><span>Målet för huset</span><b>${Math.round(t.joyTarget)} %</b></div>`;
   }

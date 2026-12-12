@@ -56,7 +56,7 @@ Alla tal ligger som rattar i `CONFIG.balance` så att de går att ändra.
 
 - **Grundglädje (bestämd av dig):** hus 50, radhus 62, herrgård 74. Borgen står kvar på 60 (min gissning, du nämnde den inte). Dagens globala bas är 54.
 - **Målet per hus:** `grund + 8 × (summan av lokala bidrag + globala bidrag)`, begränsat 5–100. Samma formel och samma 8 som idag, men lokala bidrag kommer från just det husets närhet i stället för ett medelvärde. Husets värde glider mot målet med samma takt som idag (0,1 per dag).
-- **Globala bidrag** (lika för alla hus): skatt, mat, kyla, trängsel (`crowd × folkmängd`), hälsa under 40. Rånarstöld och kidnappning, samt fest, ändrar alla husens värden direkt, som idag.
+- **Globala bidrag** (lika för alla hus): skatt, mat, kyla, hälsa under 40 (trängselstraffet `crowd` är borttaget). Rånarstöld och kidnappning, samt fest, ändrar alla husens värden direkt, som idag.
 - **Lokala bidrag:** kyrka, domkyrka, värdshus, torg, bageri, herrgård, park, med dagens räckvidd, nivåfaktor, bemanning och utspädning (`SERVICE_CAP`). Räknas per hus på samma sätt som dagens `serviceAuraDeltas`, men utan att summeras till ett snitt.
 - **Utflyttning (kvadratisk, bestämd av dig):** per boende och dag är oddsen `0` vid husglädje ≥ 40, annars `0,2 × ((40 − glädje) / 40)²`. Vid 30 ca 1,3 %, vid 20 ca 5 %, vid 10 ca 11 %, vid 0 20 % per boende och dag. Varje boende slår för sig, så ett hus med fler boende tappar fler. Slaget görs en gång per dag (ingen timer per hus). Soldater trimmas som idag om fler soldater än folk återstår. Maxvärdet 0,2 är min gissning och ligger som ratt.
 - **Inflyttning:** som idag. Snittet (viktat efter antal boende) ≥ 60, mat finns, plats finns. Den nye flyttar in i huset med ledig plats och högst glädje. Ny invånare börjar på hälsa 80.
@@ -79,7 +79,7 @@ Exakt utseende på glädjepanelen och husrutan. Var cachen för husens mål läg
 
 ## Utfall av provkörning
 
-Trängsel och sjukdom sänktes (`crowd` 0,03 till 0,015 och `disease` 0,02 till 0,01), annars gick 100-200 invånare inte att göra glada eller friska även med många tjänster. Provkörning med 150 invånare i 37 radhus: utan tjänster ca 53 % glädje och 48 hälsa, ingen flyttar ut. Med 4 kyrkor, 2 värdshus, 2 torg, domkyrka, park, 2 brunnar och 4 sjukstugor ca 68-72 % glädje och 71 hälsa, och byn växte till 191. Med de gamla talen låg samma välbyggda by på 44 % glädje och 54 hälsa.
+Trängselstraffet `crowd` är borttaget helt och sjukdom sänktes (`disease` 0,02 till 0,01), annars gick 100-200 invånare inte att göra glada eller friska även med många tjänster. Provkörning med 150 invånare i 37 radhus: utan tjänster ca 53 % glädje och 48 hälsa, ingen flyttar ut. Med 4 kyrkor, 2 värdshus, 2 torg, domkyrka, park, 2 brunnar och 4 sjukstugor ca 68-72 % glädje och 71 hälsa, och byn växte till 191. Med de gamla talen låg samma välbyggda by på 44 % glädje och 54 hälsa.
 
 ## Kontroll
 
