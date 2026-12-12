@@ -862,9 +862,10 @@ const CONFIG = {
   },
   // === BALANS END: CONFIG ===
   raids: {
-    firstTurn: 24,
-    intervalTurns: 32,
-    baseStrength: 3
+    firstTurn: 72,       // första räden kommer senare än de följande (18 min)
+    intervalTurns: 56,   // sedan var 14:e minut
+    baseStrength: 3,
+    growthPerWave: 2     // extra fiender för varje våg
   }
 };
 
@@ -5389,10 +5390,10 @@ function raidSteal(e) {
     if (got > 0) addGoods(key, -got);
     return got;
   };
-  const gold = take('gold', 5 + wave * 3);
-  const wood = take('wood', 4 + wave * 2);
-  const bread = take('bread', 3 + wave);
-  const stone = gold + wood + bread === 0 ? take('stone', 4 + wave) : 0;
+  const gold = take('gold', 8 + wave * 6);
+  const wood = take('wood', 6 + wave * 4);
+  const bread = take('bread', 4 + wave * 2);
+  const stone = gold + wood + bread === 0 ? take('stone', 6 + wave * 3) : 0;
   const bits = [
     gold && `${gold} guld`,
     wood && `${wood} trä`,
@@ -5503,7 +5504,7 @@ function raidWave(turn) {
   return Math.floor((turn - CONFIG.raids.firstTurn) / CONFIG.raids.intervalTurns);
 }
 function getRaidSize(turn) {
-  return CONFIG.raids.baseStrength + raidWave(turn);
+  return CONFIG.raids.baseStrength + raidWave(turn) * CONFIG.raids.growthPerWave;
 }
 
 // Väljer en egen ruta åt varje fiende så länge det finns lediga
@@ -5558,7 +5559,7 @@ function spawnEnemiesIfDue() {
       used.add(`${target.x},${target.y}`);
     }
     const { mission, target } = packed;
-    const hp = 52 + wave * 14;
+    const hp = 60 + wave * 26;
     const wrecksLeft = mission === 'castle' ? 4 : 1;
     const foe = {
       id: Date.now() + '_' + i + '_' + Math.random(),
@@ -5566,7 +5567,7 @@ function spawnEnemiesIfDue() {
       y: ey,
       hp,
       maxHp: hp,
-      atk: 12 + wave * 3,
+      atk: 12 + wave * 5,
       mission,
       tx: target.x,
       ty: target.y,
@@ -6552,7 +6553,7 @@ function updateWarnBanner(econ) {
   if (nEnemies > 0) {
     lines.push(nEnemies === 1 ? 'En viking anfaller' : 'Vikingarna anfaller');
   } else if (raidInfo.seconds <= 60) {
-    lines.push('Vikingarna kommer inom kort');
+    lines.push(`Vikingarna landstiger om ${raidInfo.seconds} s`);
   }
   const stock = (state.bread || 0) + (state.fish || 0) + (state.apples || 0) + (state.meat || 0);
   const extra = (state.fish || 0) + (state.apples || 0) + (state.meat || 0);
