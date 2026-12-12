@@ -2948,12 +2948,12 @@ function getBuildingTileEffect(x, y, overrideLevel = null, s = state) {
     const g = Math.round(5 * lvlMult * roadMult);
     const h = 1.2 * lvlMult * scale;
     const homes = auraHomeStats(s, x, y, b);
-    lines.push(`+${goods(g)} guld/årstid · +${perSeason(h)}% glädje inom ${auraRangeOf(b).toFixed(1)} rutor (${homes.reached} bostäder)`);
+    lines.push(`+${goods(g)} guld/årstid · +${perSeason(h)} glädje inom ${auraRangeOf(b).toFixed(1)} rutor (${homes.reached} bostäder)`);
   // === KRONA-STAD START: TILE_EFFECT ===
   } else if (b.type === 'market') {
     const h = 0.9 * lvlMult * scale;
     const homes = auraHomeStats(s, x, y, b);
-    lines.push(`+${perSeason(h)}% glädje inom ${auraRangeOf(b).toFixed(1)} rutor (${homes.reached} bostäder) · Fest för 15 guld`);
+    lines.push(`+${perSeason(h)} glädje inom ${auraRangeOf(b).toFixed(1)} rutor (${homes.reached} bostäder) · Fest för 15 guld`);
   } else if (b.type === 'brewery') {
     const reqWheat = Math.max(1, Math.round(5 * lvlMult * scale));
     const outBeer = Math.round(4 * lvlMult * roadMult);
@@ -2961,16 +2961,16 @@ function getBuildingTileEffect(x, y, overrideLevel = null, s = state) {
   } else if (b.type === 'church') {
     const h = 2.2 * lvlMult * scale;
     const homes = auraHomeStats(s, x, y, b);
-    lines.push(`+${perSeason(h)}% glädje inom ${auraRangeOf(b).toFixed(1)} rutor (${homes.reached} bostäder)`);
+    lines.push(`+${perSeason(h)} glädje inom ${auraRangeOf(b).toFixed(1)} rutor (${homes.reached} bostäder)`);
   // === NYA-BYGGNADER START: TILE_EFFECT_CULTURE ===
   } else if (b.type === 'cathedral') {
     const h = 5.5 * lvlMult * scale;
     const homes = auraHomeStats(s, x, y, b);
-    lines.push(`+${perSeason(h)}% glädje inom ${auraRangeOf(b).toFixed(1)} rutor (${homes.reached} bostäder)`);
+    lines.push(`+${perSeason(h)} glädje inom ${auraRangeOf(b).toFixed(1)} rutor (${homes.reached} bostäder)`);
   } else if (b.type === 'park') {
     const h = 0.6 * lvlMult;
     const homes = auraHomeStats(s, x, y, b);
-    lines.push(`+${perSeason(h)}% glädje inom ${auraRangeOf(b).toFixed(1)} rutor (${homes.reached} bostäder)`);
+    lines.push(`+${perSeason(h)} glädje inom ${auraRangeOf(b).toFixed(1)} rutor (${homes.reached} bostäder)`);
   // === NYA-BYGGNADER END: TILE_EFFECT_CULTURE ===
   } else if (b.type === 'infirmary') {
     const hp = 1.4 * lvlMult * scale;
@@ -4801,8 +4801,8 @@ function migrationText() {
   const s = migrationSeconds();
   const low = homeListOf(state).filter(h => (h.b.folk || []).length && joyOf(state, h.b) < CONFIG.balance.leaveBelow).length;
   if (s > 0) return `Folk flyttar in, ungefär en var ${s}:e sekund.${low ? ` ${low} bostäder har missnöjda som flyttar ut.` : ''}`;
-  if (low) return `Folk flyttar ut ur ${low} bostäder med under ${CONFIG.balance.leaveBelow} % glädje. Öppna glädjevyn och se var.`;
-  if (state.happiness < 60) return `Ingen flyttar in. Snittglädjen måste över 60 %, och bostäder under ${CONFIG.balance.leaveBelow} % tappar folk.`;
+  if (low) return `Folk flyttar ut ur ${low} bostäder med under ${CONFIG.balance.leaveBelow} glädje. Öppna glädjevyn och se var.`;
+  if (state.happiness < 60) return `Ingen flyttar in. Snittglädjen måste över 60, och bostäder under ${CONFIG.balance.leaveBelow} tappar folk.`;
   // === KRONA-MAT START: MIGRATION_TEXT ===
   const hasMeal = (state.bread || 0) > 0 || (state.fish || 0) > 0 || (state.apples || 0) > 0 || (state.meat || 0) > 0;
   if (!hasMeal) return 'Ingen flyttar in utan mat (bröd, fisk, äpplen eller kött).';
@@ -6599,9 +6599,9 @@ function renderJoyPanel() {
     <div class="joy-title"><span>Glädje per bostad</span><button type="button" class="joy-close" id="joyCloseBtn" aria-label="Stäng glädjevyn">&times;</button></div>
     <div class="joy-scale" style="background: linear-gradient(90deg, ${stops})"></div>
     <div class="joy-ends"><span>0</span><span>${CONFIG.balance.leaveBelow} flyttar ut</span><span>100</span></div>
-    <div class="joy-row"><span>Snitt</span><b>${Math.round(st.joy)} %</b></div>
+    <div class="joy-row"><span>Snitt</span><b>${Math.round(st.joy)}</b></div>
     <div class="joy-row"><span>Missnöjda invånare</span><b class="${st.unhappy ? 'neg' : ''}">${st.unhappy}</b></div>
-    <div class="joy-row"><span>Bostäder under ${CONFIG.balance.leaveBelow} %</span><b class="${st.homesLow ? 'neg' : ''}">${st.homesLow} av ${st.homes}</b></div>
+    <div class="joy-row"><span>Bostäder under ${CONFIG.balance.leaveBelow}</span><b class="${st.homesLow ? 'neg' : ''}">${st.homesLow} av ${st.homes}</b></div>
     <div class="joy-row"><span>Sjuka (hälsa under ${CONFIG.balance.dieBelow})</span><b class="${st.sick ? 'neg' : ''}">${st.sick}</b></div>`;
   el.classList.add('show');
   document.getElementById('joyCloseBtn')?.addEventListener('click', () => setJoyView(false));
@@ -6639,17 +6639,17 @@ function houseFolkHtml(b) {
     for (const [type, v] of Object.entries(t.parts || {})) why += line(SERVICE_NAMES[type] || type, S * v);
     why += line('Skatt', S * tax.happyDelta);
     why += line('Mat, årstid och övrigt', other);
-    why += `<div class="why-line"><span>Målet för huset</span><b>${Math.round(t.joyTarget)} %</b></div>`;
+    why += `<div class="why-line"><span>Målet för huset</span><b>${Math.round(t.joyTarget)}</b></div>`;
   }
   const risk = riskCurve(joy, B.leaveBelow, B.leaveMax);
   const people = folk.map((r, i) => `<div class="why-line"><span>Invånare ${i + 1}</span><b class="${r.hp < B.dieBelow ? 'neg' : ''}">hälsa ${Math.round(r.hp)}</b></div>`).join('');
   const avgHp = folk.length ? folk.reduce((n, r) => n + r.hp, 0) / folk.length : 0;
   return `<div class="house-folk">
-    <div class="effect-head">Glädje i huset: ${Math.round(joy)} %</div>
+    <div class="effect-head">Glädje i huset: ${Math.round(joy)}</div>
     ${why}
     <div class="sheet-sub">${joy < B.leaveBelow
-      ? `Under ${B.leaveBelow} %: varje boende flyttar ut med ca ${(risk * 100).toFixed(1)} % chans per dag.`
-      : `Över ${B.leaveBelow} %: ingen flyttar ut härifrån.`}</div>
+      ? `Under ${B.leaveBelow} glädje: varje boende flyttar ut med ca ${(risk * 100).toFixed(1)} % chans per dag.`
+      : `Över ${B.leaveBelow} glädje: ingen flyttar ut härifrån.`}</div>
     <div class="effect-head" style="margin-top:8px">Boende ${folk.length}/${(BUILD_DEFS[b.type].popCap || 0) * b.level}${folk.length ? ` · snitthälsa ${Math.round(avgHp)}` : ''}</div>
     ${people || '<div class="sheet-sub">Tomt.</div>'}
   </div>`;
@@ -6689,7 +6689,7 @@ function openHudSheet(key) {
         <div class="stat-box"><div class="stat-label">Skatter (${state.pop} folk)</div><div class="stat-num pos">+${perSeason(econ.goldInc)}</div></div>
         <div class="stat-box"><div class="stat-label">Underhåll (soldater, torn, hus)</div><div class="stat-num neg">-${perSeason(econ.goldExp - econ.wageExp)}</div></div>
         <div class="stat-box"><div class="stat-label">Löner</div><div class="stat-num neg">-${perSeason(econ.wageExp)}</div></div>
-        <div class="stat-box"><div class="stat-label">Glädje från skatt</div><div class="stat-num ${happyTax >= 0 ? 'pos' : 'neg'}">${happyTax >= 0 ? '+' : ''}${happyTax}%/årstid</div></div>
+        <div class="stat-box"><div class="stat-label">Glädje från skatt</div><div class="stat-num ${happyTax >= 0 ? 'pos' : 'neg'}">${happyTax >= 0 ? '+' : ''}${happyTax}/årstid</div></div>
       </div>
       ${state.tiles.flat().some(t => t.building?.type === 'treasury' && !t.building.build) ? fullNote(['gold']) : '<div class="sheet-sub neg">Ingen skatt kommer in. Bygg en skattkammare.</div>'}
       <div class="staff-box">
@@ -6709,7 +6709,7 @@ function openHudSheet(key) {
           <div class="b-icon-box">${svgIcon('pop', 24)}</div>
           <div>
             <div class="sheet-title">Invånare &amp; soldater</div>
-            <div class="sheet-sub">Bostäder: ${state.pop}/${cap} · Glädje: ${Math.round(state.happiness)}% · Hälsa: ${Math.round(state.health == null ? 80 : state.health)}</div>
+            <div class="sheet-sub">Bostäder: ${state.pop}/${cap} · Glädje: ${Math.round(state.happiness)} · Hälsa: ${Math.round(state.health == null ? 80 : state.health)}</div>
           </div>
         </div>
         <button type="button" class="close-x" id="sheetCloseBtn">&times;</button>
@@ -6719,17 +6719,17 @@ function openHudSheet(key) {
         <div class="stat-box"><div class="stat-label">Soldater</div><div class="stat-num">${state.units.length}</div></div>
         <div class="stat-box"><div class="stat-label">Lediga</div><div class="stat-num">${getWorkforce().free}</div></div>
         <div class="stat-box"><div class="stat-label">Byggnader utan arbetare</div><div class="stat-num ${econ.idle.size ? 'neg' : ''}">${econ.idle.size}</div></div>
-        <div class="stat-box"><div class="stat-label">Glädjeförändring/årstid</div><div class="stat-num ${econ.happyDelta >= 0 ? 'pos' : 'neg'}">${econ.happyDelta >= 0 ? '+' : ''}${perSeason(econ.happyDelta)}%</div></div>
+        <div class="stat-box"><div class="stat-label">Glädjeförändring/årstid</div><div class="stat-num ${econ.happyDelta >= 0 ? 'pos' : 'neg'}">${econ.happyDelta >= 0 ? '+' : ''}${perSeason(econ.happyDelta)}</div></div>
         <!-- === KRONA-MAT START: POP_HEALTH === -->
         <div class="stat-box"><div class="stat-label">Hälsa</div><div class="stat-num ${(state.health == null ? 80 : state.health) < 40 ? 'neg' : ''}">${Math.round(state.health == null ? 80 : state.health)}</div></div>
         <!-- === KRONA-MAT END: POP_HEALTH === -->
         ${(() => { const js = joyStats(); return `
-        <div class="stat-box"><div class="stat-label">Missnöjda (under ${CONFIG.balance.leaveBelow} %)</div><div class="stat-num ${js.unhappy ? 'neg' : ''}">${js.unhappy}</div></div>
+        <div class="stat-box"><div class="stat-label">Missnöjda (glädje under ${CONFIG.balance.leaveBelow})</div><div class="stat-num ${js.unhappy ? 'neg' : ''}">${js.unhappy}</div></div>
         <div class="stat-box"><div class="stat-label">Sjuka (hälsa under ${CONFIG.balance.dieBelow})</div><div class="stat-num ${js.sick ? 'neg' : ''}">${js.sick}</div></div>`; })()}
       </div>
       ${jobOverview()}
       <div class="sheet-sub">${migrationText()}</div>
-      <div class="sheet-sub">Glädjen strävar mot ${Math.round(econ.happyTarget)} % och hälsan mot ${Math.round(econ.healthTarget)}. Fler invånare kräver fler kyrkor, värdshus och sjukstugor.${econ.heatShort ? ' <b class="neg">Veden räcker inte, folk fryser.</b>' : ''}</div>
+      <div class="sheet-sub">Glädjen strävar mot ${Math.round(econ.happyTarget)} och hälsan mot ${Math.round(econ.healthTarget)}. Fler invånare kräver fler kyrkor, värdshus och sjukstugor.${econ.heatShort ? ' <b class="neg">Veden räcker inte, folk fryser.</b>' : ''}</div>
       ${personButton()}
       <div class="sheet-sub">Folket arbetar i byggnaderna och betalar skatt. ${finishedBarracks().length ? 'Soldater värvar du i kasernen.' : 'Bygg en kasern för att värva soldater.'}</div>
     `;
@@ -6993,7 +6993,7 @@ function updateHud() {
     if (state.castle) chip.title += ` ${Math.floor(state[r.key] || 0)} av ${storeCap(r.key)}`;
   }
   show('Pop', `${state.pop}/${cap}`, `${getWorkforce().free} lediga`, 0);
-  show('Happy', `${Math.round(state.happiness)}%`, '', 0);
+  show('Happy', `${Math.round(state.happiness)}`, '', 0);
   // === KRONA-MAT START: HUD_HEALTH_VAL ===
   show('Health', `${Math.round(state.health == null ? 80 : state.health)}`, '', 0);
   const healthChip = document.getElementById('valHealth')?.closest('.hud-chip');
@@ -7403,7 +7403,7 @@ function playLook(radius = 8) {
     `guld ${Math.floor(state.gold)} (${sign(perSeason(econ.goldNet))}) vete ${Math.floor(state.wheat)} (${sign(perSeason(econ.wheatNet))}) bröd ${Math.floor(state.bread)} (${sign(perSeason(econ.breadNet))}) trä ${Math.floor(state.wood)} (${sign(perSeason(econ.woodNet ?? econ.woodInc))}) sten ${Math.floor(state.stone)} (${sign(perSeason(econ.stoneInc))})`,
     `fisk ${Math.floor(state.fish || 0)} (${sign(perSeason(econ.fishNet || 0))}) äpplen ${Math.floor(state.apples || 0)} (${sign(perSeason(econ.applesNet || 0))}) kött ${Math.floor(state.meat || 0)} (${sign(perSeason(econ.meatNet || 0))}) öl ${Math.floor(state.beer || 0)} (${sign(perSeason(econ.beerNet || 0))})`,
     `järn ${Math.floor(state.iron || 0)} träkol ${Math.floor(state.charcoal || 0)} verktyg ${Math.floor(state.tools || 0)} vapen ${Math.floor(state.weapons || 0)} rustning ${Math.floor(state.armor || 0)}`,
-    `folk ${state.pop}/${cap || '–'} glädje ${Math.round(state.happiness)}% hälsa ${Math.round(state.health == null ? 80 : state.health)} skatt ${taxInfo(state.taxRate).pct}% lediga ${getWorkforce().free} soldater ${state.units.length} fiender ${state.enemies.length}`,
+    `folk ${state.pop}/${cap || '–'} glädje ${Math.round(state.happiness)} hälsa ${Math.round(state.health == null ? 80 : state.health)} skatt ${taxInfo(state.taxRate).pct}% lediga ${getWorkforce().free} soldater ${state.units.length} fiender ${state.enemies.length}`,
     state.castle ? `borg ${state.castle.x},${state.castle.y} · räd om ${raidDaysText(raid.turnsLeft)}` : 'ingen borg — bygg castle X Y på gräs'
   ];
   const wf = getWorkforce();
