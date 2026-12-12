@@ -581,6 +581,33 @@
     gap: 6px;
   }
   .warn-banner.show { display: flex; }
+  .joy-panel {
+    position: fixed;
+    top: calc(var(--safe-top, 0px) + 64px);
+    left: 12px;
+    z-index: 26;
+    width: min(240px, calc(100% - 24px));
+    padding: 10px 12px;
+    border-radius: 4px;
+    background: var(--paper);
+    border: 1px solid var(--ink, #3b2a1a);
+    box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+    font-family: var(--serif);
+    font-size: 14px;
+    line-height: 1.35;
+    display: none;
+  }
+  .joy-panel.show { display: block; }
+  .joy-panel .joy-title { font-weight: 700; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .joy-panel .joy-close { background: none; border: 0; font-size: 20px; line-height: 1; cursor: pointer; color: inherit; padding: 0 2px; }
+  .joy-panel .joy-scale { height: 10px; border-radius: 3px; margin: 8px 0 2px; border: 1px solid rgba(0, 0, 0, 0.35); }
+  .joy-panel .joy-ends { display: flex; justify-content: space-between; font-size: 12px; opacity: 0.8; }
+  .joy-panel .joy-row { display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; }
+  .joy-panel .neg { color: var(--bad); font-weight: 700; }
+  .house-folk { margin-top: 8px; }
+  .house-folk .why-line { display: flex; justify-content: space-between; gap: 8px; }
+  .house-folk .pos { color: #166534; }
+  .house-folk .neg { color: var(--bad); }
   .warn-banner .warn-line + .warn-line {
     padding-top: 6px;
     border-top: 1px solid var(--bad);
@@ -689,6 +716,7 @@
 <!-- Resursrutor längst upp: guld, mat och material -->
 <header class="top-hud" id="topHud"></header>
 <div class="warn-banner" id="warnBanner" role="status"></div>
+<div class="joy-panel" id="joyPanel" role="status"></div>
 
 <div class="bottom-dock">
 <div class="dock-left">
@@ -698,7 +726,7 @@
       <span class="hud-val" id="valPop">–</span>
       <span class="hud-sub" id="subPop"></span>
     </button>
-    <button type="button" class="hud-chip" data-inspect="pop">
+    <button type="button" class="hud-chip" data-inspect="happy">
       <span class="hud-icon" id="hudIconHappy"></span>
       <span class="hud-val" id="valHappy">–</span>
       <span class="hud-sub" id="subHappy"></span>
@@ -854,11 +882,19 @@ const CONFIG = {
   // maten, tjänsterna och folkmängden (base + scale × summan av effekterna), i stället för att bara växa.
   balance: {
     happyBase: 54, happyScale: 8, happyRate: 0.1,
-    crowd: 0.03,          // missnöje per invånare och dag
+    crowd: 0.015,         // missnöje per invånare och dag (0,03 gjorde att 100-200 invånare aldrig kunde bli glada)
     healthBase: 52, healthScale: 8, healthRate: 0.1,
-    disease: 0.02,        // sjukdom per invånare och dag
+    disease: 0.01,        // sjukdom per invånare och dag (0,02 gjorde att hälsan aldrig gick att höja vid 100-200 invånare)
     winterCold: 0.2,      // extra sjukdom på vintern
     heatPerPop: 0.2,      // ved per invånare och dag på vintern (före OUTPUT). Utan ved fryser folk.
+    // Boende med egen glädje och hälsa
+    baseJoy: { house: 50, townhouse: 62, manor: 74, castle: 60 }, // grundglädje per hustyp
+    leaveBelow: 40,       // under denna glädje börjar invånarna flytta ut
+    leaveMax: 0.2,        // utflyttningsodds per boende och dag vid 0 glädje (växer kvadratiskt)
+    dieBelow: 35,         // under denna hälsa finns dödsrisk
+    dieMax: 0.06,         // dödsrisk per invånare och dag vid 0 hälsa (växer kvadratiskt)
+    newcomerHealth: 80,   // hälsa hos en ny invånare
+    constitution: 8,      // personlig hälsa, fast per invånare, mellan -8 och +8
   },
   // === BALANS END: CONFIG ===
   raids: {
@@ -1479,6 +1515,7 @@ let pendingBuildRot = 0; // 0–3, 90° per steg, R vrider
 let selectedInspectTile = null; // { x, y } för senast valda/inspekterade ruta
 let activeCategory = 'food';
 let activeSheet = null;
+let joyView = false; // glädjevyn: bostäderna färgas från mörkrött till mörkgrönt
 let villagers = [];
 let arrows = [];
 let particles = [];
@@ -2440,11 +2477,120 @@ function getPopCapacity(s = state) {
   return Math.max(4, cap);
 }
 
+// === BOENDE START: HELPERS ===
+// Varje färdigt bostadshus har en lista över sina boende (b.folk) och sin egen glädje (b.joy).
+// s.pop är alltid summan av listorna, s.happiness och s.health är viktade medelvärden för menyn.
+function homeListOf(s = state) {
+  const homes = [];
+  for (const row of s.tiles) {
+    for (const t of row) {
+      const b = t.building;
+      if (!b || b.build || !HOME_TYPES[b.type]) continue;
+      homes.push({ x: t.x, y: t.y, b, cap: (BUILD_DEFS[b.type].popCap || 0) * b.level });
+    }
+  }
+  return homes;
+}
+function baseJoyOf(type) {
+  return CONFIG.balance.baseJoy[type] ?? 55;
+}
+function newResident() {
+  const c = CONFIG.balance.constitution;
+  return { hp: CONFIG.balance.newcomerHealth, con: Math.round((Math.random() * 2 - 1) * c * 10) / 10 };
+}
+function joyOf(s, b) {
+  if (b.joy == null) b.joy = s.happiness ?? baseJoyOf(b.type);
+  return b.joy;
+}
+// Bostaden med ledig plats och högst glädje (eller först med plats om before är satt)
+function bestHomeWithRoom(s, homes = homeListOf(s)) {
+  let best = null, bestJoy = -1;
+  for (const h of homes) {
+    if (!h.b.folk) h.b.folk = [];
+    if (h.b.folk.length >= h.cap) continue;
+    const j = joyOf(s, h.b);
+    if (j > bestJoy) { best = h; bestJoy = j; }
+  }
+  return best;
+}
+function syncPop(s = state, homes = homeListOf(s)) {
+  if (!homes.length) return;
+  let n = 0, hp = 0, joy = 0;
+  for (const h of homes) {
+    const f = h.b.folk || (h.b.folk = []);
+    n += f.length;
+    for (const r of f) hp += r.hp;
+    joy += joyOf(s, h.b) * f.length;
+  }
+  s.pop = n;
+  if (n > 0) {
+    s.health = hp / n;
+    s.happiness = Math.round(joy / n * 10) / 10;
+  }
+}
+function trimUnits(s = state) {
+  while ((s.units || []).length > s.pop) s.units.pop();
+}
+// Ny invånare flyttar in. Utan angivet hem blir det bostaden med plats och högst glädje.
+function addResident(s = state, home = null) {
+  const homes = homeListOf(s);
+  let h = home ? homes.find(x => x.b === home.b || (x.x === home.x && x.y === home.y)) : null;
+  if (h && (h.b.folk || []).length >= h.cap) h = null;
+  if (!h) h = bestHomeWithRoom(s, homes);
+  if (!h) return null;
+  (h.b.folk || (h.b.folk = [])).push(newResident());
+  syncPop(s, homes);
+  return h;
+}
+// En invånare försvinner: ur angivet hem, annars slumpvis bland alla
+function removeResident(s = state, home = null) {
+  const homes = homeListOf(s).filter(h => (h.b.folk || []).length > 0);
+  let pool = home ? homes.filter(h => h.b === home.b) : [];
+  if (!pool.length) pool = homes;
+  if (!pool.length) return false;
+  const total = pool.reduce((n, h) => n + h.b.folk.length, 0);
+  let pick = Math.floor(Math.random() * total);
+  for (const h of pool) {
+    if (pick < h.b.folk.length) { h.b.folk.splice(pick, 1); break; }
+    pick -= h.b.folk.length;
+  }
+  syncPop(s);
+  return true;
+}
+// Fördelar saknade invånare på bostäderna och tar bort överskott. Gamla sparfiler har bara s.pop.
 function recalcPop(s = state) {
   if (!s.castle) return;
-  const cap = getPopCapacity(s);
-  if (s.pop > cap) s.pop = cap;
+  const homes = homeListOf(s);
+  if (!homes.length) {
+    const cap = getPopCapacity(s);
+    if (s.pop > cap) s.pop = cap;
+    return;
+  }
+  let have = 0;
+  for (const h of homes) {
+    if (!h.b.folk) h.b.folk = [];
+    have += h.b.folk.length;
+  }
+  // Först den som inte får plats: boende utöver bostadens kapacitet flyttar till ett hem med plats
+  for (const h of homes) {
+    while (h.b.folk.length > h.cap) {
+      const r = h.b.folk.pop();
+      const to = bestHomeWithRoom(s, homes.filter(x => x !== h));
+      if (to) to.b.folk.push(r);
+    }
+  }
+  have = homes.reduce((n, h) => n + h.b.folk.length, 0);
+  // s.pop ensam (nytt rike eller gammal fil) fylls på: hälsa från sparad hälsa, glädje från sparad glädje
+  const want = Math.min(Math.max(0, s.pop || 0), getPopCapacity(s));
+  while (have < want) {
+    const h = bestHomeWithRoom(s, homes);
+    if (!h) break;
+    h.b.folk.push({ hp: s.health ?? CONFIG.balance.newcomerHealth, con: newResident().con });
+    have++;
+  }
+  syncPop(s, homes);
 }
+// === BOENDE END: HELPERS ===
 
 function soilGrade(tile) {
   return tile && tile.terrain !== 'water' ? (tile.soil ?? 1) : 0;
@@ -2545,6 +2691,7 @@ function serviceAuraDeltas(s, wf) {
     }
   }
   let happy = 0;
+  const perHome = [];
   const totalCap = homes.reduce((n, h) => n + h.cap, 0);
   // === BALANS START: SERVICE_RATIO ===
   const ratio = {};
@@ -2559,13 +2706,18 @@ function serviceAuraDeltas(s, wf) {
   if (totalCap) {
     for (const home of homes) {
       const share = home.cap / totalCap;
+      let local = 0;
+      const parts = {};
       for (const type of Object.keys(sources)) {
         let best = 0;
         for (const src of sources[type]) {
           if (src.strength > best && inAuraOf(home.x, home.y, home.b.type, home.b.rot, src.x, src.y, src.b)) best = src.strength;
         }
-        happy += best * share * ratio[type];
+        local += best * ratio[type];
+        if (best > 0) parts[type] = best * ratio[type];
       }
+      happy += local * share;
+      perHome.push({ x: home.x, y: home.y, b: home.b, happy: local, health: 0, parts });
     }
   }
   // Brunnar: varje bostad får hälsa av den bästa brunnen inom räckhåll (inte av alla)
@@ -2579,9 +2731,12 @@ function serviceAuraDeltas(s, wf) {
         if (0.8 * lvlMult > best && inAuraOf(home.x, home.y, home.b.type, home.b.rot, w.x, w.y, w.building)) best = 0.8 * lvlMult;
       }
       health += best * home.cap / totalCap;
+      const ph = perHome.find(p => p.b === home.b);
+      if (ph) ph.health = best;
     }
   }
-  return { happy, health };
+  // happy och health är kapacitetsviktade medel (som förr). perHome har varje bostads egna bidrag.
+  return { happy, health, perHome };
 }
 
 function getAdjacencyBonusText(buildId, x, y) {
@@ -3045,11 +3200,8 @@ function computeEconomy(s = state) {
       }
     }
   }
-  {
-    const aura = serviceAuraDeltas(s, wf);
-    happyDelta += aura.happy;
-    healthDelta += aura.health;
-  }
+  // Tjänster och brunnar är lokala: varje bostad får sina egna bidrag (se homeTargets nedan)
+  const aura = serviceAuraDeltas(s, wf);
 
   goldInc *= OUTPUT;
   goldExp *= OUTPUT;
@@ -3176,9 +3328,23 @@ function computeEconomy(s = state) {
   happyDelta -= s.pop * B.crowd;
   if (heatShort) { healthDelta -= 1.5; happyDelta -= 0.8; }
   // Glädje och hälsa närmar sig ett mål i stället för att växa utan tak
+  // rawHappy och rawHealth är de globala bidragen (lika för alla). Husets mål lägger till husets egen grundglädje
+  // och lokala tjänster, invånarens mål lägger till husets brunn och invånarens konstitution.
   const rawHappy = happyDelta, rawHealth = healthDelta;
-  const happyTarget = Math.max(5, Math.min(100, B.happyBase + B.happyScale * rawHappy));
-  const healthTarget = Math.max(0, Math.min(100, B.healthBase + B.healthScale * rawHealth));
+  const homeTargets = [];
+  let folkSum = 0, joyTargetSum = 0, hpTargetSum = 0;
+  for (const ph of aura.perHome) {
+    const joyTarget = Math.max(5, Math.min(100, baseJoyOf(ph.b.type) + B.happyScale * (rawHappy + ph.happy)));
+    const hpBase = B.healthBase + B.healthScale * (rawHealth + ph.health);
+    const folk = (ph.b.folk || []).length;
+    homeTargets.push({ x: ph.x, y: ph.y, b: ph.b, joyTarget, hpBase, localHappy: ph.happy, localHealth: ph.health, parts: ph.parts });
+    folkSum += folk;
+    joyTargetSum += joyTarget * folk;
+    hpTargetSum += Math.max(0, Math.min(100, hpBase)) * folk;
+  }
+  const happyTarget = folkSum ? joyTargetSum / folkSum : Math.max(5, Math.min(100, B.happyBase + B.happyScale * (rawHappy + aura.happy)));
+  const healthTarget = folkSum ? hpTargetSum / folkSum : Math.max(0, Math.min(100, B.healthBase + B.healthScale * (rawHealth + aura.health)));
+  // Förändring per dag för menyn: medelvärdet mot medelmålet
   happyDelta = (happyTarget - (s.happiness ?? 70)) * B.happyRate;
   healthDelta = (healthTarget - hpNow) * B.healthRate;
   // === BALANS END: TARGETS ===
@@ -3216,7 +3382,7 @@ function computeEconomy(s = state) {
     weaponsInc,
     armorInc,
     happyDelta,
-    happyTarget, healthTarget, rawHappy, rawHealth, heatNeed, heatShort,
+    happyTarget, healthTarget, rawHappy, rawHealth, heatNeed, heatShort, homeTargets,
     idle,
     staffed: wf.staffed,
     // === KRONA-MAT START: ECON_RETURN ===
@@ -3312,6 +3478,19 @@ function removeBuildingAt(x, y) {
   const b = state.tiles[y][x].building;
   if (!b) return;
   for (const [px, py] of footprint(x, y, b.type, b.rot)) state.tiles[py][px].building = null;
+  // De boende flyttar till andra bostäder med plats, annars flyttar de ut
+  if (b.folk && b.folk.length) {
+    const homes = homeListOf(state);
+    for (const r of b.folk) {
+      const to = bestHomeWithRoom(state, homes);
+      if (to) to.b.folk.push(r);
+    }
+    b.folk = [];
+    syncPop(state, homes);
+    if (!homes.length) state.pop = 0;
+    trimUnits(state);
+    rebuildVillagers(state);
+  }
   bumpRaidWalk();
   // Rivs vägen på en bro försvinner bron
   const t = state.tiles[y][x];
@@ -4451,7 +4630,10 @@ function buyPerson() {
   if (problem) { showToast(problem); return false; }
   state.gold -= PERSON_COST.gold;
   state.bread -= PERSON_COST.bread;
-  state.pop += 1;
+  // Köpt nybyggare flyttar in i borgen, annars första bostad med plats
+  const castleTile = state.castle ? state.tiles[state.castle.y]?.[state.castle.x]?.building : null;
+  const castleHome = castleTile && castleTile.type === 'castle' ? { b: castleTile, x: state.castle.x, y: state.castle.y } : null;
+  addResident(state, castleHome);
   rebuildVillagers(state);
   spawnBurst(state.castle.x, state.castle.y, '#4ade80', 10);
   sound.build();
@@ -4475,9 +4657,12 @@ function holdFest(x, y) {
   if (problem) { if (!simQuiet) showToast(problem); return false; }
   state.gold -= FEST_COST.gold;
   state.happiness = Math.round(Math.min(100, state.happiness + 8) * 10) / 10;
+  // Festen höjer glädjen i alla bostäder
+  for (const h of homeListOf(state)) h.b.joy = Math.round(Math.min(100, joyOf(state, h.b) + 8) * 10) / 10;
   const room = Math.max(0, getPopCapacity(state) - state.pop);
-  const n = Math.min(2, room);
-  state.pop += n;
+  let n = 0;
+  for (let i = 0; i < Math.min(2, room); i++) if (addResident(state)) n++;
+  syncPop(state);
   armedFest = null;
   rebuildVillagers(state);
   spawnBurst(x, y, '#fbbf24', 14);
@@ -4542,14 +4727,14 @@ function migrationSeconds() {
     // === KRONA-MAT END: MIGRATION_FOOD ===
     return Math.round(45 - (h - 60) * 0.8);   // 60 % → var 45:e s, 100 % → var 13:e s
   }
-  if (h < 40) return -Math.round(10 + h * 0.75); // 39 % → var 39:e s, 5 % → var 14:e s
-  return 0;
+  return 0; // Utflyttning sker per bostad i applyDailyFolk
 }
 function migrationText() {
   const s = migrationSeconds();
-  if (s > 0) return `Folk flyttar in, ungefär en var ${s}:e sekund.`;
-  if (s < 0) return `Folk flyttar ut, ungefär en var ${-s}:e sekund. Höj glädjen.`;
-  if (state.happiness < 60) return 'Ingen flyttar. Över 60 % glädje flyttar folk in, under 40 % flyttar de ut.';
+  const low = homeListOf(state).filter(h => (h.b.folk || []).length && joyOf(state, h.b) < CONFIG.balance.leaveBelow).length;
+  if (s > 0) return `Folk flyttar in, ungefär en var ${s}:e sekund.${low ? ` ${low} bostäder har missnöjda som flyttar ut.` : ''}`;
+  if (low) return `Folk flyttar ut ur ${low} bostäder med under ${CONFIG.balance.leaveBelow} % glädje. Öppna glädjevyn och se var.`;
+  if (state.happiness < 60) return `Ingen flyttar in. Snittglädjen måste över 60 %, och bostäder under ${CONFIG.balance.leaveBelow} % tappar folk.`;
   // === KRONA-MAT START: MIGRATION_TEXT ===
   const hasMeal = (state.bread || 0) > 0 || (state.fish || 0) > 0 || (state.apples || 0) > 0 || (state.meat || 0) > 0;
   if (!hasMeal) return 'Ingen flyttar in utan mat (bröd, fisk, äpplen eller kött).';
@@ -4564,16 +4749,9 @@ function updateMigration(dt) {
   state.moving = (state.moving || 0) + dt / s;
   if (Math.abs(state.moving) < 1) return;
   state.moving = 0;
-  if (s > 0) {
-    state.pop += 1;
-    spawnFloatingText(state.castle.x, state.castle.y, '+1 invånare', '#4ade80');
-  } else {
-    state.pop -= 1;
-    // Har folk flyttat ut finns det inte längre någon att beväpna
-    while (state.units.length > state.pop) state.units.pop();
-    showToast('En missnöjd invånare flyttade ut');
-    if (state.pop <= 0) state.defeat = 'deserted';
-  }
+  const home = addResident(state);
+  if (!home) return;
+  spawnFloatingText(home.x, home.y, '+1 invånare', '#4ade80');
   rebuildVillagers(state);
   refreshOpenSheet();
 }
@@ -5399,14 +5577,15 @@ function raidSteal(e) {
     bread && `${bread} bröd`,
     stone && `${stone} sten`
   ].filter(Boolean);
-  state.happiness = Math.max(0, (state.happiness || 0) - 3);
+  shiftAllJoy(state, -3);
   showToast(bits.length ? `Rånare stal ${bits.join(', ')}` : 'Rånarna fann tomma kistor');
   startFlee(e);
 }
 function raidKidnap(e) {
   if (state.pop > 0) {
-    state.pop -= 1;
-    state.happiness = Math.max(0, (state.happiness || 0) - 10);
+    removeResident(state);
+    trimUnits(state);
+    shiftAllJoy(state, -10);
     recalcPop(state);
     rebuildVillagers(state);
     showToast('Rånarna kidnappade en invånare');
@@ -5676,7 +5855,7 @@ function updateEnemies(dt) {
       spawnFloatingText(guard.x, guard.y, `-${dmg} HP`, '#f87171');
       if (guard.hp <= 0) {
         state.units = state.units.filter(u => u !== guard);
-        state.pop = Math.max(0, state.pop - 1);
+        removeResident(state);
         showToast(`${UNIT_DEFS[guard.type].name} stupade`);
         if (state.pop === 0) state.defeat = 'deserted';
       }
@@ -5755,29 +5934,64 @@ function checkOutcome() {
   showEndScreen('Riket har fallit', `${why} Du höll ut till ${CONFIG.seasons[state.seasonIdx].name.toLowerCase()}n år ${yearOf(state.turn)}.`);
 }
 
+// === BOENDE START: DAILY ===
+// Ändrar glädjen i alla bostäder lika mycket (rånare, fest)
+function shiftAllJoy(s, delta) {
+  for (const h of homeListOf(s)) h.b.joy = Math.round(Math.max(0, Math.min(100, joyOf(s, h.b) + delta)) * 10) / 10;
+  syncPop(s);
+  if (!homeListOf(s).length) s.happiness = Math.max(0, Math.min(100, (s.happiness || 0) + delta));
+}
+// Oddsen växer kvadratiskt: 0 vid tröskeln, max vid 0.
+function riskCurve(value, threshold, max) {
+  if (value >= threshold) return 0;
+  const t = (threshold - value) / threshold;
+  return max * t * t;
+}
+// Varje bostads glädje glider mot sitt mål, varje invånares hälsa mot sitt. Missnöjda flyttar ut, sjuka kan dö.
+function applyDailyFolk(s, econ) {
+  const B = CONFIG.balance;
+  const homes = homeListOf(s);
+  if (!homes.length) return;
+  const targets = new Map((econ.homeTargets || []).map(t => [t.b, t]));
+  let left = 0, died = 0;
+  for (const h of homes) {
+    const folk = h.b.folk || (h.b.folk = []);
+    const t = targets.get(h.b);
+    const joy = joyOf(s, h.b);
+    if (t) h.b.joy = Math.round(Math.max(5, Math.min(100, joy + (t.joyTarget - joy) * B.happyRate)) * 10) / 10;
+    const base = t ? t.hpBase : B.healthBase;
+    const keep = [];
+    for (const r of folk) {
+      r.hp = Math.max(0, Math.min(100, r.hp + (Math.max(0, Math.min(100, base + r.con)) - r.hp) * B.healthRate));
+      if (Math.random() < riskCurve(r.hp, B.dieBelow, B.dieMax)) { died++; continue; }
+      if (Math.random() < riskCurve(h.b.joy, B.leaveBelow, B.leaveMax)) { left++; continue; }
+      keep.push(r);
+    }
+    h.b.folk = keep;
+  }
+  syncPop(s, homes);
+  trimUnits(s);
+  if (died || left) {
+    rebuildVillagers(s);
+    if (!simQuiet) {
+      const msg = [left && `${left} flyttade ut`, died && `${died} dog`].filter(Boolean).join(', ');
+      showToast(msg.charAt(0).toUpperCase() + msg.slice(1));
+    }
+  }
+  if (s.pop <= 0) s.defeat = 'deserted';
+}
+// === BOENDE END: DAILY ===
+
 // Körs när en dag har gått: folk flyttar in eller ut, årstiden byts och räder landstiger
 function endDay() {
   const econ = computeEconomy(state);
 
-  let dh = econ.happyDelta;
-  state.happiness = Math.round(Math.max(5, Math.min(100, state.happiness + dh)) * 10) / 10;
-  // === KRONA-MAT START: END_DAY_HEALTH ===
-  if (state.health == null) state.health = 80;
-  state.health = Math.max(0, Math.min(100, state.health + (econ.healthDelta || 0)));
-  // === KRONA-MAT END: END_DAY_HEALTH ===
+  applyDailyFolk(state, econ);
 
   if (!simQuiet) emitTurnFloatingPopups(econ);
   const oldSeason = state.seasonIdx;
   state.turn += 1;
   state.seasonIdx = Math.floor((state.turn - 1) / CONFIG.seasonDays) % CONFIG.seasons.length;
-  if (state.seasonIdx !== oldSeason && state.health < 20 && state.pop > 0) {
-    state.pop -= 1;
-    while (state.units.length > state.pop) state.units.pop();
-    rebuildVillagers(state);
-    const died = state.health < 10;
-    if (!simQuiet) spawnFloatingText(state.castle.x, state.castle.y, died ? 'En invånare dog av hunger' : 'En invånare flyttade av hunger', '#a12f25');
-    if (state.pop <= 0) state.defeat = 'deserted';
-  }
   // === NYA-BYGGNADER START: SPOIL ===
   if (state.seasonIdx !== oldSeason) {
     const lost = spoilFresh(state);
@@ -5876,6 +6090,7 @@ function refreshLive() {
 
 // Öppna informationsrutor ritas om en gång per dag, utan att tappa rullningsläget
 function refreshOpenSheet() {
+  if (joyView) renderJoyPanel();
   if (!activeSheet) return;
   const modal = document.getElementById('sheetModal');
   const top = modal.scrollTop;
@@ -6279,8 +6494,98 @@ function resourceSheetHtml(key, econ) {
   `;
 }
 
+// === BOENDE START: JOY_VIEW ===
+function setJoyView(on) {
+  joyView = Boolean(on) && Boolean(state);
+  renderJoyPanel();
+}
+function joyStats() {
+  const homes = homeListOf(state).filter(h => (h.b.folk || []).length > 0);
+  let folk = 0, unhappy = 0, sick = 0, homesLow = 0, hp = 0, joy = 0;
+  for (const h of homes) {
+    const n = h.b.folk.length, j = joyOf(state, h.b);
+    folk += n; joy += j * n;
+    if (j < CONFIG.balance.leaveBelow) { unhappy += n; homesLow++; }
+    for (const r of h.b.folk) { hp += r.hp; if (r.hp < CONFIG.balance.dieBelow) sick++; }
+  }
+  return { homes: homes.length, folk, unhappy, homesLow, sick, joy: folk ? joy / folk : state.happiness, hp: folk ? hp / folk : state.health };
+}
+function renderJoyPanel() {
+  const el = document.getElementById('joyPanel');
+  if (!el) return;
+  if (!joyView || !state) { el.classList.remove('show'); return; }
+  const st = joyStats();
+  const stops = [0, 25, 50, 75, 100].map(v => `${joyCss(v)} ${v}%`).join(', ');
+  el.innerHTML = `
+    <div class="joy-title"><span>Glädje per bostad</span><button type="button" class="joy-close" id="joyCloseBtn" aria-label="Stäng glädjevyn">&times;</button></div>
+    <div class="joy-scale" style="background: linear-gradient(90deg, ${stops})"></div>
+    <div class="joy-ends"><span>0</span><span>${CONFIG.balance.leaveBelow} flyttar ut</span><span>100</span></div>
+    <div class="joy-row"><span>Snitt</span><b>${Math.round(st.joy)} %</b></div>
+    <div class="joy-row"><span>Missnöjda invånare</span><b class="${st.unhappy ? 'neg' : ''}">${st.unhappy}</b></div>
+    <div class="joy-row"><span>Bostäder under ${CONFIG.balance.leaveBelow} %</span><b class="${st.homesLow ? 'neg' : ''}">${st.homesLow} av ${st.homes}</b></div>
+    <div class="joy-row"><span>Sjuka (hälsa under ${CONFIG.balance.dieBelow})</span><b class="${st.sick ? 'neg' : ''}">${st.sick}</b></div>`;
+  el.classList.add('show');
+  document.getElementById('joyCloseBtn')?.addEventListener('click', () => setJoyView(false));
+}
+// Mörkrött #7f1d1d till mörkgrönt #14532d över 0-100, blandat i HSL så att mitten inte blir lerig
+function joyColorRgb(v) {
+  const t = Math.max(0, Math.min(1, v / 100));
+  const a = [0, 0.63, 0.30], b = [0.395, 0.62, 0.20]; // H (0-1), S, L
+  const h = a[0] + (b[0] - a[0]) * t, s = a[1] + (b[1] - a[1]) * t, l = a[2] + (b[2] - a[2]) * t;
+  const f = n => {
+    const k = (n + h * 12) % 12;
+    return l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+  };
+  return [f(0), f(8), f(4)];
+}
+function joyCss(v) {
+  return 'rgb(' + joyColorRgb(v).map(c => Math.round(c * 255)).join(',') + ')';
+}
+const SERVICE_NAMES = { church: 'Kyrka', tavern: 'Värdshus', market: 'Torg', bakery: 'Bageri', manor: 'Herrgård', cathedral: 'Domkyrka', park: 'Park' };
+// Husrutan: husets glädje, vad som höjer och sänker den, samt de boende och deras hälsa
+function houseFolkHtml(b) {
+  const B = CONFIG.balance;
+  const econ = computeEconomy(state);
+  const t = (econ.homeTargets || []).find(x => x.b === b);
+  const folk = b.folk || [];
+  const joy = joyOf(state, b);
+  const sign = n => `${n >= 0 ? '+' : '−'}${Math.abs(Math.round(n * 10) / 10)}`;
+  const line = (label, n) => `<div class="why-line"><span>${label}</span><b class="${n >= 0 ? 'pos' : 'neg'}">${sign(n)}</b></div>`;
+  let why = '';
+  if (t) {
+    const S = B.happyScale;
+    const tax = taxInfo(state.taxRate);
+    const crowd = -S * state.pop * B.crowd;
+    const other = S * econ.rawHappy - S * tax.happyDelta - crowd;
+    why += `<div class="why-line"><span>Grundglädje för ${BUILD_DEFS[b.type].name.toLowerCase()}</span><b>${baseJoyOf(b.type)}</b></div>`;
+    for (const [type, v] of Object.entries(t.parts || {})) why += line(SERVICE_NAMES[type] || type, S * v);
+    why += line('Skatt', S * tax.happyDelta);
+    why += line('Trängsel', crowd);
+    why += line('Mat, årstid och övrigt', other);
+    why += `<div class="why-line"><span>Målet för huset</span><b>${Math.round(t.joyTarget)} %</b></div>`;
+  }
+  const risk = riskCurve(joy, B.leaveBelow, B.leaveMax);
+  const people = folk.map((r, i) => `<div class="why-line"><span>Invånare ${i + 1}</span><b class="${r.hp < B.dieBelow ? 'neg' : ''}">hälsa ${Math.round(r.hp)}</b></div>`).join('');
+  const avgHp = folk.length ? folk.reduce((n, r) => n + r.hp, 0) / folk.length : 0;
+  return `<div class="house-folk">
+    <div class="effect-head">Glädje i huset: ${Math.round(joy)} %</div>
+    ${why}
+    <div class="sheet-sub">${joy < B.leaveBelow
+      ? `Under ${B.leaveBelow} %: varje boende flyttar ut med ca ${(risk * 100).toFixed(1)} % chans per dag.`
+      : `Över ${B.leaveBelow} %: ingen flyttar ut härifrån.`}</div>
+    <div class="effect-head" style="margin-top:8px">Boende ${folk.length}/${(BUILD_DEFS[b.type].popCap || 0) * b.level}${folk.length ? ` · snitthälsa ${Math.round(avgHp)}` : ''}</div>
+    ${people || '<div class="sheet-sub">Tomt.</div>'}
+  </div>`;
+}
+// === BOENDE END: JOY_VIEW ===
+
 function openHudSheet(key) {
   if (!state) return;
+  if (key === 'happy') {
+    closeAllDrawers();
+    setJoyView(!joyView);
+    return;
+  }
   closeAllDrawers();
   activeSheet = { type: 'hud', key };
   const modal = document.getElementById('sheetModal');
@@ -6340,6 +6645,9 @@ function openHudSheet(key) {
         <!-- === KRONA-MAT START: POP_HEALTH === -->
         <div class="stat-box"><div class="stat-label">Hälsa</div><div class="stat-num ${(state.health == null ? 80 : state.health) < 40 ? 'neg' : ''}">${Math.round(state.health == null ? 80 : state.health)}</div></div>
         <!-- === KRONA-MAT END: POP_HEALTH === -->
+        ${(() => { const js = joyStats(); return `
+        <div class="stat-box"><div class="stat-label">Missnöjda (under ${CONFIG.balance.leaveBelow} %)</div><div class="stat-num ${js.unhappy ? 'neg' : ''}">${js.unhappy}</div></div>
+        <div class="stat-box"><div class="stat-label">Sjuka (hälsa under ${CONFIG.balance.dieBelow})</div><div class="stat-num ${js.sick ? 'neg' : ''}">${js.sick}</div></div>`; })()}
       </div>
       ${jobOverview()}
       <div class="sheet-sub">${migrationText()}</div>
@@ -6500,6 +6808,7 @@ function openTileSheet(x, y) {
       `}
     </div>
 
+    ${HOME_TYPES[b.type] ? houseFolkHtml(b) : ''}
     ${b.type === 'castle' ? personButton() : ''}
     ${b.type === 'barracks' ? `<div class="sheet-sub">${withResIcons(recruitHelp())}</div><div class="action-row">${recruitButtons()}</div>` : ''}
     ${b.type === 'smithy' ? `<div class="sheet-sub">Smeden gör ${({ tools: 'verktyg', weapons: 'vapen', armor: 'rustning' }[b.craft || 'tools'])}. Kräver järn och träkol.</div>
@@ -10741,6 +11050,37 @@ function syncGhost() {
   scene.add(ghost);
 }
 
+/* ---------- Glädjevy: färgad platta under varje bostad ---------- */
+const joyGroup = new THREE.Group();
+joyGroup.visible = false;
+scene.add(joyGroup);
+const joyPlateGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+let joySig = '';
+function syncJoyView() {
+  if (!joyView || !state) {
+    if (joyGroup.visible) { joyGroup.visible = false; joySig = ''; }
+    return;
+  }
+  const homes = homeListOf(state);
+  const sig = homes.map(h => `${h.x},${h.y},${h.b.type},${h.b.rot || 0},${Math.round(joyOf(state, h.b))},${(h.b.folk || []).length ? 1 : 0}`).join('|');
+  joyGroup.visible = true;
+  if (sig === joySig) return;
+  joySig = sig;
+  for (const m of [...joyGroup.children]) { joyGroup.remove(m); m.material.dispose(); }
+  for (const h of homes) {
+    const [fw, fh] = sizeOf(h.b.type, h.b.rot);
+    const [r, g, b] = joyColorRgb(joyOf(state, h.b));
+    const empty = !(h.b.folk || []).length;
+    const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(r, g, b), transparent: true, opacity: empty ? 0.35 : 0.9, depthWrite: false });
+    const plate = new THREE.Mesh(joyPlateGeo, mat);
+    // Lite större än fotavtrycket så att färgen syns runt huset
+    plate.scale.set(fw + 0.55, 1, fh + 0.55);
+    plate.position.set(W(h.x + fw / 2), TOP + 0.09, W(h.y + fh / 2));
+    plate.renderOrder = 2;
+    joyGroup.add(plate);
+  }
+}
+
 /* ---------- Markerade rutor ---------- */
 const marks = new THREE.InstancedMesh(
   new THREE.PlaneGeometry(0.92, 0.92).rotateX(-Math.PI / 2),
@@ -12176,6 +12516,7 @@ function render(dt) {
   const threats = state.castle ? getCoastalThreatTiles() : [];
   syncWorld();
   syncGhost();
+  syncJoyView();
   syncMarks(threats, t);
   syncFigures();
   for (const entry of buildings.values()) animateBuildings(entry.group, t, dt);

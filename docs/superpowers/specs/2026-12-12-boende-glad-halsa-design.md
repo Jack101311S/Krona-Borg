@@ -1,6 +1,6 @@
 # Boende med egen glädje och hälsa – design
 
-Spel: *Krona & Borg* (`index.html`). Datum: 2026-12-12. Status: väntar på godkännande.
+Spel: *Krona & Borg* (`index.html`). Datum: 2026-12-12. Status: inlagd i `index.html` 2026-12-12.
 
 ## Syfte
 
@@ -76,6 +76,10 @@ Alla tal ligger som rattar i `CONFIG.balance` så att de går att ändra.
 ## Överlåtet åt byggaren
 
 Exakt utseende på glädjepanelen och husrutan. Var cachen för husens mål läggs (en gång per dag och vid byggändring, inte per bildruta). Små tal i balansen om första provkörning visar att snittglädjen hamnar långt från dagens.
+
+## Utfall av provkörning
+
+Trängsel och sjukdom sänktes (`crowd` 0,03 till 0,015 och `disease` 0,02 till 0,01), annars gick 100-200 invånare inte att göra glada eller friska även med många tjänster. Provkörning med 150 invånare i 37 radhus: utan tjänster ca 53 % glädje och 48 hälsa, ingen flyttar ut. Med 4 kyrkor, 2 värdshus, 2 torg, domkyrka, park, 2 brunnar och 4 sjukstugor ca 68-72 % glädje och 71 hälsa, och byn växte till 191. Med de gamla talen låg samma välbyggda by på 44 % glädje och 54 hälsa.
 
 ## Kontroll
 
