@@ -857,7 +857,7 @@ const CONFIG = {
   // Skördekurva per råvara och årstid. Allt skördas på hösten, en gång om året.
   // Årssumman är ca 57 % av den gamla (vete 3,47, äpplen 3,74, fisk och kött 4,0 årstidsenheter).
   harvest: {
-    wheat:  { spring: 0, summer: 0, autumn: 2.0,  winter: 0 },
+    wheat:  { spring: 0, summer: 0, autumn: 1.5,  winter: 0 },
     apples: { spring: 0, summer: 0, autumn: 2.15, winter: 0 },
     fish:   { spring: 0.55, summer: 0.6, autumn: 0.7, winter: 0.45 }, // fiske pågår året om, mest på hösten
     meat:   { spring: 0, summer: 0, autumn: 2.3,  winter: 0 } // slakt på hösten, sedan rökeri och saltbod
@@ -971,7 +971,7 @@ const BUILD_DEFS = {
     cat: 'food',
     name: 'Veteåker',
     shortDesc: 'Skördar vete en gång om året, på hösten. Ger mer på mörk jord, intill väderkvarn och intill vatten.',
-    yieldText: '+22 vete på hösten',
+    yieldText: '+17 vete på hösten',
     cost: { wood: 2 },
     maxHp: 70,
     popCap: 0
@@ -981,7 +981,7 @@ const BUILD_DEFS = {
     cat: 'food',
     name: 'Väderkvarn',
     shortDesc: 'Mal vete och ökar skörden hos intilliggande åkrar och bagerier.',
-    yieldText: '+11 vete på hösten · Boost',
+    yieldText: '+8 vete på hösten · Boost',
     cost: { wood: 5 },
     maxHp: 110,
     popCap: 0
@@ -991,7 +991,7 @@ const BUILD_DEFS = {
     cat: 'food',
     name: 'Bageri',
     shortDesc: 'Bakar bröd av vete. Bröd mättar, och glädjen når bostäder inom räckvidd.',
-    yieldText: '-25 vete → +20 bröd',
+    yieldText: '-20 vete → +28 bröd',
     cost: { wood: 5, stone: 3 },
     maxHp: 115,
     popCap: 0,
@@ -2956,12 +2956,12 @@ function getBuildingTileEffect(x, y, overrideLevel = null, s = state) {
     if (nearFarms > 0) synergi.push(`Stärker ${nearFarms} intilliggande veteåker`);
     if (nearBakeries > 0) synergi.push(`+${goods(nearBakeries * 2)} bröd till intilliggande bageri`);
   } else if (b.type === 'bakery') {
-    const reqWheat = Math.max(1, Math.round(9 * lvlMult * scale));
+    const reqWheat = Math.max(1, Math.round(7 * lvlMult * scale));
     let millBoost = 0, mills = 0;
     for (const nb of adj) {
       if (nb.building && !nb.building.build && nb.building.type === 'mill') { millBoost += 2; mills++; }
     }
-    const outBread = Math.round((7 + millBoost) * lvlMult * roadMult);
+    const outBread = Math.round((10 + millBoost) * lvlMult * roadMult);
     const homes = auraHomeStats(s, x, y, b);
     lines.push(`-${goods(reqWheat)} vete → +${goods(outBread)} bröd/årstid · +${perSeason(0.4 * scale)} glädje inom ${auraRangeOf(b).toFixed(1)} rutor (${homes.reached} bostäder)`);
     if (mills > 0) synergi.push(`+${goods(mills * 2)} bröd från ${mills} väderkvarn`);
@@ -3183,12 +3183,12 @@ function computeEconomy(s = state) {
         wheatInc += w;
         addYield(x, y, w, 'vete', '#fde047');
       } else if (b.type === 'bakery') {
-        const reqWheat = Math.max(1, Math.round(9 * lvlMult * scale));
+        const reqWheat = Math.max(1, Math.round(7 * lvlMult * scale));
         let millBoost = 0;
         for (const nb of adj) {
           if (nb.building && !nb.building.build && nb.building.type === 'mill') millBoost += 2;
         }
-        bakeries.push({ x, y, reqWheat, fullBread: (7 + millBoost) * lvlMult * roadMult });
+        bakeries.push({ x, y, reqWheat, fullBread: (10 + millBoost) * lvlMult * roadMult });
       // === KRONA-MAT START: ECON_BUILDINGS ===
       } else if (b.type === 'fishery') {
         const fish = Math.round(4 * lvlMult * harvestOf('fish', season) * roadMult);
