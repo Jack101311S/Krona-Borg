@@ -904,12 +904,11 @@ const CONFIG = {
   raids: {
     firstTurn: 72,       // första räden kommer senare än de följande (18 min)
     intervalTurns: 56,   // sedan var 14:e minut
-    // Räderna växer med byn, inte med tiden: ju fler invånare, desto fler och starkare vikingar lockas
-    baseSize: 3,         // antal vikingar i en räd mot en liten by
-    popPerViking: 150,    // en extra viking per så här många invånare
+    // Räderna växer med byn, inte med tiden. Växer snabbast i början och planar sedan ut (kvadratrot).
+    baseSize: 3,         // antal vikingar i en räd mot en nästan tom by
     maxSize: 20,         // tak för antalet, så spelet klarar av dem
-    popPerPower: 300,    // en styrkenivå per så här många invånare
-    maxPower: 10         // tak för styrkan (hälsa och skada per viking)
+    maxPower: 10,        // tak för styrkan (nivå 10 = 174 hälsa och 37 skada per viking)
+    fullPop: 3000        // vid så här många invånare nås båda taken
   }
 };
 
@@ -5945,13 +5944,15 @@ function raidWave(turn) {
   if (turn < CONFIG.raids.firstTurn) return 0;
   return Math.floor((turn - CONFIG.raids.firstTurn) / CONFIG.raids.intervalTurns);
 }
+function raidGrowth() {
+  return Math.sqrt(Math.min(1, (state?.pop || 0) / CONFIG.raids.fullPop));
+}
 function getRaidSize(turn) {
   const r = CONFIG.raids;
-  return Math.min(r.maxSize, r.baseSize + Math.round((state?.pop || 0) / r.popPerViking));
+  return Math.round(r.baseSize + (r.maxSize - r.baseSize) * raidGrowth());
 }
 function getRaidPower() {
-  const r = CONFIG.raids;
-  return Math.min(r.maxPower, (state?.pop || 0) / r.popPerPower);
+  return CONFIG.raids.maxPower * raidGrowth();
 }
 
 // Väljer en egen ruta åt varje fiende så länge det finns lediga
