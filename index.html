@@ -905,7 +905,8 @@ const CONFIG = {
     firstTurn: 72,       // första räden kommer senare än de följande (18 min)
     intervalTurns: 56,   // sedan var 14:e minut
     baseStrength: 6,
-    growthPerWave: 4     // extra fiender för varje våg
+    growthPerWave: 4,    // extra fiender för varje våg
+    maxSize: 20          // tak för hur många vikingar en räd kan ha, så spelet klarar av dem
   }
 };
 
@@ -5948,7 +5949,7 @@ function raidWave(turn) {
   return Math.floor((turn - CONFIG.raids.firstTurn) / CONFIG.raids.intervalTurns);
 }
 function getRaidSize(turn) {
-  return CONFIG.raids.baseStrength + raidWave(turn) * CONFIG.raids.growthPerWave;
+  return Math.min(CONFIG.raids.maxSize, CONFIG.raids.baseStrength + raidWave(turn) * CONFIG.raids.growthPerWave);
 }
 
 // Väljer en egen ruta åt varje fiende så länge det finns lediga
