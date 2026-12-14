@@ -3696,18 +3696,18 @@ function forestNeighborCount(t) {
   return n;
 }
 function pickPlantTile(s, mx, my, avoid) {
-  const range = CONFIG.lumberRange;
   const patch = lumberPatch(s, mx, my);
   if (patch.share >= CONFIG.lumberForestCap) return null;
   const cands = [];
   for (const t of patch.tiles) {
     if (!canPlantForest(t) || t === avoid) continue;
-    const d = Math.max(Math.abs(t.x - mx), Math.abs(t.y - my));
-    if (d < 2) continue; // håll det närmaste runt sågen öppet
-    // Skog sprider sig från kanten: gärna intill befintliga träd, aldrig intill byggnader
+    // Aldrig intill byggnader
     if (neighbors(t.x, t.y).some(nb => nb.building)) continue;
+    // Skötselskog: ny skog växer upp i lundar. Närmast den fällda platsen och intill träd som redan står.
     const near = forestNeighborCount(t);
-    cands.push({ t, score: (near > 0 ? 6 : 0) + near * 2 + Math.random() * 7 });
+    const dFelled = avoid ? Math.max(Math.abs(t.x - avoid.x), Math.abs(t.y - avoid.y)) : 3;
+    const score = near * 3 - dFelled * 2.5 + Math.random() * 3;
+    cands.push({ t, score });
   }
   cands.sort((a, b) => b.score - a.score);
   return cands.length ? cands[0].t : null;
@@ -3755,9 +3755,11 @@ function ensureAutoChopForMill(s, millTile, want) {
   const cands = [];
   for (const t of tilesInChebyshev(mx, my, CONFIG.lumberRange, s)) {
     if (t.terrain !== 'forest' || t.building || t.chop) continue;
-    // Gallra spritt över hela området, med en liten lutning mot det som ligger nära
+    // Avverka lundvis: fortsätt där man redan huggit, ta hellre träd mitt i en lund än enstaka kantträd
     const d = Math.max(Math.abs(t.x - mx), Math.abs(t.y - my));
-    cands.push({ t, d: d + Math.random() * 5 - forestNeighborCount(t) * 0.4 });
+    const fn = forestNeighborCount(t);
+    const recent = marked.some(m => Math.max(Math.abs(m.x - t.x), Math.abs(m.y - t.y)) <= 2) ? -3 : 0;
+    cands.push({ t, d: d * 0.5 + Math.random() * 6 - fn * 1.2 + recent });
   }
   cands.sort((a, b) => a.d - b.d);
   for (const { t } of cands) {
