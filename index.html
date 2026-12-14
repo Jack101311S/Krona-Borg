@@ -904,8 +904,8 @@ const CONFIG = {
   raids: {
     firstTurn: 72,       // första räden kommer senare än de följande (18 min)
     intervalTurns: 56,   // sedan var 14:e minut
-    baseStrength: 3,
-    growthPerWave: 2     // extra fiender för varje våg
+    baseStrength: 6,
+    growthPerWave: 4     // extra fiender för varje våg
   }
 };
 
@@ -4575,10 +4575,11 @@ function roadMultFor(x, y, type, linked) {
 // ---------- Soldater ----------
 const UNIT_DEFS = {
   // atk = skada per hugg/skott, speed = rutor per sekund
-  sword: { name: 'Svärdsman', cost: { gold: 10, bread: 3, weapons: 1 }, hp: 140, atk: 14, armor: 6, range: 1, speed: 1.1 },
-  archer: { name: 'Bågskytt', cost: { gold: 10, wood: 4, bread: 2, weapons: 1 }, hp: 85, atk: 9, armor: 2, range: 3, speed: 0.75 }
+  // Man värvar en trupp åt gången: fler soldater, men var och en är svagare. cost gäller hela truppen.
+  sword: { name: 'Svärdsman', squadName: 'Svärdsmän', squad: 3, cost: { gold: 20, bread: 5, weapons: 2 }, hp: 75, atk: 9, armor: 3, range: 1, speed: 1.1 },
+  archer: { name: 'Bågskytt', squadName: 'Bågskyttar', squad: 3, cost: { gold: 20, wood: 6, bread: 3, weapons: 2 }, hp: 45, atk: 6, armor: 1, range: 3, speed: 0.75 }
 };
-const UNIT_UPKEEP = 1; // plus lön (se WAGE_LEVELS)
+const UNIT_UPKEEP = 0.5; // per soldat, plus lön (se WAGE_LEVELS)
 let selectedUnitIds = new Set();
 let selectedTiles = []; // [{ x, y }] för markerade byggnader eller skog/berg
 let pickingGuardBuilding = false;
@@ -4706,7 +4707,7 @@ function addUnit(type, from) {
 }
 
 function unitMaxHp(u) {
-  return UNIT_DEFS[u.type].hp + (u.armored ? 40 : 0);
+  return UNIT_DEFS[u.type].hp + (u.armored ? 20 : 0);
 }
 function unitArmor(u) {
   return UNIT_DEFS[u.type].armor + (u.armorBonus || 0);
@@ -4716,8 +4717,8 @@ const finishedBarracks = () => state.tiles.flat().filter(t => t.building?.type =
 function recruitProblem(type) {
   if (!state.castle) return 'Placera borgen först';
   if (!finishedBarracks().length) return 'Bygg en kasern för att värva soldater';
-  if (getWorkforce().free < 1) {
-    return state.pop - state.units.length > 0 ? 'Alla arbetar. Bygg ett hus så flyttar fler in.' : 'Inget ledigt folk';
+  if (getWorkforce().free < UNIT_DEFS[type].squad) {
+    return state.pop - state.units.length >= UNIT_DEFS[type].squad ? 'Alla arbetar. Bygg ett hus så flyttar fler in.' : `Truppen behöver ${UNIT_DEFS[type].squad} lediga invånare`;
   }
   return canAfford(UNIT_DEFS[type].cost) ? null : 'För lite resurser';
 }
@@ -4725,35 +4726,41 @@ function recruitProblem(type) {
 function recruit(type) {
   const problem = recruitProblem(type);
   if (problem) { showToast(problem); return false; }
-  // Soldaten kommer ut ur den kasern man står i, annars den första
+  // Truppen kommer ut ur den kasern man står i, annars den första
   const open = selectedInspectTile && state.tiles[selectedInspectTile.y]?.[selectedInspectTile.x];
   const barracks = finishedBarracks();
-  const u = addUnit(type, barracks.includes(open) ? open : barracks[0]);
-  if (!u) return false;
+  const from = barracks.includes(open) ? open : barracks[0];
+  const squad = [];
+  for (let i = 0; i < UNIT_DEFS[type].squad; i++) {
+    const u = addUnit(type, from);
+    if (u) squad.push(u);
+  }
+  if (!squad.length) return false;
   payCost(UNIT_DEFS[type].cost);
   // === KRONA-JARN START: ARMOR_RECRUIT ===
-  if ((state.armor || 0) > 0) {
+  for (const u of squad) {
+    if ((state.armor || 0) <= 0) break;
     state.armor -= 1;
     u.armored = true;
-    u.armorBonus = 4;
-    u.hp += 40;
+    u.armorBonus = 2;
+    u.hp += 20;
   }
   // === KRONA-JARN END: ARMOR_RECRUIT ===
   if (simQuiet) return true;
   sound.build();
   saveGame(true);
   updateUI();
-  spawnBurst(u.x, u.y, '#60a5fa', 14);
+  for (const u of squad) spawnBurst(u.x, u.y, '#60a5fa', 14);
   refreshOpenSheet();
   return true;
 }
 
 function recruitButtons() {
   return Object.entries(UNIT_DEFS).map(([type, d]) => {
-    return `<button type="button" class="act-btn primary" data-recruit="${type}" ${recruitProblem(type) ? 'disabled' : ''}>${d.name} ${formatCostTags(d.cost)}</button>`;
+    return `<button type="button" class="act-btn primary" data-recruit="${type}" ${recruitProblem(type) ? 'disabled' : ''}>${d.squadName} ×${d.squad} ${formatCostTags(d.cost)}</button>`;
   }).join('');
 }
-const recruitHelp = () => `Varje soldat tar 1 ledig invånare och kostar ${goods(UNIT_UPKEEP)} guld per årstid, plus lön.`;
+const recruitHelp = () => `En trupp är ${UNIT_DEFS.sword.squad} soldater. Varje soldat tar 1 ledig invånare och kostar ${goods(UNIT_UPKEEP)} guld per årstid, plus lön.`;
 // Varor säljs billigare än de köps in. Priserna följer årstiden.
 const TRADE_LOT = 5;
 const TRADE_GOODS = {
@@ -5996,7 +6003,7 @@ function spawnEnemiesIfDue() {
       used.add(`${target.x},${target.y}`);
     }
     const { mission, target } = packed;
-    const hp = 60 + wave * 26;
+    const hp = 34 + wave * 14;
     const wrecksLeft = mission === 'castle' ? 4 : 1;
     const foe = {
       id: Date.now() + '_' + i + '_' + Math.random(),
@@ -6004,7 +6011,7 @@ function spawnEnemiesIfDue() {
       y: ey,
       hp,
       maxHp: hp,
-      atk: 12 + wave * 5,
+      atk: 7 + wave * 3,
       mission,
       tx: target.x,
       ty: target.y,
@@ -12251,7 +12258,7 @@ const { syncFigures, selectRing, people } = (() => {
     apply(rec, VILLAGER_SIZE);
   }
 
-  const SOLDIER_SIZE = 1.15;
+  const SOLDIER_SIZE = 1.0;
   function updateUnitFigure(u, seen, liveBoxUnitIds = null) {
     const role = u.type === 'sword' ? 'sword' : 'archer';
     const variant = String(u.id).charCodeAt(String(u.id).length - 1) % 4;
@@ -12304,7 +12311,7 @@ const { syncFigures, selectRing, people } = (() => {
     }
   }
 
-  const ENEMY_SIZE = 1.35;
+  const ENEMY_SIZE = 1.1;
   function updateEnemyFigure(e, seen) {
     const id = String(e.id);
     const variant = id.charCodeAt(id.length - 1) % 4;
