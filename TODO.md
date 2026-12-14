@@ -2,6 +2,7 @@
 
 ## Klart
 - [x] Vete ut ur matmenyn, egen ruta i toppraden (PR #4)
+- [x] Vete och bröd: åker en arbetare och mindre vete, bageri tre arbetare och mer bröd
 - [x] Lycka: det är för lätt att bli glad
 - [x] Smedjan producerar för snabbt
 - [x] Sågverk är lite för effektiva
@@ -16,7 +17,6 @@
 - [ ] Nytt sätt att rita fler byggnader
 
 ## Balansering
-- [ ] Vete och bröd: för mycket vete produceras, för lite bröd i bagerier. En åker har bara en arbetare, ett bageri får +1 arbetare
 - [ ] Sjukstugan är för begränsad: ska ge hälsa till fler men kosta mer i upkeep
 
 ## Strid och fiender

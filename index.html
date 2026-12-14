@@ -927,6 +927,8 @@ const CONFIG = {
     constitution: 8,      // personlig hälsa, fast per invånare, mellan -8 och +8
     smithySpeed: 0.6,     // smedjans takt: både insats och resultat per årstid multipliceras med detta
     lumberBase: 4,        // trä per sågverk och dag före OUTPUT på nivå 1 (var 5)
+    farmBase: 3,          // vete per åker och dag före bonusar och OUTPUT på nivå 1 (var 4). En åker har en arbetare.
+    breadPerBake: 21,     // bröd per bageri och dag före OUTPUT på nivå 1 (var 15). Bageriet har tre arbetare. Går 10 vete åt.
     sheepWheat: 4,        // vete som en fårhage äter per dag före OUTPUT på nivå 1. Utan vete ger fåren inget kött.
     maxMinesPerRock: 2,   // högst så många gruvor (järn och sten) runt samma berg
   },
@@ -996,7 +998,7 @@ const BUILD_DEFS = {
     cat: 'food',
     name: 'Veteåker',
     shortDesc: 'Skördar vete en gång om året, på hösten. Ger mer på mörk jord, intill väderkvarn och intill vatten.',
-    yieldText: '+17 vete på hösten',
+    yieldText: '+13 vete på hösten',
     cost: { wood: 2 },
     maxHp: 70,
     popCap: 0
@@ -1016,7 +1018,7 @@ const BUILD_DEFS = {
     cat: 'food',
     name: 'Bageri',
     shortDesc: 'Bakar bröd av vete. Bröd mättar, och glädjen når bostäder inom räckvidd.',
-    yieldText: '-28 vete → +42 bröd',
+    yieldText: '-28 vete → +59 bröd',
     cost: { wood: 5 },
     maxHp: 115,
     popCap: 0,
@@ -3347,7 +3349,7 @@ function getBuildingTileEffect(x, y, overrideLevel = null, s = state) {
     }
     const wellN = wellsCovering(listWells(s), x, y);
     bonus += wellN * 2;
-    const w = Math.round((4 + bonus) * lvlMult * harvestOf('wheat', season) * scaleMult * jarnToolMult(s, 'farm'));
+    const w = Math.round((CONFIG.balance.farmBase + bonus) * lvlMult * harvestOf('wheat', season) * scaleMult * jarnToolMult(s, 'farm'));
     lines.push(`+${goods(w)} vete/årstid (${season.name})`);
     if (mills > 0) synergi.push(`+${goods(mills * 3)} vete från ${mills} väderkvarn`);
     if (water > 0) synergi.push(`+${goods(water * 2)} vete från ${water} vattenruta`);
@@ -3362,7 +3364,7 @@ function getBuildingTileEffect(x, y, overrideLevel = null, s = state) {
     if (nearFarms > 0) synergi.push(`Stärker ${nearFarms} intilliggande veteåker`);
   } else if (b.type === 'bakery') {
     const reqWheat = Math.max(1, Math.round(10 * lvlMult * scale));
-    const outBread = Math.round(15 * lvlMult * scaleMult);
+    const outBread = Math.round(CONFIG.balance.breadPerBake * lvlMult * scaleMult);
     const homes = auraHomeStats(s, x, y, b);
     lines.push(`-${goods(reqWheat)} vete → +${goods(outBread)} bröd/årstid · +${perSeason(0.4 * scale)} glädje inom ${auraRangeOf(b).toFixed(1)} rutor (${homes.reached} bostäder)`);
   // === KRONA-MAT START: TILE_EFFECT ===
@@ -3571,7 +3573,7 @@ function computeEconomy(s = state) {
           if (nb.building && !nb.building.build && nb.building.type === 'mill') bonus += 3;
         }
         bonus += wellsCovering(wells, x, y) * 2;
-        const w = Math.round((4 + bonus) * lvlMult * harvestOf('wheat', season) * scaleMult * jarnToolMult(s, 'farm'));
+        const w = Math.round((CONFIG.balance.farmBase + bonus) * lvlMult * harvestOf('wheat', season) * scaleMult * jarnToolMult(s, 'farm'));
         wheatInc += w;
         if (w) toolWork = true;
         addYield(x, y, w, 'vete', '#fde047');
@@ -3585,7 +3587,7 @@ function computeEconomy(s = state) {
         addYield(x, y, w, 'vete', '#fde047');
       } else if (b.type === 'bakery') {
         const reqWheat = Math.max(1, Math.round(10 * lvlMult * scale));
-        bakeries.push({ x, y, reqWheat, fullBread: 15 * lvlMult * scaleMult });
+        bakeries.push({ x, y, reqWheat, fullBread: CONFIG.balance.breadPerBake * lvlMult * scaleMult });
       // === KRONA-MAT START: ECON_BUILDINGS ===
       } else if (b.type === 'fishery') {
         const fish = Math.round(4 * lvlMult * harvestOf('fish', season) * scaleMult);
@@ -4668,7 +4670,7 @@ function buildStatus(t) {
 }
 
 // ---------- Folk: varje yrke är en rad, inte varje hus ----------
-const JOBS = { farm: 2, mill: 1, bakery: 2,
+const JOBS = { farm: 1, mill: 1, bakery: 3,
   fishery: 2, orchard: 2, pasture: 2,
   lumber: 2, quarry: 2, lodge: 2, charcoal: 2, ironmine: 2, smithy: 2,
   treasury: 1, market: 1, tavern: 1, brewery: 2, church: 1, cathedral: 2, infirmary: 2, harbor: 2,
