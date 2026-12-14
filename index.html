@@ -980,7 +980,7 @@ const BUILD_DEFS = {
     id: 'mill',
     cat: 'food',
     name: 'Väderkvarn',
-    shortDesc: 'Mal vete och ökar skörden hos intilliggande åkrar och bagerier.',
+    shortDesc: 'Mal vete och ökar skörden hos intilliggande åkrar.',
     yieldText: '+8 vete på hösten · Boost',
     cost: { wood: 5 },
     maxHp: 110,
@@ -2811,19 +2811,13 @@ function getAdjacencyBonusText(buildId, x, y) {
     if (soil > 0) notes.push(`+${soil} vete på ${soilName(state.tiles[y][x]).toLowerCase()}`);
     else notes.push(soilName(state.tiles[y][x]));
   } else if (buildId === 'mill') {
-    let farms = 0, bakeries = 0;
+    let farms = 0;
     for (const nb of adj) {
       if (nb.building && !nb.building.build && nb.building.type === 'farm') farms++;
-      if (nb.building && !nb.building.build && nb.building.type === 'bakery') bakeries++;
     }
     if (farms > 0) notes.push(`Stärker ${farms} veteåker`);
-    if (bakeries > 0) notes.push(`+${bakeries * 2} bröd till grannbageri`);
   } else if (buildId === 'bakery') {
-    let mills = 0;
-    for (const nb of adj) {
-      if (nb.building && !nb.building.build && nb.building.type === 'mill') mills++;
-    }
-    if (mills > 0) notes.push(`+${mills * 2} bröd intill väderkvarn`);
+    // Ingen kvarnbonus: bageriet bakar lika mycket var det än står
   // === KRONA-STAD START: ADJACENCY ===
   } else if (buildId === 'harbor') {
     const cells = footprint(x, y, 'harbor', pendingBuildRot);
@@ -2946,25 +2940,18 @@ function getBuildingTileEffect(x, y, overrideLevel = null, s = state) {
     if (water > 0) synergi.push(`+${goods(water * 2)} vete från ${water} vattenruta`);
     if (wellN > 0) synergi.push(`+${goods(wellN * 2)} vete från ${wellN} brunn`);
   } else if (b.type === 'mill') {
-    let nearFarms = 0, nearBakeries = 0;
+    let nearFarms = 0;
     for (const nb of adj) {
       if (nb.building && !nb.building.build && nb.building.type === 'farm') nearFarms++;
-      if (nb.building && !nb.building.build && nb.building.type === 'bakery') nearBakeries++;
     }
-    const w = Math.round((2 + (nearFarms + nearBakeries) * 2) * lvlMult * harvestOf('wheat', season) * roadMult);
-    lines.push(`+${goods(w)} vete/årstid · Boostar intilliggande gårdar/bagerier`);
+    const w = Math.round((2 + nearFarms * 2) * lvlMult * harvestOf('wheat', season) * roadMult);
+    lines.push(`+${goods(w)} vete/årstid · Boostar intilliggande gårdar`);
     if (nearFarms > 0) synergi.push(`Stärker ${nearFarms} intilliggande veteåker`);
-    if (nearBakeries > 0) synergi.push(`+${goods(nearBakeries * 2)} bröd till intilliggande bageri`);
   } else if (b.type === 'bakery') {
     const reqWheat = Math.max(1, Math.round(7 * lvlMult * scale));
-    let millBoost = 0, mills = 0;
-    for (const nb of adj) {
-      if (nb.building && !nb.building.build && nb.building.type === 'mill') { millBoost += 2; mills++; }
-    }
-    const outBread = Math.round((10 + millBoost) * lvlMult * roadMult);
+    const outBread = Math.round(10 * lvlMult * roadMult);
     const homes = auraHomeStats(s, x, y, b);
     lines.push(`-${goods(reqWheat)} vete → +${goods(outBread)} bröd/årstid · +${perSeason(0.4 * scale)} glädje inom ${auraRangeOf(b).toFixed(1)} rutor (${homes.reached} bostäder)`);
-    if (mills > 0) synergi.push(`+${goods(mills * 2)} bröd från ${mills} väderkvarn`);
   // === KRONA-MAT START: TILE_EFFECT ===
   } else if (b.type === 'fishery') {
     const fish = Math.round(4 * lvlMult * harvestOf('fish', season) * roadMult);
@@ -3177,18 +3164,14 @@ function computeEconomy(s = state) {
       } else if (b.type === 'mill') {
         let nearFarms = 0;
         for (const nb of adj) {
-          if (nb.building && !nb.building.build && (nb.building.type === 'farm' || nb.building.type === 'bakery')) nearFarms++;
+          if (nb.building && !nb.building.build && nb.building.type === 'farm') nearFarms++;
         }
         const w = Math.round((2 + nearFarms * 2) * lvlMult * harvestOf('wheat', season) * roadMult);
         wheatInc += w;
         addYield(x, y, w, 'vete', '#fde047');
       } else if (b.type === 'bakery') {
         const reqWheat = Math.max(1, Math.round(7 * lvlMult * scale));
-        let millBoost = 0;
-        for (const nb of adj) {
-          if (nb.building && !nb.building.build && nb.building.type === 'mill') millBoost += 2;
-        }
-        bakeries.push({ x, y, reqWheat, fullBread: (10 + millBoost) * lvlMult * roadMult });
+        bakeries.push({ x, y, reqWheat, fullBread: 10 * lvlMult * roadMult });
       // === KRONA-MAT START: ECON_BUILDINGS ===
       } else if (b.type === 'fishery') {
         const fish = Math.round(4 * lvlMult * harvestOf('fish', season) * roadMult);
