@@ -932,7 +932,7 @@ const BUILD_DEFS = {
     id: 'road',
     cat: 'defense',
     name: 'Träväg',
-    shortDesc: 'Byggnader med väg till borgen ger 25 % mer. Folk går fortare. Kan uppgraderas till stenväg.',
+    shortDesc: 'Byggnader med väg till borgen ger 25 % mer. Folk går fortare.',
     yieldText: '+25 % & fart',
     cost: { wood: 1 },
     maxHp: 60,
@@ -1343,7 +1343,7 @@ const BUILD_DEFS = {
     id: 'castle',
     cat: 'defense',
     name: 'Kungaborg',
-    shortDesc: 'Rikets hjärta. Tar 2×2 rutor. Kan uppgraderas till högre torn och mer folkplats.',
+    shortDesc: 'Rikets hjärta. Tar 2×2 rutor.',
     yieldText: 'Folk · pilar',
     cost: { gold: 0, wood: 0, stone: 0 },
     maxHp: 500,
@@ -4004,21 +4004,21 @@ const goods = v => perSeason(v * OUTPUT);
 const yearOf = turn => Math.floor((turn - 1) / (CONFIG.seasonDays * CONFIG.seasons.length)) + 1;
 
 // ---------- Lager: varje resurs har ett tak ----------
-// Borgen är ett litet lager för allt. Guldet ryms mest i skattkammaren (300 per nivå).
+// Borgen är ett litet lager för allt. Guldet ryms mest i skattkammaren (900).
 const STORE_CAP = {
-  castle:    { gold: 50, wood: 40, stone: 40, wheat: 40, bread: 40,
-    fish: 40, apples: 40, meat: 40, beer: 40,
-    iron: 40, charcoal: 40, tools: 40, weapons: 40, armor: 40
+  castle:    { gold: 150, wood: 120, stone: 120, wheat: 120, bread: 120,
+    fish: 120, apples: 120, meat: 120, beer: 120,
+    iron: 120, charcoal: 120, tools: 120, weapons: 120, armor: 120
   },
-  treasury:  { gold: 300 },
-  warehouse: { wood: 60, stone: 60, iron: 60, charcoal: 60, tools: 60, weapons: 60, armor: 60 },
-  granary:   { wheat: 60, bread: 60, fish: 60, apples: 60, meat: 60, beer: 60 },
+  treasury:  { gold: 900 },
+  warehouse: { wood: 180, stone: 180, iron: 180, charcoal: 180, tools: 180, weapons: 180, armor: 180 },
+  granary:   { wheat: 180, bread: 180, fish: 180, apples: 180, meat: 180, beer: 180 },
   // === NYA-BYGGNADER START: STORE_CAP ===
-  bigwarehouse: { wood: 160, stone: 160, iron: 160, charcoal: 160, tools: 160, weapons: 160, armor: 160 },
-  biggranary:   { wheat: 160, bread: 160, fish: 160, apples: 160, meat: 160, beer: 160 },
+  bigwarehouse: { wood: 480, stone: 480, iron: 480, charcoal: 480, tools: 480, weapons: 480, armor: 480 },
+  biggranary:   { wheat: 480, bread: 480, fish: 480, apples: 480, meat: 480, beer: 480 },
   // Bevarande lager: det som ligger här surnar inte (se spoilFresh)
-  smokehouse:   { fish: 30, apples: 30, meat: 30 },
-  saltcellar:   { fish: 100, apples: 100, meat: 100 }
+  smokehouse:   { fish: 90, apples: 90, meat: 90 },
+  saltcellar:   { fish: 300, apples: 300, meat: 300 }
   // === NYA-BYGGNADER END: STORE_CAP ===
 };
 // ---------- Bevarande: färsk fisk, frukt och kött surnar om det inte ligger i en rökbod eller saltkällare ----------
@@ -5222,28 +5222,14 @@ function renderUnitPanel() {
       icon.dataset.type = firstType;
       icon.innerHTML = svgIcon(firstType, 26);
     }
-    const upgradable = buildings.filter(t => t.building.level < maxLevel(t.building.type));
     const damaged = buildings.filter(t => t.building.hp < t.building.maxHp);
     const demolishable = buildings.filter(t => t.building.type !== 'castle');
 
     document.getElementById('unitTitle').textContent = `${buildings.length} byggnad${buildings.length > 1 ? 'er' : ''} vald${buildings.length > 1 ? 'a' : ''}`;
     document.getElementById('unitHp').textContent = '';
-    document.getElementById('unitStats').textContent = upgradable.length ? `${upgradable.length} kan uppgraderas` : 'Maxnivå';
+    document.getElementById('unitStats').textContent = '';
     document.getElementById('unitHint').textContent = (IS_TOUCH ? 'Välj åtgärd.' : 'Välj åtgärd. R vrider byggnaderna.');
 
-    if (upgradable.length > 0) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'place-btn confirm';
-      btn.textContent = `Uppgradera (${upgradable.length})`;
-      btn.addEventListener('click', () => {
-        let count = 0;
-        for (const t of upgradable) if (upgradeBuilding(t.x, t.y)) count++;
-        if (count > 0) showToast(`Uppgraderade ${count} byggnad${count > 1 ? 'er' : ''}`);
-        renderUnitPanel();
-      });
-      actionsEl.appendChild(btn);
-    }
     if (damaged.length > 0) {
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -6494,7 +6480,6 @@ function renderBuildList() {
 // Priser hålls till jämna tal: 1-5, sedan 10, 15, 20 …
 const niceCost = v => v <= 5 ? Math.max(1, Math.round(v)) : Math.round(v / 5) * 5;
 // Träväg kan bli stenväg, allt annat har tre nivåer
-const maxLevel = type => type === 'road' || type === 'woodwall' ? 2 : 3;
 function upgradeCost(b) {
   if (b.type === 'road') return { stone: 2 };
   // Trämuren byggs om till en stenmur (kostar som en ny stenmur, ingen ny mur ska bli dyrare)
@@ -6505,50 +6490,6 @@ function upgradeCost(b) {
   const cost = {};
   for (const [key, v] of Object.entries(BUILD_DEFS[b.type].cost)) if (v) cost[key] = niceCost(v * (b.level + 0.5));
   return cost;
-}
-
-function upgradeBuilding(x, y) {
-  ({ x, y } = anchorOf(x, y));
-  if (state.tiles[y]?.[x]?.building?.build) return;
-  const b = state.tiles[y][x].building;
-  if (!b || b.level >= maxLevel(b.type)) return;
-  const def = BUILD_DEFS[b.type];
-  const upCost = upgradeCost(b);
-  if (!canAfford(upCost)) {
-    showToast('För lite resurser för uppgradering');
-    return;
-  }
-  payCost(upCost);
-  if (b.type === 'woodwall') {
-    // Trämur blir stenmur: ny typ, full hälsa på stenmurens nivå 1
-    b.type = 'wall';
-    b.level = 1;
-    b.maxHp = BUILD_DEFS.wall.maxHp;
-    b.hp = b.maxHp;
-    bumpRaidWalk();
-    spawnBurst(x, y, '#d6d3d1', 18);
-    spawnFloatingText(x, y, 'Stenmur!', '#fde047');
-    sound.build();
-    saveGame(true);
-    updateUI();
-    openTileSheet(x, y);
-    showToast('Trämuren är nu en stenmur');
-    return true;
-  }
-  b.level += 1;
-  if (b.wanted != null) b.wanted = Math.min(b.wanted, jobCap(b));
-  b.maxHp = Math.round(def.maxHp * (1 + (b.level - 1) * 0.35));
-  b.hp = b.maxHp;
-  recalcPop(state);
-  rebuildVillagers(state);
-  spawnBurst(x, y, '#fbbf24', 18);
-  spawnFloatingText(x, y, `Nivå ${b.level}!`, '#fde047');
-  sound.build();
-  saveGame(true);
-  updateUI();
-  openTileSheet(x, y);
-  showToast(b.type === 'road' ? 'Nu är det en stenväg' : `${def.name} uppgraderad till Nivå ${b.level}`);
-  return true;
 }
 
 function repairBuilding(x, y) {
@@ -6898,20 +6839,14 @@ function openTileSheet(x, y) {
     return;
   }
   const curEff = getBuildingTileEffect(x, y, b.level, state);
-  const canUp = b.level < maxLevel(b.type);
   const isRoad = b.type === 'road';
-  const isWood = b.type === 'woodwall';
-  const nextEff = !canUp ? null : isWood
-    ? { summary: `Stenmur med ${BUILD_DEFS.wall.maxHp} HP`, synergyText: 'Tål mycket mer och kan uppgraderas vidare' }
-    : getBuildingTileEffect(x, y, b.level + 1, state);
-  const upCost = canUp ? upgradeCost(b) : {};
 
   modal.innerHTML = `
     <div class="sheet-header">
       <div class="sheet-title-wrap">
         <div class="b-icon-box">${svgIcon(b.type, 24)}</div>
         <div>
-          <div class="sheet-title">${tile.terrain === 'bridge' ? (b.level > 1 ? 'Stenbro' : 'Träbro') : isRoad && b.level > 1 ? 'Stenväg' : def.name}${isRoad || isWood ? '' : ` (Nivå ${b.level}/3)`}</div>
+          <div class="sheet-title">${tile.terrain === 'bridge' ? (b.level > 1 ? 'Stenbro' : 'Träbro') : isRoad && b.level > 1 ? 'Stenväg' : def.name}</div>
           <div class="sheet-sub">Ruta (${x + 1}, ${y + 1}) · HP ${Math.ceil(b.hp)}/${b.maxHp}</div>
         </div>
       </div>
@@ -6922,24 +6857,12 @@ function openTileSheet(x, y) {
     ${b.type === 'harbor' ? tradeSection(tradeGoodIds()) : ''}
     ${b.type === 'market' ? festButton(x, y) : ''}
 
-    <div class="effect-compare ${canUp ? 'two-col' : ''}">
+    <div class="effect-compare">
       <div class="effect-card">
-        <div class="effect-head">Nuvarande effekt${isRoad || isWood ? '' : ` (Nivå ${b.level})`}</div>
+        <div class="effect-head">Nuvarande effekt</div>
         <div class="effect-main pos">${withResIcons(curEff.summary)}</div>
         <div class="effect-sub">${withResIcons(curEff.synergyText)}</div>
       </div>
-      ${canUp ? `
-        <div class="effect-card next-lvl">
-          <div class="effect-head">${isRoad ? 'Som stenväg' : isWood ? 'Som stenmur' : `Efter uppgradering (Nivå ${b.level + 1})`}</div>
-          <div class="effect-main pos">${withResIcons(nextEff.summary)}</div>
-          <div class="effect-sub">${withResIcons(nextEff.synergyText)}</div>
-        </div>
-      ` : `
-        <div class="effect-card">
-          <div class="effect-head">Maximal nivå uppnådd</div>
-          <div class="effect-sub">Denna struktur är på sin högsta nivå.</div>
-        </div>
-      `}
     </div>
 
     ${HOME_TYPES[b.type] ? houseFolkHtml(b) : ''}
@@ -6959,11 +6882,6 @@ function openTileSheet(x, y) {
 
 
     <div class="action-row">
-      ${canUp ? `
-        <button type="button" class="act-btn primary" id="upBtn" ${!canAfford(upCost) ? 'disabled' : ''}>
-          ${isRoad ? 'Gör till stenväg' : isWood ? 'Bygg om till stenmur' : `Uppgradera till Nivå ${b.level + 1}`} ${formatCostTags(upCost)}
-        </button>
-      ` : ''}
       ${b.hp < b.maxHp ? `<button type="button" class="act-btn warn" id="repBtn">${svgIcon('wrench', 15)} Reparera</button>` : ''}
       ${b.type !== 'castle' ? `<button type="button" class="act-btn danger" id="demBtn">${svgIcon('trash', 15)} Riv</button>` : ''}
     </div>
@@ -6972,7 +6890,6 @@ function openTileSheet(x, y) {
   bindFestButton(x, y);
   modal.classList.add('open');
   document.getElementById('sheetCloseBtn').addEventListener('click', closeAllDrawers);
-  document.getElementById('upBtn')?.addEventListener('click', () => upgradeBuilding(x, y));
   document.getElementById('repBtn')?.addEventListener('click', () => repairBuilding(x, y));
   document.getElementById('demBtn')?.addEventListener('click', () => demolishBuilding(x, y));
 }
@@ -7523,7 +7440,7 @@ function playDo(line) {
   if (op === 'hjälp' || op === 'help') {
     return [
       'se | nytt | årstid N (spola fram) | vänta N (steg om 15 s)',
-      'bygg TYP X Y | uppgradera X Y | reparera X Y | riv X Y | rot X Y | skövla X Y',
+      'bygg TYP X Y | reparera X Y | riv X Y | rot X Y | skövla X Y',
       'värva sword|archer | bjud | skatt 0–50',
       'arbetare X Y N | tak virke 5 | upp X Y | ner X Y | upp bygge|åker|virke|vakt',
       'handel vete|bröd|trä|sten|öl köp|sälj | fest X Y',
@@ -7566,12 +7483,6 @@ function playDo(line) {
       if (!b || b.type !== 'lumber') out = 'inget sågverk där';
       else if (!mode) out = 'sågverk X Y plantera|fäll';
       else b.lumberMode = mode;
-    } else if (op === 'uppgradera' || op === 'upgrade') {
-      const x = Number(parts[1]), y = Number(parts[2]);
-      const b = state.tiles[y]?.[x]?.building;
-      const lv = b && b.level, ty = b && b.type;
-      upgradeBuilding(x, y);
-      if (!b || (b.level === lv && b.type === ty)) out = 'gick inte att uppgradera';
     } else if (op === 'reparera' || op === 'repair') {
       const x = Number(parts[1]), y = Number(parts[2]);
       const b = state.tiles[y]?.[x]?.building;
