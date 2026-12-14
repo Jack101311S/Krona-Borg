@@ -910,7 +910,7 @@ const CONFIG = {
   },
   // === BALANS END: CONFIG ===
   raids: {
-    firstTurn: 72,       // första räden kommer senare än de följande (18 min)
+    firstTurn: 80,       // första räden kommer senare än de följande (18 min efter start; start är tur 9)
     intervalTurns: 56,   // sedan var 14:e minut
     baseStrength: 3,
     growthPerWave: 2     // extra fiender för varje våg
@@ -2019,8 +2019,8 @@ function createNewState() {
 
   const s = {
     seed,
-    turn: 1,
-    seasonIdx: 0,
+    turn: 9,         // spelet startar på sommaren (tur 1-8 är våren)
+    seasonIdx: 1,
     gold: CONFIG.startResources.gold,
     wheat: CONFIG.startResources.wheat,
     bread: CONFIG.startResources.bread,
