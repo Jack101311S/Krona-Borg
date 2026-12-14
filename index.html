@@ -958,8 +958,8 @@ const BUILD_DEFS = {
     id: 'road',
     cat: 'defense',
     name: 'Träväg',
-    shortDesc: 'Byggnader med väg till borgen ger 25 % mer. Folk går fortare.',
-    yieldText: '+25 % & fart',
+    shortDesc: 'Folk går fortare på väg. Byggnader får ligga högst 12 rutor från en väg eller borgen.',
+    yieldText: 'Mer fart',
     cost: { wood: 1 },
     maxHp: 60,
     popCap: 0
@@ -968,8 +968,8 @@ const BUILD_DEFS = {
     id: 'stoneroad',
     cat: 'defense',
     name: 'Stenväg',
-    shortDesc: 'Samma bonus som träväg, men folk går fortare och vägen tål mer. Kan också byggas som bro.',
-    yieldText: '+25 % · mer fart',
+    shortDesc: 'Folk går ännu fortare, och vägen tål mer. Kan också byggas som bro.',
+    yieldText: 'Mer fart',
     cost: { stone: 2 },
     maxHp: 80,
     popCap: 0
@@ -3966,6 +3966,22 @@ function castleCellOk(t) {
   return t.terrain !== 'water' && t.terrain !== 'bridge' && t.terrain !== 'mountain' && t.terrain !== 'ironhill';
 }
 
+// Hur långt från närmaste väg eller borg man får bygga (rutor, i fyra riktningar). Vägar och broar är undantagna.
+const BUILD_RANGE = 12;
+function tooFarFromRoad(def, tile) {
+  if (!state || !state.castle || !def || tile?.x === undefined) return false;
+  if (def.id === 'castle' || isRoadBuild(def.id)) return false;
+  for (let dy = -BUILD_RANGE; dy <= BUILD_RANGE; dy++) {
+    const rest = BUILD_RANGE - Math.abs(dy);
+    const row = state.tiles[tile.y + dy];
+    if (!row) continue;
+    for (let dx = -rest; dx <= rest; dx++) {
+      const b = row[tile.x + dx]?.building;
+      if (b && (b.type === 'road' || b.type === 'castle')) return false;
+    }
+  }
+  return true;
+}
 function canBuildOn(def, tile) {
   // Första borgen får stå var som helst på land, även skog
   if (def?.id === 'castle') {
@@ -3990,6 +4006,7 @@ function canBuildOn(def, tile) {
   }
   if (!def || tile.building || BLOCKED_TERRAIN.includes(tile.terrain)) return false;
   if (state && enemyAt(tile.x, tile.y)) return false;
+  if (tooFarFromRoad(def, tile)) return false;
   // === KRONA-STAD START: CAN_BUILD ===
   if (def.id === 'harbor') {
     if (!state || tile.x === undefined) return !tile.building && !BLOCKED_TERRAIN.includes(tile.terrain);
@@ -4258,7 +4275,7 @@ function placeBuilding(x, y, buildId) {
   const def = BUILD_DEFS[buildId];
   const tile = state.tiles[y][x];
   if (!canBuildOn(def, tile)) {
-    showToast('Kan inte bygga här');
+    showToast(tooFarFromRoad(def, tile) ? `För långt från väg eller borg (högst ${BUILD_RANGE} rutor)` : 'Kan inte bygga här');
     return false;
   }
   if (buildId === 'stoneroad' && isWoodRoad(tile)) {
@@ -4860,8 +4877,8 @@ function jobOverview() {
   </div>`;
 }
 
-// ---------- Vägar: byggnader med väg till borgen ger mer ----------
-const ROAD_BONUS = 0.25;
+// ---------- Vägar: ingen produktionsbonus längre, bara fart och byggräckvidd ----------
+const ROAD_BONUS = 0;
 function getRoadLinked(s = state) {
   const linked = new Set();
   if (!s.castle) return linked;
