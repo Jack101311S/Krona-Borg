@@ -906,6 +906,7 @@ const CONFIG = {
     intervalTurns: 56,   // sedan var 14:e minut
     baseStrength: 6,
     growthPerWave: 4,    // extra fiender för varje våg
+    maxPowerWave: 10,    // från och med denna våg växer varje vikings hälsa och skada inte mer
     maxSize: 20          // tak för hur många vikingar en räd kan ha, så spelet klarar av dem
   }
 };
@@ -4576,11 +4577,11 @@ function roadMultFor(x, y, type, linked) {
 // ---------- Soldater ----------
 const UNIT_DEFS = {
   // atk = skada per hugg/skott, speed = rutor per sekund
-  // Man värvar en trupp åt gången: fler soldater, men var och en är svagare. cost gäller hela truppen.
-  sword: { name: 'Svärdsman', squadName: 'Svärdsmän', squad: 3, cost: { gold: 20, bread: 5, weapons: 2 }, hp: 75, atk: 9, armor: 3, range: 1, speed: 1.1 },
-  archer: { name: 'Bågskytt', squadName: 'Bågskyttar', squad: 3, cost: { gold: 20, wood: 6, bread: 3, weapons: 2 }, hp: 45, atk: 6, armor: 1, range: 3, speed: 0.75 }
+  // Man värvar en trupp åt gången. cost gäller hela truppen (tre soldater till samma pris per soldat som förut).
+  sword: { name: 'Svärdsman', squadName: 'Svärdsmän', squad: 3, cost: { gold: 30, bread: 9, weapons: 3 }, hp: 140, atk: 14, armor: 6, range: 1, speed: 1.1 },
+  archer: { name: 'Bågskytt', squadName: 'Bågskyttar', squad: 3, cost: { gold: 30, wood: 12, bread: 6, weapons: 3 }, hp: 85, atk: 9, armor: 2, range: 3, speed: 0.75 }
 };
-const UNIT_UPKEEP = 0.5; // per soldat, plus lön (se WAGE_LEVELS)
+const UNIT_UPKEEP = 1; // per soldat, plus lön (se WAGE_LEVELS)
 let selectedUnitIds = new Set();
 let selectedTiles = []; // [{ x, y }] för markerade byggnader eller skog/berg
 let pickingGuardBuilding = false;
@@ -4708,7 +4709,7 @@ function addUnit(type, from) {
 }
 
 function unitMaxHp(u) {
-  return UNIT_DEFS[u.type].hp + (u.armored ? 20 : 0);
+  return UNIT_DEFS[u.type].hp + (u.armored ? 40 : 0);
 }
 function unitArmor(u) {
   return UNIT_DEFS[u.type].armor + (u.armorBonus || 0);
@@ -4743,8 +4744,8 @@ function recruit(type) {
     if ((state.armor || 0) <= 0) break;
     state.armor -= 1;
     u.armored = true;
-    u.armorBonus = 2;
-    u.hp += 20;
+    u.armorBonus = 4;
+    u.hp += 40;
   }
   // === KRONA-JARN END: ARMOR_RECRUIT ===
   if (simQuiet) return true;
@@ -6004,7 +6005,8 @@ function spawnEnemiesIfDue() {
       used.add(`${target.x},${target.y}`);
     }
     const { mission, target } = packed;
-    const hp = 34 + wave * 14;
+    const power = Math.min(wave, CONFIG.raids.maxPowerWave);
+    const hp = 34 + power * 14;
     const wrecksLeft = mission === 'castle' ? 4 : 1;
     const foe = {
       id: Date.now() + '_' + i + '_' + Math.random(),
@@ -6012,7 +6014,7 @@ function spawnEnemiesIfDue() {
       y: ey,
       hp,
       maxHp: hp,
-      atk: 7 + wave * 3,
+      atk: 7 + power * 3,
       mission,
       tx: target.x,
       ty: target.y,
