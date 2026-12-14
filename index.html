@@ -9094,7 +9094,6 @@ const MODELS = {
   // Korsvirkeshus (2x1): lång tvåvåningslänga med utkragad övervåning, tvärgavel, tegeltak och liten gård
   townhouse(g, anim) {
     const tile = '#cc4a2c', beam = '#5a3418', daub = '#e9cf9c', brick = '#a9604a';
-    box(g, 1.92, 0.012, 0.92, '#c3a570');
     // Längan: stenfot, bottenvåning, bjälklag med konsoler och utkragad övervåning
     const hx = -0.22, hz = -0.09;
     box(g, 1.24, 0.05, 0.46, STONE_DARK, hx, 0, hz);
@@ -9169,7 +9168,6 @@ const MODELS = {
     const slate = '#58899a', beam = '#4a2a12', stone = '#d9d4c2', trim = '#8f8a7a', gold = '#f2c14e';
     const glass = { w: 0.07, h: 0.1, trim: beam, glass: GLASS, glow: 0.7 };
     const low = { w: 0.065, h: 0.09, trim };
-    box(g, 1.92, 0.012, 1.92, '#c3a570');
     // Stenläggningen på gården och framför porten
     box(g, 1.04, 0.012, 1.13, '#b5b2a6', 0, 0.008, 0.18);
     box(g, 0.62, 0.012, 0.22, '#b5b2a6', 0, 0.008, 0.84);
@@ -9298,7 +9296,6 @@ const MODELS = {
   // Bageri: rött tegeltak, stor kupolugn med glöd och skylt med kringla
   bakery(g, anim) {
     const plaster = '#f0d3a0', clay = '#d98a5c';
-    box(g, 0.94, 0.012, 0.94, '#c3a570');
     box(g, 0.51, 0.05, 0.43, STONE_DARK, -0.17, 0, -0.1);
     timberStorey(g, 0.48, 0.29, 0.4, 0.04, -0.17, -0.1, plaster);
     bigRoof(g, 0.48, 0.4, 0.28, 0.33, '#d9602f', plaster, -0.17, -0.1, { over: 0.045 });
@@ -9370,7 +9367,7 @@ const MODELS = {
   },
   // Gyllene åker (eller grönsaksland) med liten halmtäckt lada och höstack
   farm(g, anim, mask, variant = 0) {
-    box(g, 0.94, 0.035, 0.94, '#9a6a38');
+    box(g, 1, 0.035, 1, '#9a6a38');
     const barn = (x, z) => x > 0.04 && z < -0.1; // hörnet med ladan
     if (variant === 2) {
       for (let j = 0; j < 5; j++) {
@@ -9427,7 +9424,6 @@ const MODELS = {
   },
   // Sågverk: öppet träskjul med stort gyllene halmtak, ramsåg på bockar och stockstaplar
   lumber(g) {
-    box(g, 0.94, 0.012, 0.9, '#c3a570');
     for (const x of [-0.4, -0.13, 0.14]) for (const z of [-0.37, 0.0]) {
       box(g, 0.048, 0.25, 0.048, BEAM, x, 0, z);
       strut(g, x, 0.16, z, x + (x > 0 ? -0.075 : 0.075), 0.25, z, 0.022, BEAM);
@@ -9459,7 +9455,6 @@ const MODELS = {
   // Bygghytta: öppen verkstad med pulpettak av tegel, trampkran med hängande block, huggen sten och timmer
   lodge(g) {
     const tile = '#c4553a', oak = '#5a3418', rope = '#3b2a17', pale = '#e2b571';
-    box(g, 0.94, 0.012, 0.94, '#d2c29c');
     // Verkstaden: vitkalkad bakvägg och gavlar i korsvirke, öppen framåt
     box(g, 0.54, 0.05, 0.04, STONE_DARK, -0.18, 0, -0.42);
     box(g, 0.52, 0.37, 0.028, PLASTER, -0.18, 0.012, -0.42);
@@ -9551,7 +9546,6 @@ const MODELS = {
   },
   // Stenbrott: grå klippavsatser, huggna block och en lyftkran
   quarry(g) {
-    box(g, 0.96, 0.02, 0.96, '#b9b4a4');
     const rand = seeded(61);
     for (const [x, y, z, r, h, c] of [
       [-0.27, 0, -0.29, 0.19, 0.2, '#a9adb0'], [0.02, 0, -0.34, 0.15, 0.15, '#b9bcbc'], [-0.31, 0.18, -0.32, 0.13, 0.17, '#bfc2c2'],
@@ -9586,7 +9580,6 @@ const MODELS = {
   },
   // === KRONA-JARN START: MODELS ===
   charcoal(g, anim) {
-    box(g, 0.94, 0.014, 0.94, '#6b5340');
     const sod = '#3a281c', earth = '#5c4030', ember = '#c2410c';
     cyl(g, 0.34, 0.38, 0.12, earth, 0, 0, -0.04, 10);
     cyl(g, 0.26, 0.34, 0.16, sod, 0, 0.1, -0.04, 10);
@@ -9603,7 +9596,6 @@ const MODELS = {
     crate(g, -0.38, 0.36, 0.08);
   },
   ironmine(g) {
-    box(g, 0.96, 0.02, 0.96, '#8a6a52');
     const rand = seeded(77);
     const rust = ['#8a4a3a', '#6e3830', '#a85a42', '#5c3228', '#b46848'];
     for (const [x, y, z, r, h, i] of [
@@ -9626,7 +9618,6 @@ const MODELS = {
   },
   smithy(g, anim) {
     const tile = '#c4553a', plaster = '#efe6d2';
-    box(g, 0.94, 0.014, 0.94, '#8a7a62');
     box(g, 0.62, 0.05, 0.5, STONE_DARK, -0.08, 0, -0.06);
     timberStorey(g, 0.58, 0.32, 0.46, 0.04, -0.08, -0.06, plaster);
     bigRoof(g, 0.6, 0.48, 0.26, 0.36, tile, plaster, -0.08, -0.06, { over: 0.04 });
@@ -9653,7 +9644,6 @@ const MODELS = {
   // Värdshus: stort tvåvåningshus med skiffertak, frontgavel och svängande skylt
   tavern(g, anim) {
     const slate = '#4c6a92';
-    box(g, 0.96, 0.012, 0.96, '#c3a570');
     box(g, 0.66, 0.24, 0.44, STONE_MID, -0.03, 0, -0.13);
     blocks(g, 0.66, 0.22, 0.44, 0, -0.03, -0.13, STONE_MID, 8, 51);
     box(g, 0.76, 0.032, 0.53, WOOD, -0.03, 0.235, -0.13);
@@ -9693,7 +9683,6 @@ const MODELS = {
   },
   // Torg: stenlagd plats, tre randiga stånd och ett marknadskors
   market(g, anim, mask, variant = 0) {
-    box(g, 0.96, 0.022, 0.96, '#cdbd97');
     for (let i = 0; i < 9; i++) box(g, 0.13, 0.008, 0.1, i % 2 ? '#ddd0ad' : '#b9a87f', ((i * 37) % 9 - 4) * 0.095, 0.021, ((i * 59) % 11 - 5) * 0.075);
     const stall = (x, z, ry, color, goods) => {
       const s = group3(g, x, 0.02, z, ry);
@@ -9730,7 +9719,6 @@ const MODELS = {
   // Bryggeri: korsvirkeshall, kopparpanna, tunnor och rök från mäsken
   brewery(g, anim) {
     const tile = '#c4553a', copper = '#b87333', mash = '#8a5a28';
-    box(g, 0.96, 0.012, 0.96, '#c3a570');
     box(g, 0.62, 0.05, 0.5, STONE_DARK, -0.06, 0, -0.08);
     timberStorey(g, 0.58, 0.28, 0.46, 0.05, -0.06, -0.08, PLASTER);
     box(g, 0.64, 0.03, 0.52, WOOD, -0.06, 0.33, -0.08);
@@ -9751,7 +9739,6 @@ const MODELS = {
   // Sockenkyrka (2×1): skeppet i sten, skiffertak, västtorn med tinnar och kors
   church(g, anim) {
     const slate = '#4a6178', ashlar = '#d5d0c4';
-    box(g, 1.92, 0.014, 0.94, '#c9c3b0');
     box(g, 1.18, 0.06, 0.52, STONE_DARK, 0.22, 0, -0.04);
     box(g, 1.12, 0.42, 0.48, ashlar, 0.22, 0, -0.04);
     blocks(g, 1.12, 0.4, 0.48, 0.02, 0.22, -0.04, ashlar, 14, 77);
@@ -9774,7 +9761,6 @@ const MODELS = {
   // Sjukstuga (2×1): lång korsvirkeslänga, örtagård och bårar vid dörren
   infirmary(g, anim) {
     const daub = '#efe3c4', tile = '#b4573a';
-    box(g, 1.92, 0.012, 0.94, '#c3a570');
     box(g, 1.42, 0.05, 0.5, STONE_DARK, 0, 0, -0.08);
     timberStorey(g, 1.38, 0.26, 0.46, 0.05, 0, -0.08, daub);
     box(g, 1.44, 0.03, 0.52, WOOD, 0, 0.31, -0.08);
@@ -9796,7 +9782,6 @@ const MODELS = {
   // Hamn (2×1): bod med tegeltak, kaj av plank, kran och last
   harbor(g, anim) {
     const tile = '#c4553a', dock = '#8a6236';
-    box(g, 1.92, 0.012, 0.94, '#b9a57a');
     for (let i = 0; i < 7; i++) box(g, 1.62, 0.02, 0.07, i % 2 ? dock : '#a8713d', 0, 0.012, 0.12 + i * 0.05);
     box(g, 1.72, 0.04, 0.08, dock, 0, 0.02, 0.44);
     for (const x of [-0.78, -0.26, 0.26, 0.78]) box(g, 0.05, 0.16, 0.05, WOOD, x, -0.08, 0.46);
@@ -9864,7 +9849,6 @@ const MODELS = {
   // Materiallager: stort brädskjul med spåntak och vidöppna portar, gård med timmer och huggen sten
   warehouse(g) {
     const board = '#b98250', shingle = '#80533a';
-    box(g, 0.94, 0.012, 0.94, '#bcb09a');
     // Skjulet: tre brädväggar, öppet framåt med mörkt inre
     const cx = -0.15, cz = -0.19;
     box(g, 0.54, 0.05, 0.035, STONE_DARK, cx, 0, -0.405);
@@ -9918,7 +9902,6 @@ const MODELS = {
   granary(g) {
     const wall = '#e7c184', beam = '#6b3f1d', tile = '#bd4a30';
     const cx = -0.08, cz = -0.12;
-    box(g, 0.94, 0.012, 0.94, '#c3a570');
     // Stöttestenarna håller råttorna borta
     for (const dx of [-0.235, 0, 0.235]) for (const dz of [-0.18, 0.18]) {
       cyl(g, 0.028, 0.044, 0.1, STONE_MID, cx + dx, 0.008, cz + dz, 7);
@@ -9989,7 +9972,6 @@ const MODELS = {
   // Kasern: stenlänga med korsvirkesvåning och flackt vakttorn, övningsgård med docka, vapenställ och måltavla
   barracks(g, anim) {
     const slate = '#59616e';
-    box(g, 0.94, 0.012, 0.94, '#d6bb84');
     // Längan
     const hx = 0.11, hz = -0.28;
     box(g, 0.6, 0.05, 0.31, STONE_DARK, hx, 0, hz);
@@ -10065,7 +10047,6 @@ const MODELS = {
     const slate = '#465a70', gold = '#ffc928', goldDark = '#c98a12', oak = '#7a4a24';
     // Guldet snöar inte över och glimmar svagt så att det syns uppifrån
     const gilt = m => tag(m, { snow: 0, glow: 0.22 });
-    box(g, 0.94, 0.012, 0.94, '#b9b4a4');
     for (const [x, z] of [[-0.08, 0.13], [0.07, 0.17], [-0.02, 0.27], [0.05, 0.38], [-0.07, 0.4]]) box(g, 0.12, 0.007, 0.085, '#d8d4c6', x, 0.01, z);
     // Valvet: hög sockel, tjocka murar och strävpelare i hörnen
     const cz = -0.2, front = 0.01;
@@ -10240,7 +10221,6 @@ const MODELS = {
   },
   // === KRONA-MAT START: MODELS ===
   fishery(g) {
-    box(g, 0.96, 0.02, 0.96, '#c9b48a');
     box(g, 0.7, 0.028, 0.42, '#8a6236', 0.04, 0.012, 0.18);
     for (let i = 0; i < 5; i++) box(g, 0.72, 0.012, 0.04, i % 2 ? WOOD : WOOD_LIGHT, 0.04, 0.038, 0.02 + i * 0.09);
     for (const x of [-0.28, 0.36]) for (const z of [0.02, 0.34]) box(g, 0.04, 0.08, 0.04, WOOD, x, 0, z);
@@ -10259,7 +10239,7 @@ const MODELS = {
     sackAt(g, -0.34, -0.08, '#d6c28a');
   },
   orchard(g) {
-    box(g, 1.92, 0.016, 0.94, '#7a9a48');
+    box(g, 2, 0.016, 1, '#7a9a48');
     const tree = (x, z, s = 1) => {
       cyl(g, 0.028 * s, 0.022 * s, 0.16 * s, WOOD, x, 0, z, 6);
       tag(ball(g, 0.13 * s, '#3f8a32', x, 0.22 * s, z), { snow: 0.75 });
@@ -10289,7 +10269,7 @@ const MODELS = {
     cart(g, 0.35, -0.02, 0.4, '#dc2626');
   },
   pasture(g) {
-    box(g, 1.92, 0.016, 1.92, '#6f8f3e');
+    box(g, 2, 0.016, 2, '#6f8f3e');
     fence(g, -0.92, -0.92, 0.92, -0.92);
     fence(g, -0.92, -0.92, -0.92, 0.92);
     fence(g, 0.92, -0.92, 0.92, 0.92);
@@ -10321,7 +10301,6 @@ const MODELS = {
     bush(g, 0.78, 0.7, 0.05, '#3f8a32');
   },
   well(g) {
-    box(g, 0.94, 0.016, 0.94, '#c3b089');
     for (let i = 0; i < 18; i++) {
       box(g, 0.09, 0.012, 0.07, i % 2 ? '#c9c5bb' : '#b5b2a6', ((i * 5) % 9 - 4) * 0.08, 0.016, ((i * 7) % 8 - 3.5) * 0.07);
     }
@@ -10342,7 +10321,6 @@ const MODELS = {
   // Rökbod (1×1): mörk brädbod med brant spåntak, rök ur nockluckan, torkställning med fisk och kött
   smokehouse(g, anim) {
     const board = '#6e4a2c', batten = '#4a2e18', shingle = '#6f6254', soot = '#2c2018';
-    box(g, 0.94, 0.012, 0.94, '#bfae86');
     const cx = 0, cz = -0.14, w = 0.44, d = 0.36;
     // Stenfot, bräder med läkt och sotig dörr
     box(g, w + 0.04, 0.045, d + 0.04, STONE_DARK, cx, 0.008, cz);
@@ -10389,7 +10367,6 @@ const MODELS = {
   // Saltkällare (2×2): stenvalv med trappa ner, rökhus med skorsten, saltkar, tunnor och torkställning
   saltcellar(g, anim) {
     const tile = '#b9553a', shingle = '#6f6254', board = '#6e4a2c', batten = '#4a2e18', soot = '#2c2018';
-    box(g, 1.9, 0.012, 1.9, '#bdb398');
     // Stenhallen med lågt tegelvalv och valvbågar av huggen sten
     const hx = -0.41, hz = -0.46;
     box(g, 1.06, 0.04, 0.6, STONE_DARK, hx, 0, hz);
@@ -10484,7 +10461,6 @@ const MODELS = {
   // Stort materiallager (2×2): långt brädskjul, stenlager, kran, timmer, huggen sten och plankor
   bigwarehouse(g, anim) {
     const board = '#b98250', shingle = '#80533a', slate = '#59616e';
-    box(g, 1.9, 0.012, 1.9, '#bcb09a');
     // Brädskjulet: tre väggar, öppet framåt med mörkt inre
     const cx = -0.46, cz = -0.55, w = 0.92, d = 0.66;
     box(g, w + 0.04, 0.045, d + 0.04, STONE_DARK, cx, 0, cz);
@@ -10598,7 +10574,6 @@ const MODELS = {
   biggranary(g, anim) {
     const wall = '#e7c184', beam = '#6b3f1d', tile = '#bd4a30';
     const cx = -0.14, cz = -0.34, w = 1.28, d = 0.62;
-    box(g, 1.9, 0.012, 1.9, '#c3a570');
     // Stöttestenarna håller råttorna borta
     for (let i = 0; i < 6; i++) for (const dz of [-0.22, 0.22]) {
       const x = cx - 0.5 + i * 0.2;
@@ -10707,7 +10682,6 @@ const MODELS = {
   cathedral(g, anim) {
     const slate = '#4a6178', ashlar = '#d5d0c4', shingle = '#6f6254';
     // Mark: sand, gräs och en grusgång till portalen
-    box(g, 1.9, 0.014, 2.86, '#c4be9f');
     box(g, 1.8, 0.006, 2.74, '#8cb35a', 0, 0.012, 0);
     box(g, 0.17, 0.008, 0.32, '#dcd3b4', 0, 0.014, 1.2);
     for (let i = 0; i < 4; i++) box(g, 0.13, 0.006, 0.05, i % 2 ? '#cfc6a6' : '#e6dec2', 0, 0.022, 1.08 + i * 0.07);
@@ -10862,7 +10836,7 @@ const MODELS = {
   // Park (1×1): gräsmatta, grusgångar i kors, fontän, ek, lusthus, blomsterbäddar och bänkar
   park(g, anim) {
     const gravel = '#dccd9f', hedge = '#3f8a32';
-    box(g, 0.94, 0.014, 0.94, '#74b341');
+    box(g, 1, 0.014, 1, '#74b341');
     // Grusgångar och en rund plats kring fontänen
     box(g, 0.13, 0.006, 0.94, gravel, 0, 0.014, 0);
     box(g, 0.94, 0.006, 0.13, gravel, 0, 0.014, 0);
@@ -10962,37 +10936,121 @@ function buildingTemplate(type, mask, variant) {
     const anim = { smoke: [], flames: [] };
     MODELS[type](draft, anim, mask, variant);
     const baked = bake(draft, type !== 'road', type !== 'road');
-    templates.set(key, Object.assign(baked, anim, { fit: fitToTile(type, baked.still), doors: collectDoors(type, draft) }));
+    const fit = fitToTile(type, baked.still);
+    const pad = groundPad(type, fit);
+    if (pad) baked.still = joinGeometry(baked.still, pad);
+    templates.set(key, Object.assign(baked, anim, { fit, doors: collectDoors(type, draft) }));
   }
   return templates.get(key);
 }
 
-// Husens kroppar är mindre än rutan, medan staket, tunnor och buskar når nästan ut till kanten. Därför mäts
-// bredden på huvudmassan (90:e percentilen av hörnens avstånd från mitten, inte yttersta kanten), och
-// modellen förstoras i sidled så att den fyller FIT_FILL av rutan (eller rutorna). Höjden växer bara halva
-// vägen, så att husen inte blir tornhöga. Förstoringen är begränsad så att smala byggnader (torn, brunn)
-// inte blir tjocka. Vägar, murar och borgen är redan ritade för att fylla sin ruta och lämnas som de är.
-const FIT_FILL = 0.94, FIT_MAX = 1.3, FIT_HEIGHT_MAX = 1.2;
+// Roll per byggnadstyp. h är målhöjd i rutenheter (stugan är måttstocken, landmärken är flera gånger högre),
+// fill är hur stor del av footprinten kroppen fyller (90:e percentilen av hörnens avstånd från mitten, inte
+// yttersta kanten), och pad är marken som fyller hela footprinten under byggnaden, kant i kant mot grannen.
+// Utan fill behåller kroppen sin ritade storlek (brunn, torn). ownGround betyder att modellen själv ritar
+// marken (åkrar, hagar, park), då läggs ingen platta till. Typer som saknas här (vägar, murar, borg) ritas som de är.
+const BUILD_LOOK = {
+  // Låga: en våning, tak nära marken
+  house:        { h: 0.75, fill: 0.84, pad: '#c3a570' },
+  lumber:       { h: 0.70, fill: 0.84, pad: '#c3a570' },
+  lodge:        { h: 0.75, fill: 0.84, pad: '#d2c29c' },
+  quarry:       { h: 0.60, fill: 0.84, pad: '#b9b4a4' },
+  charcoal:     { h: 0.55, fill: 0.84, pad: '#6b5340' },
+  ironmine:     { h: 0.50, fill: 0.84, pad: '#8a6a52' },
+  fishery:      { h: 0.55, fill: 0.84, pad: '#c9b48a' },
+  smokehouse:   { h: 0.75, fill: 0.84, pad: '#bfae86' },
+  warehouse:    { h: 0.75, fill: 0.84, pad: '#bcb09a' },
+  granary:      { h: 0.85, fill: 0.84, pad: '#c3a570' },
+  // Medel: tydligt högre än stugan
+  smithy:       { h: 0.95, fill: 0.88, pad: '#8a7a62' },
+  bakery:       { h: 0.95, fill: 0.88, pad: '#c3a570' },
+  brewery:      { h: 1.05, fill: 0.88, pad: '#c3a570' },
+  tavern:       { h: 1.20, fill: 0.88, pad: '#c3a570' },
+  market:       { h: 0.60, fill: 0.88, pad: '#cdbd97' },
+  mill:         { h: 1.60, fill: 0.88, pad: '#c9b48a' },
+  infirmary:    { h: 1.10, fill: 0.88, pad: '#c3a570' },
+  harbor:       { h: 0.90, fill: 0.88, pad: '#b9a57a' },
+  townhouse:    { h: 1.20, fill: 0.88, pad: '#c3a570' },
+  barracks:     { h: 1.30, fill: 0.90, pad: '#d6bb84' },
+  // Stora volymer
+  manor:        { h: 1.50, fill: 0.92, pad: '#c3a570' },
+  bigwarehouse: { h: 1.10, fill: 0.92, pad: '#bcb09a' },
+  biggranary:   { h: 1.30, fill: 0.92, pad: '#c3a570' },
+  saltcellar:   { h: 1.10, fill: 0.92, pad: '#bdb398' },
+  treasury:     { h: 1.50, fill: 0.92, pad: '#b9b4a4' },
+  // Landmärken: siluetten ska synas på långt håll
+  church:       { h: 2.00, fill: 0.94, pad: '#c9c3b0' },
+  cathedral:    { h: 3.00, fill: 0.94, pad: '#c4be9f' },
+  tower:        { h: 2.20, pad: '#bcb09a' },
+  // Små: kroppen behåller sin storlek, marken fyller rutan
+  well:         { h: 0.50, pad: '#c3b089' },
+  // Egen mark
+  farm:         { ownGround: true },
+  orchard:      { ownGround: true },
+  pasture:      { ownGround: true },
+  park:         { ownGround: true }
+};
+const FIT_MAX = 1.3, FIT_RATIO = [0.7, 2.2];
 function fitToTile(type, geometry) {
   const flat = { xz: 1, y: 1 };
-  if (type === 'road' || type === 'stoneroad' || type === 'castle' || isWallType(type)) return flat;
+  const look = BUILD_LOOK[type];
   const def = BUILD_DEFS[type];
-  if (!def) return flat;
+  if (!look || !def) return flat;
   const pos = geometry.attributes.position;
   if (!pos || !pos.count) return flat;
   const xs = new Float32Array(pos.count), zs = new Float32Array(pos.count);
+  let top = 0;
   for (let i = 0; i < pos.count; i++) {
     xs[i] = Math.abs(pos.getX(i));
     zs[i] = Math.abs(pos.getZ(i));
+    top = Math.max(top, pos.getY(i));
   }
+  const maxX = Math.max(...xs), maxZ = Math.max(...zs);
   xs.sort();
   zs.sort();
   const at = Math.floor(pos.count * 0.9);
   const [w, d] = def.size || [1, 1];
-  if (!(xs[at] > 0) || !(zs[at] > 0)) return flat;
-  const k = Math.min((w * FIT_FILL / 2) / xs[at], (d * FIT_FILL / 2) / zs[at], FIT_MAX);
-  if (k <= 1.03) return flat;
-  return { xz: k, y: Math.min(1 + (k - 1) * 0.5, FIT_HEIGHT_MAX) };
+  // Inget får sticka ut över footprinten, inte ens staket och tunnor
+  let k = Math.min((w / 2 - 0.005) / maxX, (d / 2 - 0.005) / maxZ, FIT_MAX);
+  if (look.fill && xs[at] > 0 && zs[at] > 0) k = Math.min(k, (w * look.fill / 2) / xs[at], (d * look.fill / 2) / zs[at]);
+  else if (!look.fill) k = Math.min(k, 1);
+  if (look.ownGround) return flat;
+  const y = look.h && top > 0 ? Math.min(Math.max(look.h / top, k * FIT_RATIO[0]), k * FIT_RATIO[1]) : k;
+  return { xz: k, y };
+}
+
+// Marken under byggnaden: en platta som täcker hela footprinten med några sparsamma stenar. Plattan ritas
+// förminskad med 1/skalan, så att den efter gruppens förstoring är exakt lika stor som rutorna.
+function groundPad(type, fit) {
+  const look = BUILD_LOOK[type];
+  if (!look || look.ownGround || !look.pad) return null;
+  const [w, d] = BUILD_DEFS[type].size || [1, 1];
+  const kx = fit.xz, ky = fit.y;
+  const draft = new THREE.Group();
+  const thick = 0.012;
+  box(draft, w / kx, thick / ky, d / kx, look.pad);
+  const rand = seeded(type.length * 131 + w * 17 + d);
+  const specks = Math.round(7 * w * d);
+  for (let i = 0; i < specks; i++) {
+    const sw = 0.05 + rand() * 0.05;
+    const px = (rand() - 0.5) * (w - 0.14), pz = (rand() - 0.5) * (d - 0.14);
+    const m = box(draft, sw / kx, 0.006 / ky, (sw * (0.6 + rand() * 0.5)) / kx, tone(look.pad, (rand() - 0.5) * 0.16), px / kx, thick / ky, pz / kx);
+    m.rotation.y = rand() * 3;
+  }
+  return bake(draft, true).still;
+}
+// Slår ihop två bakade former med samma attribut
+function joinGeometry(a, b) {
+  const out = new THREE.BufferGeometry();
+  for (const name of ['position', 'normal', 'color', 'fx']) {
+    const pa = a.attributes[name], pb = b.attributes[name];
+    const data = new Float32Array(pa.array.length + pb.array.length);
+    data.set(pa.array, 0);
+    data.set(pb.array, pa.array.length);
+    out.setAttribute(name, new THREE.Float32BufferAttribute(data, pa.itemSize));
+  }
+  out.computeBoundingSphere();
+  return out;
 }
 
 // Dörrar på marknivå som sitter vid byggnadens framkant och pekar rakt åt ett håll, i modellens egna mått.
