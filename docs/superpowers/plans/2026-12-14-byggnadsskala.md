@@ -47,12 +47,12 @@
 - [x] Ta bort modellernas stora markplattor (listan i spec: townhouse, manor, bakery, lumber, lodge, quarry, charcoal, ironmine, smithy, tavern, market, brewery, church, infirmary, harbor, warehouse, granary, barracks, treasury, fishery, well, smokehouse, saltcellar, bigwarehouse, biggranary, cathedral). Färgen flyttas till `BUILD_LOOK[type].pad`.
 - [x] `farm`, `orchard`, `pasture`, `park`: ändra markplattan till exakt rutstorlek (1 / 2×1 / 2×2 / 1) och markera `ownGround`.
 - [x] Skriv `BUILD_LOOK` med målhöjd (rutenheter) och fill per nivå: låg 0,84, medel 0,88, stor 0,92, landmärke 0,94, liten naturlig.
-- [x] `fitToTile`: horisontell skala från `fill` (som förut, tak `FIT_MAX`), höjdskala från `h` (kvot höjd/naturlig, begränsad till 0,7–1,9 gånger `xz`).
+- [x] `fitToTile`: horisontell skala från `fill` (som förut, tak `FIT_MAX`), höjdskala från `h` (kvot höjd/naturlig, begränsad till 0,7–2,2 gånger `xz`).
 - [x] `buildingTemplate`: efter `fit`, bygg `groundPad` och slå ihop med `still`.
 - [x] Kör Task 1-testet till PASS, commit.
 
 ### Task 3: Titta och justera
 
 - [x] Rendera katalog före och efter, jämför, justera höjder och färger i tabellen så att hierarkin syns.
-- [x] Kontrollera vriden 2×1, byggnad under uppbyggnad och snö.
+- [ ] Kontrollera vriden 2×1, byggnad under uppbyggnad och snö (inte provat visuellt, bara resonerat: plattan är en del av modellen och följer gruppens vridning och skalning).
 - [x] Uppdatera specens tabell med de slutliga värdena. Commit och push.
