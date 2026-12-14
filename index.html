@@ -854,6 +854,7 @@ const CONFIG = {
   mountainCost: 25,
   saveKey: 'krona_och_borg_iso_v7',
   seasonDays: 8,
+  breadFill: 2 / 3,   // hur mycket ett bröd mättar. Bagerierna ger mer bröd, men folk blir inte mer mätta av det.
   // Skördekurva per råvara och årstid. Allt skördas på hösten, en gång om året.
   // Årssumman är ca 57 % av den gamla (vete 3,47, äpplen 3,74, fisk och kött 4,0 årstidsenheter).
   harvest: {
@@ -865,7 +866,7 @@ const CONFIG = {
   startResources: {
     gold: 0,
     wheat: 0,
-    bread: 30,
+    bread: 45,
     wood: 10,
     stone: 0,
     beer: 0,
@@ -991,7 +992,7 @@ const BUILD_DEFS = {
     cat: 'food',
     name: 'Bageri',
     shortDesc: 'Bakar bröd av vete. Bröd mättar, och glädjen når bostäder inom räckvidd.',
-    yieldText: '-20 vete → +28 bröd',
+    yieldText: '-28 vete → +42 bröd',
     cost: { wood: 5, stone: 3 },
     maxHp: 115,
     popCap: 0,
@@ -2948,8 +2949,8 @@ function getBuildingTileEffect(x, y, overrideLevel = null, s = state) {
     lines.push(`+${goods(w)} vete/årstid · Boostar intilliggande gårdar`);
     if (nearFarms > 0) synergi.push(`Stärker ${nearFarms} intilliggande veteåker`);
   } else if (b.type === 'bakery') {
-    const reqWheat = Math.max(1, Math.round(7 * lvlMult * scale));
-    const outBread = Math.round(10 * lvlMult * roadMult);
+    const reqWheat = Math.max(1, Math.round(10 * lvlMult * scale));
+    const outBread = Math.round(15 * lvlMult * roadMult);
     const homes = auraHomeStats(s, x, y, b);
     lines.push(`-${goods(reqWheat)} vete → +${goods(outBread)} bröd/årstid · +${perSeason(0.4 * scale)} glädje inom ${auraRangeOf(b).toFixed(1)} rutor (${homes.reached} bostäder)`);
   // === KRONA-MAT START: TILE_EFFECT ===
@@ -3170,8 +3171,8 @@ function computeEconomy(s = state) {
         wheatInc += w;
         addYield(x, y, w, 'vete', '#fde047');
       } else if (b.type === 'bakery') {
-        const reqWheat = Math.max(1, Math.round(7 * lvlMult * scale));
-        bakeries.push({ x, y, reqWheat, fullBread: 10 * lvlMult * roadMult });
+        const reqWheat = Math.max(1, Math.round(10 * lvlMult * scale));
+        bakeries.push({ x, y, reqWheat, fullBread: 15 * lvlMult * roadMult });
       // === KRONA-MAT START: ECON_BUILDINGS ===
       } else if (b.type === 'fishery') {
         const fish = Math.round(4 * lvlMult * harvestOf('fish', season) * roadMult);
@@ -3352,7 +3353,7 @@ function computeEconomy(s = state) {
     remain -= takeFill;
     return fill ? takeFill / fill : 0;
   };
-  breadUsed = takeMeal(s.bread, breadInc, 1);
+  breadUsed = takeMeal(s.bread, breadInc, CONFIG.breadFill);
   applesUsed = takeMeal(s.apples, applesInc, 1);
   fishUsed = takeMeal(s.fish, fishInc, 1);
   meatUsed = takeMeal(s.meat, meatInc, 2);
@@ -3996,16 +3997,16 @@ const yearOf = turn => Math.floor((turn - 1) / (CONFIG.seasonDays * CONFIG.seaso
 // ---------- Lager: varje resurs har ett tak ----------
 // Borgen är ett litet lager för allt. Guldet ryms mest i skattkammaren (300 per nivå).
 const STORE_CAP = {
-  castle:    { gold: 50, wood: 40, stone: 40, wheat: 40, bread: 40,
+  castle:    { gold: 50, wood: 40, stone: 40, wheat: 40, bread: 60,
     fish: 40, apples: 40, meat: 40, beer: 40,
     iron: 40, charcoal: 40, tools: 40, weapons: 40, armor: 40
   },
   treasury:  { gold: 300 },
   warehouse: { wood: 60, stone: 60, iron: 60, charcoal: 60, tools: 60, weapons: 60, armor: 60 },
-  granary:   { wheat: 60, bread: 60, fish: 60, apples: 60, meat: 60, beer: 60 },
+  granary:   { wheat: 60, bread: 90, fish: 60, apples: 60, meat: 60, beer: 60 },
   // === NYA-BYGGNADER START: STORE_CAP ===
   bigwarehouse: { wood: 160, stone: 160, iron: 160, charcoal: 160, tools: 160, weapons: 160, armor: 160 },
-  biggranary:   { wheat: 160, bread: 160, fish: 160, apples: 160, meat: 160, beer: 160 },
+  biggranary:   { wheat: 160, bread: 240, fish: 160, apples: 160, meat: 160, beer: 160 },
   // Bevarande lager: det som ligger här surnar inte (se spoilFresh)
   smokehouse:   { fish: 30, apples: 30, meat: 30 },
   saltcellar:   { fish: 100, apples: 100, meat: 100 }
