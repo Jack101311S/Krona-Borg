@@ -2591,9 +2591,46 @@ function walkTo(v, tile, mode) {
   // Sista stoppet är framför dörren (eller på stigen från den) om byggnaden har en, annars i rutans sydöstra del
   const a = anchorOf(tile.x, tile.y);
   const door = window.View3D?.doorSpot?.(a.x, a.y);
+  // Utomhusjobb (gård, äppelplantage, fiskeläge, hage) har en egen arbetsplats som slumpas för varje tur,
+  // helst en som ingen annan på samma ställe redan står på
+  const at = state.tiles[a.y]?.[a.x]?.building;
+  v.workAim = null;
+  v.workKey = null;
+  let spot = null;
+  if (mode === 'toWork' && at && !at.build) {
+    const key = `${a.x},${a.y}`;
+    for (let i = 0; i < 8; i++) {
+      const c = window.View3D?.workSpot?.(a.x, a.y);
+      if (!c) break;
+      spot = c;
+      if (!villagers.some(o => o !== v && o.workKey === key && Math.hypot(o.workX - c.x, o.workY - c.y) < 0.22)) break;
+    }
+    if (spot) Object.assign(v, { workAim: { x: spot.ax, y: spot.ay }, workKey: key, workX: spot.x, workY: spot.y });
+  } else if (mode === 'toTree' || mode === 'toPlant' || mode === 'toSite') {
+    // Skogshuggare, planterare och byggare ställer sig runt trädet, plantan eller bygget, vända mot det
+    const m = /^(?:chop|plant|build):(\d+),(\d+)/.exec(v.job || '');
+    const cx = (m ? +m[1] : tile.x) + 0.5, cy = (m ? +m[2] : tile.y) + 0.5;
+    const key = `${cx},${cy}`;
+    const r = mode === 'toTree' ? 0.36 : mode === 'toPlant' ? 0.26 : 0.5;
+    for (let i = 0; i < 8; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      let sx = cx + Math.cos(ang) * r, sy = cy + Math.sin(ang) * r;
+      sx = Math.max(tile.x + 0.08, Math.min(tile.x + 0.92, sx));
+      sy = Math.max(tile.y + 0.08, Math.min(tile.y + 0.92, sy));
+      spot = { x: sx, y: sy, ax: cx, ay: cy };
+      if (!villagers.some(o => o !== v && o.workKey === key && Math.hypot(o.workX - sx, o.workY - sy) < 0.22)) break;
+    }
+    Object.assign(v, { workAim: { x: cx, y: cy }, workKey: key, workX: spot.x, workY: spot.y });
+  }
   v.path = path.map((t, i) => i === path.length - 1
-    ? (door ? { x: door.x + v.ox * 0.4, y: door.y + v.oy * 0.4 } : { x: t.x + 0.8 + v.ox, y: t.y + 0.7 + v.oy })
+    ? (spot ? { x: spot.x, y: spot.y }
+      : door ? { x: door.x + v.ox * 0.4, y: door.y + v.oy * 0.4 } : { x: t.x + 0.8 + v.ox, y: t.y + 0.7 + v.oy })
     : { x: t.x + 0.5 + v.ox, y: t.y + 0.5 + v.oy });
+  // Hem, på besök och med leverans går man in genom dörren och väntar inne, och det gör de som arbetar inomhus
+  // (bageri, kvarn, krog, kyrka och så vidare). Utomhusarbetare står kvar och arbetar.
+  v.enterNext = Boolean(!spot && door && (mode === 'toHome' || mode === 'toVisit' || mode === 'deliver'
+    || (mode === 'toWork' && INDOOR_WORK.has(at?.type))));
+  if (v.enterNext) v.path.push({ x: door.inX, y: door.inY });
   v.mode = mode;
 }
 
@@ -2623,6 +2660,7 @@ function nextErrand(v) {
   else walkTo(v, nearestBuilding(['house', 'townhouse', 'manor', 'castle'], here), 'toHome');
 }
 
+const INDOOR_WORK = new Set(['bakery', 'mill', 'brewery', 'tavern', 'church', 'cathedral', 'infirmary', 'smithy', 'lodge']);
 const ARRIVALS = { toWork: ['atWork', 5], deliver: ['delivered', 1], toHome: ['atHome', 6], toVisit: ['visiting', 4] };
 
 function stepAlongPath(v, dt) {
@@ -2825,7 +2863,7 @@ function updatePlanter(v, dt) {
   if (stepAlongPath(v, dt)) return;
   if (v.mode === 'toPlant') {
     v.mode = 'atWork';
-    v.kind = 0;
+    v.kind = 5;
     v.walking = false;
     v.carry = null;
     return;
@@ -2833,7 +2871,7 @@ function updatePlanter(v, dt) {
   if (v.mode === 'atWork') {
     const sp = tile.sprout;
     sp.dig = Math.max(0, (sp.dig ?? CONFIG.lumberDigWork) - dt);
-    v.kind = 0;
+    v.kind = 5;
     v.walking = false;
     if (sp.dig <= 0) {
       sp.planted = true;
@@ -2846,7 +2884,7 @@ function updatePlanter(v, dt) {
   }
   v.wait -= dt;
   if (v.wait <= 0) {
-    v.kind = 0;
+    v.kind = 5;
     walkTo(v, tile, 'toPlant');
   }
 }
@@ -2856,6 +2894,8 @@ function updateVillagers(dt) {
   jobTimer += dt;
   if (jobTimer >= 1) { jobTimer = 0; syncVillagers(); }
   for (const v of villagers) {
+    // Den som tilldelas ett jobb utomhus kommer ut ur huset först
+    if (v.hidden && /^(chop|plant|build):/.test(v.job || '')) v.hidden = false;
     if (v.job?.startsWith('chop:')) {
       updateChopper(v, dt);
       continue;
@@ -2875,11 +2915,17 @@ function updateVillagers(dt) {
         v.mode = mode;
         v.wait = wait + Math.random() * 2;
         if (mode === 'delivered') v.carry = null;
+        // Framme vid dörren: in i huset och väntar där (syns inte)
+        v.hidden = Boolean(v.enterNext);
+        v.enterNext = false;
       }
       continue;
     }
     v.wait -= dt;
-    if (v.wait <= 0) nextErrand(v);
+    if (v.wait <= 0) {
+      v.hidden = false; // kommer ut genom dörren och går vidare
+      nextErrand(v);
+    }
   }
   if (!state) return;
   for (const t of buildSites()) {
@@ -4308,7 +4354,16 @@ function placeBuilding(x, y, buildId) {
     return false;
   }
 
-  const rot = canRotateType(buildId) ? pendingBuildRot : 0;
+  let rot = canRotateType(buildId) ? pendingBuildRot : 0;
+  // Fiskeläget har bryggan åt ett håll och vänder sig mot vattnet om den vridning man har inte redan gör det
+  if (buildId === 'fishery') {
+    const facing = [[0, 1], [1, 0], [0, -1], [-1, 0]]; // åt vilket håll bryggan pekar vid vridning 0–3
+    const wet = r => {
+      const nb = state.tiles[y + facing[r][1]]?.[x + facing[r][0]];
+      return Boolean(nb && (nb.terrain === 'water' || nb.terrain === 'bridge'));
+    };
+    if (!wet(rot)) rot = [0, 1, 2, 3].find(wet) ?? rot;
+  }
   const cells = footprint(x, y, buildId, rot);
   if (buildId === 'castle') {
     for (const [px, py] of cells) {
@@ -10236,7 +10291,9 @@ const MODELS = {
     fence(g, -0.94, -0.44, 0.94, -0.44);
     fence(g, -0.94, -0.44, -0.94, 0.44);
     fence(g, 0.94, -0.44, 0.94, 0.44);
-    fence(g, -0.94, 0.44, -0.2, 0.44);
+    // Öppning vid ladans dörr (x = -0.72), så att stigen går rakt ut, och en mitt för kärran
+    fence(g, -0.94, 0.44, -0.86, 0.44);
+    fence(g, -0.58, 0.44, -0.2, 0.44);
     fence(g, 0.2, 0.44, 0.94, 0.44);
     cart(g, 0.35, -0.02, 0.4, '#dc2626');
   },
@@ -11750,7 +11807,75 @@ function doorSpot(gx, gy) {
     return Boolean(nb && nb.type === 'road' && !nb.build);
   };
   const c = entry.cands.find(roadOutside) || entry.cands[0];
-  return { x: c.x + Math.sin(c.yaw) * 0.14, y: c.z + Math.cos(c.yaw) * 0.14 };
+  return { x: c.x + Math.sin(c.yaw) * 0.14, y: c.z + Math.cos(c.yaw) * 0.14, inX: c.x, inY: c.z };
+}
+/* ---------- Var man arbetar ----------
+   Äppelplockare står vid ett träd, fiskare på bryggan, herdar bland fåren och bönder mellan raderna.
+   Platsen slumpas för varje tur, så att inte alla står på samma ställe. Mått i modellens egna koordinater. */
+const ORCHARD_TREES = [[-0.62, -0.18], [-0.22, 0.16], [0.18, -0.22], [0.58, 0.12], [0.78, -0.2]];
+const PASTURE_SHEEP = [[-0.15, 0.1], [0.22, -0.18], [0.48, 0.35], [-0.05, 0.48], [0.55, -0.45], [0.12, -0.55]];
+const WORK_SPOTS = {
+  // Mellan raderna, vänd mot grödan (ladan i hörnet undviks)
+  farm(rnd, variant) {
+    const z = [-0.255, -0.085, 0.085, 0.255][Math.floor(rnd() * 4)];
+    let x = -0.34 + rnd() * 0.68;
+    if (z < -0.1 && x > 0) x = -0.34 + rnd() * 0.3;
+    if (variant === 1 && Math.abs(z - 0.02) < 0.12 && Math.abs(x + 0.08) < 0.12) x += 0.22;
+    const row = z + (rnd() < 0.5 ? -0.085 : 0.085);
+    return { x, z, ax: x, az: row };
+  },
+  // Framför ett träd, vänd mot det
+  orchard(rnd) {
+    const [tx, tz] = ORCHARD_TREES[Math.floor(rnd() * ORCHARD_TREES.length)];
+    return { x: tx + (rnd() - 0.5) * 0.14, z: tz < 0.2 ? tz + 0.17 : tz - 0.17, ax: tx, az: tz };
+  },
+  // På bryggan, vänd ut mot vattnet (+z). Båten ligger till höger.
+  fishery(rnd) {
+    const x = -0.28 + rnd() * 0.26, z = 0.16 + rnd() * 0.18;
+    return { x, z, ax: x, az: z + 1 };
+  },
+  // Stenhuggare vid klippblocken eller det huggna stenet
+  quarry(rnd) {
+    if (rnd() < 0.5) { const x = -0.5 + rnd() * 0.8; return { x, z: -0.12 + rnd() * 0.06, ax: x, az: -0.32 }; }
+    const x = 0.05 + rnd() * 0.3; return { x, z: 0.5, ax: x, az: 0.33 };
+  },
+  // Sågare vid stocksbocken och stockhögarna
+  lumber(rnd) {
+    if (rnd() < 0.5) return { x: -0.2 + (rnd() - 0.5) * 0.2, z: 0.4, ax: -0.2, az: 0.21 };
+    return { x: 0.31 + (rnd() - 0.5) * 0.1, z: 0.0 + rnd() * 0.15, ax: 0.31, az: 0.25 };
+  },
+  // Kolare runt milan
+  charcoal(rnd) {
+    const a = rnd() * Math.PI * 2;
+    return { x: Math.cos(a) * 0.42, z: Math.sin(a) * 0.42, ax: 0, az: 0 };
+  },
+  // Gruvarbetare vid bergväggen eller gruvöppningen
+  ironmine(rnd) {
+    if (rnd() < 0.5) { const x = -0.5 + rnd() * 0.8; return { x, z: -0.12 + rnd() * 0.06, ax: x, az: -0.32 }; }
+    return { x: 0.02 + (rnd() - 0.5) * 0.15, z: 0.22, ax: 0.02, az: 0.02 };
+  },
+  // Intill ett får inne på hagen, vänd mot det
+  pasture(rnd) {
+    const [sx, sz] = PASTURE_SHEEP[Math.floor(rnd() * PASTURE_SHEEP.length)];
+    const a = rnd() * Math.PI * 2;
+    const x = Math.max(-0.8, Math.min(0.8, sx + Math.cos(a) * 0.2)), z = Math.max(-0.8, Math.min(0.8, sz + Math.sin(a) * 0.2));
+    return { x, z, ax: sx, az: sz };
+  }
+};
+const workVec = new THREE.Vector3();
+function workSpot(gx, gy) {
+  const entry = buildings.get(`${gx},${gy}`);
+  const gen = entry && WORK_SPOTS[entry.group.userData.type];
+  const b = state?.tiles[gy]?.[gx]?.building;
+  if (!gen || !b || b.build) return null;
+  const group = entry.group;
+  group.updateMatrixWorld(true);
+  const sp = gen(Math.random, group.userData.variant);
+  const half = mapSize / 2;
+  group.localToWorld(workVec.set(sp.x, 0, sp.z));
+  const x = workVec.x + half, y = workVec.z + half;
+  group.localToWorld(workVec.set(sp.ax, 0, sp.az));
+  return { x, y, ax: workVec.x + half, ay: workVec.z + half };
 }
 function syncDoorPaths(entry, t, b) {
   if (b.type === 'road' || isWallType(b.type)) return;
@@ -12309,6 +12434,17 @@ const { syncFigures, selectRing, people } = (() => {
       K(0.017, 0.062, 4, STEEL, 0, 0.274, 0),
       B(0.004, 0.036, 0.048, '#d9342b', 0, 0.205, -0.028)
     ],
+    // Fiskespö med lina och flöte, och herdestav med krök
+    rod: () => [
+      shaft(-0.07, 0.3, '#8a6a3a', 0.0055),
+      C(0.0015, 0.0015, 0.12, 4, '#e5e7eb', 0, 0.36, 0),
+      S(0.009, '#ef4444', 0, 0.425, 0)
+    ],
+    crook: () => [
+      shaft(-0.09, 0.27, '#7a5a2e', 0.0075),
+      B(0.012, 0.012, 0.05, '#7a5a2e', 0, 0.272, 0.02),
+      B(0.012, 0.032, 0.012, '#7a5a2e', 0, 0.255, 0.044)
+    ],
     mug: () => [
       C(0.022, 0.02, 0.045, 8, WOOD, 0, 0.014, 0.012),
       C(0.0225, 0.0225, 0.007, 8, IRON, 0, 0.012, 0.012),
@@ -12365,6 +12501,24 @@ const { syncFigures, selectRing, people } = (() => {
       parts.push(B(0.056, 0.016, 0.046, '#a16207', 0, 0.083, 0.096));
       return parts;
     },
+    // Korg med äpplen, fiskar på ett snöre, skinka och ett litet öltråg, buret framför kroppen
+    apples: () => [
+      C(0.05, 0.036, 0.05, 8, '#b98a52', 0, 0.075, 0.1),
+      S(0.017, '#dc2626', -0.02, 0.108, 0.1), S(0.017, '#ef4444', 0.022, 0.106, 0.095),
+      S(0.016, '#dc2626', 0, 0.114, 0.118), S(0.015, '#f87171', 0.004, 0.116, 0.084)
+    ],
+    fish: () => [
+      B(0.075, 0.012, 0.012, '#6b4a2b', 0, 0.124, 0.098),
+      S(0.03, '#94a3b8', -0.026, 0.092, 0.1, 1.7, 0.55, 0.6), S(0.03, '#cbd5e1', 0.026, 0.086, 0.106, 1.7, 0.55, 0.6)
+    ],
+    meat: () => [
+      S(0.045, '#c46a5a', 0, 0.09, 0.105, 1.1, 0.8, 0.9),
+      C(0.009, 0.009, 0.05, 5, '#e8d9bd', 0.052, 0.095, 0.105, 0, 0, Math.PI / 2)
+    ],
+    beer: () => [
+      C(0.04, 0.04, 0.06, 8, '#8a5a2b', 0, 0.085, 0.1),
+      C(0.0415, 0.0415, 0.008, 8, '#3a3d44', 0, 0.07, 0.1), C(0.0415, 0.0415, 0.008, 8, '#3a3d44', 0, 0.1, 0.1)
+    ],
     flour: () => [
       S(0.062, '#f1ecdc', -0.04, 0.145, -0.072, 1, 1.15, 0.9, 1),
       C(0.014, 0.022, 0.03, 6, '#e4dcc4', -0.052, 0.218, -0.058, 0.35, 0, 0.25),
@@ -12435,7 +12589,7 @@ const { syncFigures, selectRing, people } = (() => {
     parent.add(m);
     return m;
   }
-  const TOOL_OF = { sword: 'sword', enemy: 'waraxe', v0: 'hoe', v2: 'spear', v3: 'peel', v5: 'shovel', v6: 'axe', v7: 'pick', tavern: 'mug' };
+  const TOOL_OF = { sword: 'sword', enemy: 'waraxe', v0: 'hoe', v2: 'spear', v3: 'peel', v5: 'shovel', v6: 'axe', v7: 'pick', tavern: 'mug', fisher: 'rod', herder: 'crook' };
   const OFF_OF = { sword: 'shield', archer: 'bow', enemy: 'roundShield' };
 
   function makePerson(look) {
@@ -12610,6 +12764,46 @@ const { syncFigures, selectRing, people } = (() => {
       P.headX = mix(0.25, -0.12, call);
       P.headY = Math.sin(time * 0.8) * 0.45 * call;
     },
+    // Plockaren sträcker sig upp i trädet med ena handen och håller korgen i den andra
+    picker(time, seed) {
+      const reach = smooth(Math.sin(time * 1.5 + seed) * 1.4 + 0.2);
+      P.legR = 0.1; P.legL = -0.1;
+      P.aRx = mix(-0.55, -2.9, reach);
+      P.aRz = mix(-0.15, -0.35, reach);
+      P.aLx = -0.95;
+      P.aLz = 0.3;
+      P.lean = mix(0.12, -0.12, reach);
+      P.headX = mix(0.1, -0.5, reach);
+      P.tool = 0;
+    },
+    // Fiskaren kastar ut linan, väntar och drar in den
+    fisher(time, seed) {
+      const u = ((time * 0.15) % 1 + 1) % 1;
+      let tool, arm;
+      if (u < 0.1) { const k = smooth(u / 0.1); tool = mix(1.2, -0.3, k); arm = mix(-1.1, -2.1, k); }
+      else if (u < 0.18) { const k = smooth((u - 0.1) / 0.08); tool = mix(-0.3, 1.45, k); arm = mix(-2.1, -1.1, k); }
+      else if (u < 0.85) { tool = 1.45 + Math.sin(time * 1.3 + seed) * 0.03; arm = -1.1; }
+      else { const k = smooth((u - 0.85) / 0.15); tool = mix(1.45, 1.0, k); arm = mix(-1.1, -1.3, k); }
+      stance();
+      P.aRx = arm; P.aRz = -0.15;
+      P.aLx = -0.7; P.aLz = -0.3;
+      P.tool = tool;
+      P.lean = 0.06;
+      P.headX = 0.1 + Math.sin(time * 0.8 + seed) * 0.04;
+    },
+    // Herden lutar sig mot staven, spanar över djuren och böjer sig ibland ner till dem
+    herder(time, seed) {
+      const bend = smooth(Math.sin(time * 0.45 + seed * 2) * 2.2 - 0.9);
+      P.aRx = -0.55; P.aRz = -0.1;
+      P.aLx = mix(0.1, -1.25, bend);
+      P.aLz = mix(0.1, 0.25, bend);
+      P.tool = 0.12;
+      P.lean = mix(0.02, 0.4, bend);
+      P.headY = Math.sin(time * 0.5 + seed) * 0.7 * (1 - bend);
+      P.headX = mix(0.05, 0.25, bend);
+      P.roll = Math.sin(time * 0.6 + seed) * 0.03;
+      P.legR = 0.08; P.legL = -0.08;
+    },
     // Vakten står i givakt och spanar
     v2(time, seed) {
       P.aRx = -0.45;
@@ -12767,17 +12961,22 @@ const { syncFigures, selectRing, people } = (() => {
       if (at) { jx = Number(at[1]); jy = Number(at[2]); }
     }
     const atTavern = kind === 3 && jx !== null && state.tiles[jy]?.[jx]?.building?.type === 'tavern';
-    const role = atTavern ? 'tavern' : `v${kind}`;
+    // Plockare, fiskare och herdar har egna rörelser och redskap, resten följer sin sort
+    const jobType = jx !== null ? state.tiles[jy]?.[jx]?.building?.type : null;
+    const role = atTavern ? 'tavern' : { orchard: 'picker', fishery: 'fisher', pasture: 'herder' }[jobType] || `v${kind}`;
     const variant = Math.floor(v.phase * 7) % 4;
     const rec = figureOf(v, { sig: `${role}.${variant}.${v.color}`, role, variant, shirt: v.color }, VILLAGER_SIZE);
     seen.add(v);
+    rec.g.visible = !v.hidden; // inne i huset syns man inte
+    if (v.hidden) return;
 
     const walking = Boolean(v.walking);
     const working = !walking && v.mode === 'atWork';
     const carry = LOADS[v.carry] ? v.carry : null;
     travel(rec, v.gx, v.gy, walking, VILLAGER_SIZE);
     if (rec.goal === null) rec.goal = v.phase;
-    if (working && jx !== null) aim(rec, jx + 0.5 - v.gx, jy + 0.5 - v.gy);
+    if (working && v.workAim) aim(rec, v.workAim.x - v.gx, v.workAim.y - v.gy);
+    else if (working && jx !== null) aim(rec, jx + 0.5 - v.gx, jy + 0.5 - v.gy);
 
     Object.assign(P, REST);
     const time = figureTime + v.phase;
@@ -12808,8 +13007,9 @@ const { syncFigures, selectRing, people } = (() => {
     if (carry) carryPose(carry);
 
     if (rec.tool) rec.tool.visible = showTool && !carry;
-    rec.load.visible = Boolean(carry);
-    if (carry) rec.load.geometry = shape(`load-${carry}`, LOADS[carry]);
+    const loadKind = carry || (working && role === 'picker' ? 'apples' : null); // plockaren har korgen med sig
+    rec.load.visible = Boolean(loadKind);
+    if (loadKind) rec.load.geometry = shape(`load-${loadKind}`, LOADS[loadKind]);
     apply(rec, VILLAGER_SIZE);
   }
 
@@ -13369,7 +13569,7 @@ function rotateView(angle) {
   camera.position.copy(controls.target).add(off);
   controls.update();
 }
-window.View3D = { render, pick, project, preview, doorSpot, focusMap, focusCastle: focusCastleView, rotateView, camera, controls };
+window.View3D = { render, pick, project, preview, doorSpot, workSpot, focusMap, focusCastle: focusCastleView, rotateView, camera, controls };
 
 // Hindra webbläsaren från att zooma hela sidan med två fingrar (iOS)
 ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault()));
