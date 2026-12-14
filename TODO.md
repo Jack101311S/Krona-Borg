@@ -2,6 +2,11 @@
 
 ## Klart
 - [x] Vete ut ur matmenyn, egen ruta i toppraden (PR #4)
+- [x] Lycka: det är för lätt att bli glad
+- [x] Smedjan producerar för snabbt
+- [x] Sågverk är lite för effektiva
+- [x] Järnberg: max 2 bredvid varandra, oftast en. Max 2 gruvor (järn och sten) runt ett berg
+- [x] Fåren i fårhagen ska äta vete också
 
 ## Gränssnitt och byggplacering
 - [ ] Visa var man kan bygga och var det är för långt från en väg
@@ -11,13 +16,8 @@
 - [ ] Nytt sätt att rita fler byggnader
 
 ## Balansering
-- [ ] Lycka: det är för lätt att bli glad
 - [ ] Vete och bröd: för mycket vete produceras, för lite bröd i bagerier. En åker har bara en arbetare, ett bageri får +1 arbetare
-- [ ] Smedjan producerar för snabbt
-- [ ] Sågverk är lite för effektiva
-- [ ] Järnberg: max 2 bredvid varandra, oftast en. Max 2 gruvor (järn och sten) runt ett berg
 - [ ] Sjukstugan är för begränsad: ska ge hälsa till fler men kosta mer i upkeep
-- [ ] Fåren i fårhagen ska äta vete också
 
 ## Strid och fiender
 - [ ] Vikingar och soldater slåss med en ruta emellan: de ska slåss på riktigt

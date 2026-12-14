@@ -909,14 +909,14 @@ const CONFIG = {
   // Rattarna för hur svårt spelet är. Glädje och hälsa dras varje dag mot ett mål som räknas ut av
   // maten, tjänsterna och folkmängden (base + scale × summan av effekterna), i stället för att bara växa.
   balance: {
-    happyBase: 54, happyScale: 8, happyRate: 0.1,
+    happyBase: 48, happyScale: 6.5, happyRate: 0.1,
     healthBase: 52, healthScale: 8, healthRate: 0.1,
     infirmaryMax: 2.5,    // hälsobidrag när sjukstugorna räcker till alla invånare. Mindre täckning ger proportionellt mindre.
     wellHealth: 1.2,      // hälsobidrag till bostäder inom räckvidd av en brunn (per nivå)
     winterCold: 0.2,      // hälsoavdrag på vintern
     heatPerPop: 0.2,      // ved per invånare och dag på vintern (före OUTPUT). Utan ved fryser folk.
     // Boende med egen glädje och hälsa
-    baseJoy: { house: 50, townhouse: 62, manor: 74, castle: 60 }, // grundglädje per hustyp
+    baseJoy: { house: 44, townhouse: 56, manor: 68, castle: 54 }, // grundglädje per hustyp
     joinFrom: 40,         // från denna snittglädje flyttar nya invånare in
     joinBatch: 3,         // så många flyttar in åt gången (takten per person är oförändrad)
     leaveBelow: 40,       // under denna glädje börjar invånarna flytta ut
@@ -925,6 +925,10 @@ const CONFIG = {
     dieMax: 0.06,         // dödsrisk per invånare och dag vid 0 hälsa (växer kvadratiskt)
     newcomerHealth: 80,   // hälsa hos en ny invånare
     constitution: 8,      // personlig hälsa, fast per invånare, mellan -8 och +8
+    smithySpeed: 0.6,     // smedjans takt: både insats och resultat per årstid multipliceras med detta
+    lumberBase: 4,        // trä per sågverk och dag före OUTPUT på nivå 1 (var 5)
+    sheepWheat: 4,        // vete som en fårhage äter per dag före OUTPUT på nivå 1. Utan vete ger fåren inget kött.
+    maxMinesPerRock: 2,   // högst så många gruvor (järn och sten) runt samma berg
   },
   // === BALANS END: CONFIG ===
   raids: {
@@ -1044,8 +1048,8 @@ const BUILD_DEFS = {
     id: 'pasture',
     cat: 'food',
     name: 'Fårhage',
-    shortDesc: 'Får ger kött på hösten och lite glädje (ullen säljs inte som egen vara). Tar 2×2 rutor.',
-    yieldText: '+14 kött på hösten',
+    shortDesc: 'Får äter vete och ger kött på hösten, plus lite glädje (ullen säljs inte som egen vara). Tar 2×2 rutor.',
+    yieldText: 'Vete → +14 kött på hösten',
     cost: { wood: 10 },
     maxHp: 85,
     popCap: 0,
@@ -1093,7 +1097,7 @@ const BUILD_DEFS = {
     cat: 'industry',
     name: 'Sågverk',
     shortDesc: 'Fäller och planterar skog inom 6 rutor. Kan ställas om till att bara fälla.',
-    yieldText: '+14 trä/årstid',
+    yieldText: '+11 trä/årstid',
     cost: { wood: 15 },
     maxHp: 95,
     popCap: 0
@@ -2209,7 +2213,12 @@ function generateMap(n, rng) {
 
   scatterPatches('mountain', 5 + Math.floor(rng() * 4), 1, 5, 8, n * 0.4);
   // === KRONA-JARN START: MAP_IRONHILL ===
-  scatterPatches('ironhill', 3, 1, 4, 8, n * 0.4);
+  // Järnberg är små: oftast en ruta, ibland två intill varandra
+  for (let placed = 0, tries = 0; placed < 3 && tries < 1400; tries++) {
+    const a = rng() * Math.PI * 2;
+    const d = 8 + rng() * (n * 0.4 - 8);
+    if (patch('ironhill', Math.round(center + Math.cos(a) * d), Math.round(center + Math.sin(a) * d), rng() < 0.25 ? 2 : 1)) placed++;
+  }
   // === KRONA-JARN END: MAP_IRONHILL ===
 
   const woods = 12 + Math.floor(rng() * 10);
@@ -3265,7 +3274,7 @@ function lumberModeOf(b) {
   return b?.lumberMode === 'clear' ? 'clear' : 'cycle';
 }
 function lumberSeasonWood(s, b, lvlMult, season, scaleMult) {
-  let wood = Math.round(5 * lvlMult * Math.max(0.5, season.harvestMult) * scaleMult * jarnToolMult(s, 'lumber'));
+  let wood = Math.round(CONFIG.balance.lumberBase * lvlMult * Math.max(0.5, season.harvestMult) * scaleMult * jarnToolMult(s, 'lumber'));
   if (lumberModeOf(b) === 'clear') wood = Math.round(wood * CONFIG.lumberClearMult);
   return wood;
 }
@@ -3365,7 +3374,8 @@ function getBuildingTileEffect(x, y, overrideLevel = null, s = state) {
     lines.push(`+${goods(apples)} äpplen/årstid (${season.name})`);
   } else if (b.type === 'pasture') {
     const meat = Math.round(2 * lvlMult * harvestOf('meat', season) * scaleMult);
-    lines.push(`+${goods(meat)} kött/årstid (${season.name}) · +${perSeason(0.3 * scale)} glädje`);
+    const reqWheat = Math.max(1, Math.round(CONFIG.balance.sheepWheat * lvlMult * scale));
+    lines.push(`-${goods(reqWheat)} vete → +${goods(meat)} kött/årstid (${season.name}) · +${perSeason(0.3 * scale)} glädje`);
   } else if (b.type === 'well') {
     const homes = auraHomeStats(s, x, y, b);
     const farms = auraFarmCount(s, x, y, b);
@@ -3390,9 +3400,9 @@ function getBuildingTileEffect(x, y, overrideLevel = null, s = state) {
     lines.push(`+${goods(iron)} järn/årstid`);
   } else if (b.type === 'smithy') {
     const craft = b.craft || 'tools';
-    const reqIron = Math.max(1, Math.round(2 * lvlMult * scale));
-    const reqCoal = Math.max(1, Math.round(2 * lvlMult * scale));
-    const out = Math.round(3 * lvlMult * scaleMult);
+    const reqIron = Math.max(1, Math.round(2 * lvlMult * scale)) * CONFIG.balance.smithySpeed;
+    const reqCoal = Math.max(1, Math.round(2 * lvlMult * scale)) * CONFIG.balance.smithySpeed;
+    const out = Math.round(3 * lvlMult * scaleMult) * CONFIG.balance.smithySpeed;
     const names = { tools: 'verktyg', weapons: 'vapen', armor: 'rustning' };
     lines.push(`-${goods(reqIron)} järn −${goods(reqCoal)} träkol → +${goods(out)} ${names[craft] || 'verktyg'}/årstid`);
   // === KRONA-JARN END: TILE_EFFECT ===
@@ -3509,6 +3519,7 @@ function computeEconomy(s = state) {
   const taxGold = goldInc;
   const yields = [];   // vad varje byggnad faktiskt producerar denna tur
   const bakeries = []; // bakar efter att all veteskörd är räknad
+  const pastures = []; // fåren äter vete efter bagerierna
   // === KRONA-STAD START: ECON_STATE ===
   const breweries = [];
   let beerInc = 0;
@@ -3586,8 +3597,7 @@ function computeEconomy(s = state) {
         addYield(x, y, apples, 'äpplen', '#f87171');
       } else if (b.type === 'pasture') {
         const meat = Math.round(2 * lvlMult * harvestOf('meat', season) * scaleMult);
-        meatInc += meat;
-        addYield(x, y, meat, 'kött', '#fda4af');
+        pastures.push({ x, y, reqWheat: Math.max(1, Math.round(CONFIG.balance.sheepWheat * lvlMult * scale)), fullMeat: meat });
         happyDelta += 0.3 * scale;
       // === KRONA-MAT END: ECON_BUILDINGS ===
       } else if (b.type === 'lumber') {
@@ -3613,9 +3623,9 @@ function computeEconomy(s = state) {
         smithies.push({
           x, y,
           craft: b.craft || 'tools',
-          reqIron: Math.max(1, Math.round(2 * lvlMult * scale)),
-          reqCoal: Math.max(1, Math.round(2 * lvlMult * scale)),
-          fullOut: 3 * lvlMult * scaleMult
+          reqIron: Math.max(1, Math.round(2 * lvlMult * scale)) * CONFIG.balance.smithySpeed,
+          reqCoal: Math.max(1, Math.round(2 * lvlMult * scale)) * CONFIG.balance.smithySpeed,
+          fullOut: 3 * lvlMult * scaleMult * CONFIG.balance.smithySpeed
         });
       // === KRONA-JARN END: COMPUTE ===
       } else if (b.type === 'tavern') {
@@ -3684,6 +3694,16 @@ function computeEconomy(s = state) {
     const share = bk.fullBread * used / need;
     breadInc += share * OUTPUT;
     addYield(bk.x, bk.y, share, 'bröd', '#4ade80');
+  }
+  // Fåren äter vete efter bagerierna. Utan vete blir det inget kött.
+  for (const pa of pastures) {
+    const need = pa.reqWheat * OUTPUT;
+    const used = Math.min(need, wheatLeft);
+    wheatLeft -= used;
+    wheatUsed += used;
+    const share = need > 0 ? pa.fullMeat * used / need : 0;
+    meatInc += share * OUTPUT;
+    addYield(pa.x, pa.y, share, 'kött', '#fda4af');
   }
   // === KRONA-STAD START: BEER_COOK ===
   for (const br of breweries) {
@@ -4073,6 +4093,7 @@ function canBuildOn(def, tile) {
     return true;
   }
   if (def.id === 'quarry' && !hasTerrainNeighbor(tile.x, tile.y, 'mountain')) return false;
+  if ((def.id === 'quarry' || def.id === 'ironmine') && state && minesAroundRockFull(tile.x, tile.y)) return false;
   if (def.id === 'lumber' && !hasTerrainInRange(tile.x, tile.y, 'forest')) return false;
   // === KRONA-MAT START: CAN_BUILD ===
   if (def.id === 'fishery' && !neighbors(tile.x, tile.y).some(nb => nb.terrain === 'water' || nb.terrain === 'bridge')) return false;
@@ -4081,6 +4102,33 @@ function canBuildOn(def, tile) {
   if (def.id === 'ironmine' && !hasTerrainNeighbor(tile.x, tile.y, 'ironhill')) return false;
   // === KRONA-JARN END: CAN_BUILD ===
   return true;
+}
+
+// Högst CONFIG.balance.maxMinesPerRock gruvor (järn och sten) runt samma berg. Ett berg är de hopsittande bergsrutorna.
+function minesAroundRockFull(x, y, s = state) {
+  const at = (px, py) => s.tiles[py]?.[px];
+  const seen = new Set();
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const start = at(x + dx, y + dy);
+    if (!isRock(start) || seen.has(start.x + ',' + start.y)) continue;
+    const cluster = [start];
+    seen.add(start.x + ',' + start.y);
+    for (let i = 0; i < cluster.length; i++) {
+      for (const [ex, ey] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nb = at(cluster[i].x + ex, cluster[i].y + ey);
+        if (isRock(nb) && !seen.has(nb.x + ',' + nb.y)) { seen.add(nb.x + ',' + nb.y); cluster.push(nb); }
+      }
+    }
+    const mines = new Set();
+    for (const r of cluster) {
+      for (const [ex, ey] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const m = at(r.x + ex, r.y + ey);
+        if (m?.building && (m.building.type === 'quarry' || m.building.type === 'ironmine')) mines.add(m.x + ',' + m.y);
+      }
+    }
+    if (mines.size >= CONFIG.balance.maxMinesPerRock) return true;
+  }
+  return false;
 }
 
 function plantSites(s = state) {
@@ -7814,6 +7862,7 @@ function handleTap(pt) {
           : isRoadBuild(def.id) && isDeep(tile) ? 'Vattnet är för djupt för en bro'
           : isRoadBuild(def.id) && tile.terrain === 'water' ? 'Börja bron vid land'
           : tile.terrain === 'water' || tile.terrain === 'bridge' ? 'Det går inte att bygga på vatten'
+          : (def.id === 'quarry' || def.id === 'ironmine') && tile.terrain === 'grass' && minesAroundRockFull(tile.x, tile.y) ? `Högst ${CONFIG.balance.maxMinesPerRock} gruvor runt samma berg`
           : def.id === 'quarry' ? 'Stenbrottet måste stå intill ett berg'
           : def.id === 'ironmine' ? 'Järngruvan måste stå intill ett järnberg'
           : def.id === 'lumber' ? `Sågverket måste stå inom ${CONFIG.lumberRange} rutor från en skog`
