@@ -6744,7 +6744,8 @@ function loadGame() {
     for (const row of state.tiles) {
       for (const t of row) {
         if (t.terrain === 'fertile') { t.terrain = 'grass'; t.soil = 2; }
-        if (t.terrain === 'hill' || t.terrain === 'sand' || (t.building && BLOCKED_TERRAIN.includes(t.terrain))) t.terrain = 'grass';
+        // Vatten och bro hör hit: en bro (även en som byggs) har alltid en väg-byggnad på sig
+        if (t.terrain === 'hill' || t.terrain === 'sand' || (t.building && t.terrain !== 'water' && t.terrain !== 'bridge' && BLOCKED_TERRAIN.includes(t.terrain))) t.terrain = 'grass';
         if (t.soil == null && t.terrain !== 'water') t.soil = ((t.x * 73 + t.y * 157 + (state.seed || 3)) % 10) > 7 ? 2 : ((t.x * 73 + t.y * 157) % 10) > 3 ? 1 : 0;
       }
     }
