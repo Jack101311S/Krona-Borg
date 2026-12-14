@@ -4577,11 +4577,11 @@ function roadMultFor(x, y, type, linked) {
 // ---------- Soldater ----------
 const UNIT_DEFS = {
   // atk = skada per hugg/skott, speed = rutor per sekund
-  // Man värvar en trupp åt gången. cost gäller hela truppen (tre soldater till samma pris per soldat som förut).
-  sword: { name: 'Svärdsman', squadName: 'Svärdsmän', squad: 3, cost: { gold: 30, bread: 9, weapons: 3 }, hp: 140, atk: 14, armor: 6, range: 1, speed: 1.1 },
-  archer: { name: 'Bågskytt', squadName: 'Bågskyttar', squad: 3, cost: { gold: 30, wood: 12, bread: 6, weapons: 3 }, hp: 85, atk: 9, armor: 2, range: 3, speed: 0.75 }
+  // En enhet ritas som en liten trupp figurer, men har en enda uppsättning värden
+  sword: { name: 'Svärdsman', cost: { gold: 10, bread: 3, weapons: 1 }, hp: 140, atk: 14, armor: 6, range: 1, speed: 1.1 },
+  archer: { name: 'Bågskytt', cost: { gold: 10, wood: 4, bread: 2, weapons: 1 }, hp: 85, atk: 9, armor: 2, range: 3, speed: 0.75 }
 };
-const UNIT_UPKEEP = 1; // per soldat, plus lön (se WAGE_LEVELS)
+const UNIT_UPKEEP = 1; // plus lön (se WAGE_LEVELS)
 let selectedUnitIds = new Set();
 let selectedTiles = []; // [{ x, y }] för markerade byggnader eller skog/berg
 let pickingGuardBuilding = false;
@@ -4719,8 +4719,8 @@ const finishedBarracks = () => state.tiles.flat().filter(t => t.building?.type =
 function recruitProblem(type) {
   if (!state.castle) return 'Placera borgen först';
   if (!finishedBarracks().length) return 'Bygg en kasern för att värva soldater';
-  if (getWorkforce().free < UNIT_DEFS[type].squad) {
-    return state.pop - state.units.length >= UNIT_DEFS[type].squad ? 'Alla arbetar. Bygg ett hus så flyttar fler in.' : `Truppen behöver ${UNIT_DEFS[type].squad} lediga invånare`;
+  if (getWorkforce().free < 1) {
+    return state.pop - state.units.length > 0 ? 'Alla arbetar. Bygg ett hus så flyttar fler in.' : 'Inget ledigt folk';
   }
   return canAfford(UNIT_DEFS[type].cost) ? null : 'För lite resurser';
 }
@@ -4728,20 +4728,14 @@ function recruitProblem(type) {
 function recruit(type) {
   const problem = recruitProblem(type);
   if (problem) { showToast(problem); return false; }
-  // Truppen kommer ut ur den kasern man står i, annars den första
+  // Soldaten kommer ut ur den kasern man står i, annars den första
   const open = selectedInspectTile && state.tiles[selectedInspectTile.y]?.[selectedInspectTile.x];
   const barracks = finishedBarracks();
-  const from = barracks.includes(open) ? open : barracks[0];
-  const squad = [];
-  for (let i = 0; i < UNIT_DEFS[type].squad; i++) {
-    const u = addUnit(type, from);
-    if (u) squad.push(u);
-  }
-  if (!squad.length) return false;
+  const u = addUnit(type, barracks.includes(open) ? open : barracks[0]);
+  if (!u) return false;
   payCost(UNIT_DEFS[type].cost);
   // === KRONA-JARN START: ARMOR_RECRUIT ===
-  for (const u of squad) {
-    if ((state.armor || 0) <= 0) break;
+  if ((state.armor || 0) > 0) {
     state.armor -= 1;
     u.armored = true;
     u.armorBonus = 4;
@@ -4752,17 +4746,17 @@ function recruit(type) {
   sound.build();
   saveGame(true);
   updateUI();
-  for (const u of squad) spawnBurst(u.x, u.y, '#60a5fa', 14);
+  spawnBurst(u.x, u.y, '#60a5fa', 14);
   refreshOpenSheet();
   return true;
 }
 
 function recruitButtons() {
   return Object.entries(UNIT_DEFS).map(([type, d]) => {
-    return `<button type="button" class="act-btn primary" data-recruit="${type}" ${recruitProblem(type) ? 'disabled' : ''}>${d.squadName} ×${d.squad} ${formatCostTags(d.cost)}</button>`;
+    return `<button type="button" class="act-btn primary" data-recruit="${type}" ${recruitProblem(type) ? 'disabled' : ''}>${d.name} ${formatCostTags(d.cost)}</button>`;
   }).join('');
 }
-const recruitHelp = () => `En trupp är ${UNIT_DEFS.sword.squad} soldater. Varje soldat tar 1 ledig invånare och kostar ${goods(UNIT_UPKEEP)} guld per årstid, plus lön.`;
+const recruitHelp = () => `Varje soldat tar 1 ledig invånare och kostar ${goods(UNIT_UPKEEP)} guld per årstid, plus lön.`;
 // Varor säljs billigare än de köps in. Priserna följer årstiden.
 const TRADE_LOT = 5;
 const TRADE_GOODS = {
@@ -12262,55 +12256,77 @@ const { syncFigures, selectRing, people } = (() => {
   }
 
   const SOLDIER_SIZE = 1.0;
+  // En soldat i spelet ritas som en liten trupp om tre figurer. Värdena är ändå en enda soldats.
+  const SQUAD = [{ f: 0.13, s: 0 }, { f: -0.13, s: -0.2 }, { f: -0.13, s: 0.2 }]; // framåt, åt höger (rutor)
+  const squadKeys = new WeakMap();
+  const squadHeading = new WeakMap();
+  function squadKey(u, i) {
+    if (i === 0) return u;
+    let keys = squadKeys.get(u);
+    if (!keys) squadKeys.set(u, keys = []);
+    // Hjälpobjektet följer soldatens hälsa så att hela truppen faller när soldaten stupar
+    return keys[i] || (keys[i] = { get hp() { return u.hp; } });
+  }
   function updateUnitFigure(u, seen, liveBoxUnitIds = null) {
     const role = u.type === 'sword' ? 'sword' : 'archer';
-    const variant = String(u.id).charCodeAt(String(u.id).length - 1) % 4;
-    const rec = figureOf(u, { sig: `u${role}.${variant}`, role, variant }, SOLDIER_SIZE);
-    seen.add(u);
-
     const at = drawPos(u);
     const walking = Boolean(u.md && u.mt < u.md);
-    travel(rec, at.x + 0.5, at.y + 0.5, walking, SOLDIER_SIZE);
-    if (rec.goal === null) rec.goal = 0;
     let foe = null;
     if (!walking) {
       const range = UNIT_DEFS[u.type].range;
       foe = state.enemies.find(e => e.id === u.targetId && tileGap(u, e) <= range)
         || state.enemies.find(e => tileGap(u, e) <= range);
-      if (foe) aim(rec, foe.x - u.x, foe.y - u.y);
     }
     const strikeTime = CONFIG.strikeSeconds || 1;
     // Hugget får svinga klart även när det fällde fienden
     const fighting = !walking && (Boolean(foe) || u.cd > strikeTime * 0.6);
     const p = clamp01(1 - (u.cd || 0) / strikeTime);
 
-    Object.assign(P, REST);
-    const seed = variant * 1.7;
-    idlePose(figureTime, seed);
-    if (role === 'sword') {
-      P.aRx = -0.25; P.aRz = -0.22; P.tool = 1.25;
-      P.aLx = -0.3; P.aLz = 0.2; P.off = 0; P.offYaw = 0.85;
-    } else {
-      P.aLx = -0.45; P.aLz = 0.18; P.off = 0.35;
+    let heading = squadHeading.get(u) ?? 0;
+    for (let i = 0; i < SQUAD.length; i++) {
+      const key = squadKey(u, i);
+      const variant = (String(u.id).charCodeAt(String(u.id).length - 1) + i) % 4;
+      const rec = figureOf(key, { sig: `u${role}.${variant}`, role, variant }, SOLDIER_SIZE);
+      seen.add(key);
+      if (i === 0 && rec.yaw !== null) heading = rec.yaw;
+      const fx = Math.sin(heading), fy = Math.cos(heading); // framåt
+      const o = SQUAD[i];
+      const keepGoal = rec.goal, keepStride = rec.stride;
+      travel(rec, at.x + 0.5 + fx * o.f + fy * o.s, at.y + 0.5 + fy * o.f - fx * o.s, walking, SOLDIER_SIZE);
+      // När truppen står stilla och bara ordnar sig ska figurerna inte vända sig eller ta steg
+      if (!walking) { rec.goal = keepGoal; rec.stride = keepStride; }
+      if (rec.goal === null) rec.goal = 0;
+      if (foe) aim(rec, foe.x - u.x, foe.y - u.y);
+
+      Object.assign(P, REST);
+      const seed = variant * 1.7 + i * 0.9;
+      idlePose(figureTime, seed);
+      if (role === 'sword') {
+        P.aRx = -0.25; P.aRz = -0.22; P.tool = 1.25;
+        P.aLx = -0.3; P.aLz = 0.2; P.off = 0; P.offYaw = 0.85;
+      } else {
+        P.aLx = -0.45; P.aLz = 0.18; P.off = 0.35;
+      }
+      if (rec.move > 0.01) {
+        walkPose(rec.stride, rec.move, false);
+        // Vapenarmarna svänger mindre än tomma händer
+        P.aRx = mix(P.aRx, -0.3 + P.aRx * 0.5, rec.move);
+        P.aLx = mix(P.aLx, -0.4 + P.aLx * 0.3, rec.move);
+      }
+      if (fighting) {
+        if (role === 'sword') slashPose(p);
+        else shootPose(p);
+      }
+      if (role === 'archer') {
+        rec.off.geometry = fighting && p > 0.42
+          ? shape('off-bowDrawn', OFFHAND.bowDrawn)
+          : shape('off-bow', OFFHAND.bow);
+      }
+      apply(rec, SOLDIER_SIZE);
     }
-    if (rec.move > 0.01) {
-      walkPose(rec.stride, rec.move, false);
-      // Vapenarmarna svänger mindre än tomma händer
-      P.aRx = mix(P.aRx, -0.3 + P.aRx * 0.5, rec.move);
-      P.aLx = mix(P.aLx, -0.4 + P.aLx * 0.3, rec.move);
-    }
-    if (fighting) {
-      if (role === 'sword') slashPose(p);
-      else shootPose(p);
-    }
-    if (role === 'archer') {
-      rec.off.geometry = fighting && p > 0.42
-        ? shape('off-bowDrawn', OFFHAND.bowDrawn)
-        : shape('off-bow', OFFHAND.bow);
-    }
-    apply(rec, SOLDIER_SIZE);
+    squadHeading.set(u, heading);
     if (selectedUnitIds.has(u.id) || (liveBoxUnitIds && liveBoxUnitIds.has(u.id))) {
-      placeSelectRing(rec.g.position.x, rec.g.position.z);
+      placeSelectRing(W(at.x + 0.5), W(at.y + 0.5));
     }
   }
 
