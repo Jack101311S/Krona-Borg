@@ -893,6 +893,7 @@ const CONFIG = {
     heatPerPop: 0.2,      // ved per invånare och dag på vintern (före OUTPUT). Utan ved fryser folk.
     // Boende med egen glädje och hälsa
     baseJoy: { house: 50, townhouse: 62, manor: 74, castle: 60 }, // grundglädje per hustyp
+    joinFrom: 40,         // från denna snittglädje flyttar nya invånare in
     leaveBelow: 40,       // under denna glädje börjar invånarna flytta ut
     leaveMax: 0.2,        // utflyttningsodds per boende och dag vid 0 glädje (växer kvadratiskt)
     dieBelow: 35,         // under denna hälsa finns dödsrisk
@@ -4844,12 +4845,12 @@ function personButton() {
 // Sekunder mellan flyttar. Positivt = in, negativt = ut, 0 = ingen flyttar.
 function migrationSeconds() {
   const h = state.happiness;
-  if (h >= 60) {
+  if (h >= CONFIG.balance.joinFrom) {
     // === KRONA-MAT START: MIGRATION_FOOD ===
     const hasMeal = (state.bread || 0) > 0 || (state.fish || 0) > 0 || (state.apples || 0) > 0 || (state.meat || 0) > 0;
     if (!hasMeal || state.pop >= getPopCapacity(state)) return 0;
     // === KRONA-MAT END: MIGRATION_FOOD ===
-    return Math.round(45 - (h - 60) * 0.8);   // 60 % → var 45:e s, 100 % → var 13:e s
+    return Math.round(45 - (h - CONFIG.balance.joinFrom) * (32 / (100 - CONFIG.balance.joinFrom)));   // 40 → var 45:e s, 100 → var 13:e s
   }
   return 0; // Utflyttning sker per bostad i applyDailyFolk
 }
@@ -4858,7 +4859,7 @@ function migrationText() {
   const low = homeListOf(state).filter(h => (h.b.folk || []).length && joyOf(state, h.b) < CONFIG.balance.leaveBelow).length;
   if (s > 0) return `Folk flyttar in, ungefär en var ${s}:e sekund.${low ? ` ${low} bostäder har missnöjda som flyttar ut.` : ''}`;
   if (low) return `Folk flyttar ut ur ${low} bostäder med under ${CONFIG.balance.leaveBelow} glädje. Öppna glädjevyn och se var.`;
-  if (state.happiness < 60) return `Ingen flyttar in. Snittglädjen måste över 60, och bostäder under ${CONFIG.balance.leaveBelow} tappar folk.`;
+  if (state.happiness < CONFIG.balance.joinFrom) return `Ingen flyttar in. Snittglädjen måste upp till ${CONFIG.balance.joinFrom}, och bostäder under ${CONFIG.balance.leaveBelow} tappar folk.`;
   // === KRONA-MAT START: MIGRATION_TEXT ===
   const hasMeal = (state.bread || 0) > 0 || (state.fish || 0) > 0 || (state.apples || 0) > 0 || (state.meat || 0) > 0;
   if (!hasMeal) return 'Ingen flyttar in utan mat (bröd, fisk, äpplen eller kött).';
