@@ -5586,6 +5586,17 @@ function raidPassable(x, y) {
   const b = t.building;
   return !b || b.type === 'road';
 }
+const RAID_DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+function raidSteps(x, y) {
+  const out = [];
+  for (const [dx, dy] of RAID_DIRS) {
+    const nx = x + dx, ny = y + dy;
+    if (!raidPassable(nx, ny)) continue;
+    if (dx && dy && !(raidPassable(x + dx, y) && raidPassable(x, y + dy))) continue;
+    out.push([nx, ny, dx && dy ? Math.SQRT2 : 1]);
+  }
+  return out;
+}
 function raidFlood(tx, ty) {
   const key = `${tx},${ty},${raidWalkGen}`;
   const hit = raidFloodMemo.get(key);
@@ -5601,13 +5612,14 @@ function raidFlood(tx, ty) {
     dist[y][x] = 0;
     queue.push([x, y]);
   }
+  // Fiender går i alla riktningar: en diagonal kostar 1,41 och får inte skära hörn
   for (let i = 0; i < queue.length; i++) {
     const [x, y] = queue[i];
-    for (const nb of neighbors(x, y)) {
-      if (dist[nb.y][nb.x] !== Infinity) continue;
-      if (!raidPassable(nb.x, nb.y)) continue;
-      dist[nb.y][nb.x] = dist[y][x] + 1;
-      queue.push([nb.x, nb.y]);
+    for (const [nx, ny, cost] of raidSteps(x, y)) {
+      const d = dist[y][x] + cost;
+      if (d >= dist[ny][nx]) continue;
+      dist[ny][nx] = d;
+      queue.push([nx, ny]);
     }
   }
   raidFloodMemo.set(key, dist);
@@ -5642,8 +5654,9 @@ function enemyStepCandidates(x, y) {
   const pack = state.enemies.filter(en => en !== e && en.hp > 0 && (en.wave == null || en.wave === e.wave));
   const px = pack.length ? pack.reduce((s, p) => s + p.x, 0) / pack.length : x;
   const py = pack.length ? pack.reduce((s, p) => s + p.y, 0) / pack.length : y;
-  return neighbors(x, y)
-    .filter(nb => raidPassable(nb.x, nb.y) && dist[nb.y][nb.x] < here)
+  return raidSteps(x, y)
+    .map(([nx, ny, cost]) => ({ x: nx, y: ny, cost }))
+    .filter(nb => dist[nb.y][nb.x] < here)
     .sort((a, b) => dist[a.y][a.x] - dist[b.y][b.x]
       || Math.hypot(a.x - px, a.y - py) - Math.hypot(b.x - px, b.y - py)
       || Math.hypot(a.x - goal.x, a.y - goal.y) - Math.hypot(b.x - goal.x, b.y - goal.y))
@@ -6027,8 +6040,9 @@ function updateEnemies(dt) {
       continue;
     }
     if (e.moveCd <= 0) {
-      e.moveCd = CONFIG.enemyStepSeconds;
-      moveTo(e, next[0], next[1], CONFIG.enemyStepSeconds);
+      const secs = CONFIG.enemyStepSeconds * (next[0] !== e.x && next[1] !== e.y ? Math.SQRT2 : 1);
+      e.moveCd = secs;
+      moveTo(e, next[0], next[1], secs);
     }
   }
   state.enemies = state.enemies.filter(e => e.hp > 0);
@@ -11257,9 +11271,6 @@ function syncMarks(threats, t) {
   const selectedUnits = getSelectedUnits();
   for (const sel of selectedUnits) {
     if (sel.dest) mark(sel.dest.x, sel.dest.y, '#2563eb', 0.01);
-    for (const e of state.enemies) {
-      if (e.id === sel.targetId || tileGap(sel, e) <= UNIT_DEFS[sel.type].range) mark(e.x, e.y, '#ef4444', 0.01);
-    }
   }
   const boxPreview = window.dragSelectBox ? getBoxSelection(window.dragSelectBox) : null;
   const liveTiles = boxPreview
@@ -11267,7 +11278,7 @@ function syncMarks(threats, t) {
     : selectedTiles;
   for (const t of liveTiles) mark(t.x, t.y, '#ffe566', 0.012);
   for (const th of threats) {
-    if (Math.sin(t * 6) > -0.2) mark(th.x, th.y, th.urgent ? '#ef4444' : '#f59e0b', 0.015);
+    if (!th.urgent && Math.sin(t * 6) > -0.2) mark(th.x, th.y, '#f59e0b', 0.015);
   }
   marks.count = n;
   marks.instanceMatrix.needsUpdate = true;
