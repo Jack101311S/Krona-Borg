@@ -77,6 +77,7 @@ for (const seed of seeds) {
 
   // komponenter av flodrutor måste nå havet
   const seen = new Set();
+  const comps_ = [];
   let comps = 0;
   for (const t of rivers) {
     if (seen.has(t)) continue;
@@ -88,12 +89,34 @@ for (const seed of seeds) {
       }
     }
     comps++;
+    comps_.push(comp);
     longest = Math.max(longest, comp.length);
     const reaches = comp.some(c => D4.some(([dx, dy]) => { const nb = at(c.x + dx, c.y + dy); return nb && nb.terrain === 'water' && !nb.river; }));
     if (!reaches) { bad++; fail(seed, `flodsystem på ${comp.length} rutor når varken hav eller sjö`); }
   }
   const land = all.filter(t => t.terrain !== 'water').length;
-  console.log(`seed ${seed}: land ${land}, flodrutor ${rivers.length} (${(rivers.length / land * 100).toFixed(1)}%), system ${comps}, största ${longest}, bredast-halv ${maxHalf}`);
+
+  // allt land ska gå att nå från mitten över land eller grunt vatten, inget land fångat bakom djupt hav
+  const reach = new Set([at(center, center)]);
+  const rq = [at(center, center)];
+  for (let i = 0; i < rq.length; i++) {
+    for (const [dx, dy] of D4) {
+      const nb = at(rq[i].x + dx, rq[i].y + dy);
+      if (nb && !reach.has(nb) && (nb.terrain !== 'water' || !isDeep(nb, state))) { reach.add(nb); rq.push(nb); }
+    }
+  }
+  const cut = all.filter(t => t.terrain !== 'water' && !reach.has(t)).length;
+  if (cut) fail(seed, `${cut} landrutor ligger bakom djupt hav`);
+
+  // huvudfloden: en flod som rör havet på två ställen långt från varandra
+  const seaTouch = comp => comp.filter(c => D4.some(([dx, dy]) => { const nb = at(c.x + dx, c.y + dy); return nb && nb.terrain === 'water' && !nb.river && sea.has(nb); }));
+  let crossing = 0;
+  for (const comp of comps_) {
+    const ends = seaTouch(comp);
+    for (const a of ends) for (const b of ends) crossing = Math.max(crossing, Math.hypot(a.x - b.x, a.y - b.y));
+  }
+  if (crossing < 40) fail(seed, `ingen flod går från kust till kust (längsta avstånd mellan mynningar ${crossing.toFixed(0)})`);
+  console.log(`seed ${seed}: land ${land}, kust-till-kust ${crossing.toFixed(0)}, flodrutor ${rivers.length} (${(rivers.length / land * 100).toFixed(1)}%), system ${comps}, största ${longest}, bredast-halv ${maxHalf}`);
 
   if (asciiSeed) {
     for (let y = 0; y < N; y++) {
