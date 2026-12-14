@@ -2592,6 +2592,9 @@ function walkTo(v, tile, mode) {
   v.path = path.map((t, i) => i === path.length - 1
     ? (door ? { x: door.x + v.ox * 0.4, y: door.y + v.oy * 0.4 } : { x: t.x + 0.8 + v.ox, y: t.y + 0.7 + v.oy })
     : { x: t.x + 0.5 + v.ox, y: t.y + 0.5 + v.oy });
+  // Hem, på besök och med leverans går man in genom dörren och väntar inne. De som arbetar står kvar utanför.
+  v.enterNext = Boolean(door && (mode === 'toHome' || mode === 'toVisit' || mode === 'deliver'));
+  if (v.enterNext) v.path.push({ x: door.inX, y: door.inY });
   v.mode = mode;
 }
 
@@ -2854,6 +2857,8 @@ function updateVillagers(dt) {
   jobTimer += dt;
   if (jobTimer >= 1) { jobTimer = 0; syncVillagers(); }
   for (const v of villagers) {
+    // Den som tilldelas ett jobb utomhus kommer ut ur huset först
+    if (v.hidden && /^(chop|plant|build):/.test(v.job || '')) v.hidden = false;
     if (v.job?.startsWith('chop:')) {
       updateChopper(v, dt);
       continue;
@@ -2873,11 +2878,17 @@ function updateVillagers(dt) {
         v.mode = mode;
         v.wait = wait + Math.random() * 2;
         if (mode === 'delivered') v.carry = null;
+        // Framme vid dörren: in i huset och väntar där (syns inte)
+        v.hidden = Boolean(v.enterNext);
+        v.enterNext = false;
       }
       continue;
     }
     v.wait -= dt;
-    if (v.wait <= 0) nextErrand(v);
+    if (v.wait <= 0) {
+      v.hidden = false; // kommer ut genom dörren och går vidare
+      nextErrand(v);
+    }
   }
   if (!state) return;
   for (const t of buildSites()) {
@@ -11747,7 +11758,7 @@ function doorSpot(gx, gy) {
     return Boolean(nb && nb.type === 'road' && !nb.build);
   };
   const c = entry.cands.find(roadOutside) || entry.cands[0];
-  return { x: c.x + Math.sin(c.yaw) * 0.14, y: c.z + Math.cos(c.yaw) * 0.14 };
+  return { x: c.x + Math.sin(c.yaw) * 0.14, y: c.z + Math.cos(c.yaw) * 0.14, inX: c.x, inY: c.z };
 }
 function syncDoorPaths(entry, t, b) {
   if (b.type === 'road' || isWallType(b.type)) return;
@@ -12768,6 +12779,8 @@ const { syncFigures, selectRing, people } = (() => {
     const variant = Math.floor(v.phase * 7) % 4;
     const rec = figureOf(v, { sig: `${role}.${variant}.${v.color}`, role, variant, shirt: v.color }, VILLAGER_SIZE);
     seen.add(v);
+    rec.g.visible = !v.hidden; // inne i huset syns man inte
+    if (v.hidden) return;
 
     const walking = Boolean(v.walking);
     const working = !walking && v.mode === 'atWork';
