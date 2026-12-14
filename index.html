@@ -904,10 +904,12 @@ const CONFIG = {
   raids: {
     firstTurn: 72,       // första räden kommer senare än de följande (18 min)
     intervalTurns: 56,   // sedan var 14:e minut
-    baseStrength: 6,
-    growthPerWave: 4,    // extra fiender för varje våg
-    maxPowerWave: 10,    // från och med denna våg växer varje vikings hälsa och skada inte mer
-    maxSize: 20          // tak för hur många vikingar en räd kan ha, så spelet klarar av dem
+    // Räderna växer med byn, inte med tiden: ju fler invånare, desto fler och starkare vikingar lockas
+    baseSize: 3,         // antal vikingar i en räd mot en liten by
+    popPerViking: 5,     // en extra viking per så här många invånare
+    maxSize: 20,         // tak för antalet, så spelet klarar av dem
+    popPerPower: 10,     // en styrkenivå per så här många invånare
+    maxPower: 10         // tak för styrkan (hälsa och skada per viking)
   }
 };
 
@@ -5944,7 +5946,12 @@ function raidWave(turn) {
   return Math.floor((turn - CONFIG.raids.firstTurn) / CONFIG.raids.intervalTurns);
 }
 function getRaidSize(turn) {
-  return Math.min(CONFIG.raids.maxSize, CONFIG.raids.baseStrength + raidWave(turn) * CONFIG.raids.growthPerWave);
+  const r = CONFIG.raids;
+  return Math.min(r.maxSize, r.baseSize + Math.round((state?.pop || 0) / r.popPerViking));
+}
+function getRaidPower() {
+  const r = CONFIG.raids;
+  return Math.min(r.maxPower, (state?.pop || 0) / r.popPerPower);
 }
 
 // Väljer en egen ruta åt varje fiende så länge det finns lediga
@@ -5999,8 +6006,8 @@ function spawnEnemiesIfDue() {
       used.add(`${target.x},${target.y}`);
     }
     const { mission, target } = packed;
-    const power = Math.min(wave, CONFIG.raids.maxPowerWave);
-    const hp = 34 + power * 14;
+    const power = getRaidPower();
+    const hp = Math.round(34 + power * 14);
     const wrecksLeft = mission === 'castle' ? 4 : 1;
     const foe = {
       id: Date.now() + '_' + i + '_' + Math.random(),
@@ -6008,7 +6015,7 @@ function spawnEnemiesIfDue() {
       y: ey,
       hp,
       maxHp: hp,
-      atk: 7 + power * 3,
+      atk: Math.round(7 + power * 3),
       mission,
       tx: target.x,
       ty: target.y,
