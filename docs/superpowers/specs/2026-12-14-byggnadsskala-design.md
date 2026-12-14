@@ -1,6 +1,6 @@
 # Byggnadsskala och tomtmark – design
 
-Spel: *Krona & Borg* (`index.html`). Datum: 2026-12-14. Status: förslag, inväntar godkännande. Ingen kod ändrad.
+Spel: *Krona & Borg* (`index.html`). Datum: 2026-12-14. Status: inlagd i `index.html` 2026-12-14 (godkänd i chatten med "kör, vi får se hur det blir").
 
 ## Syfte
 
@@ -47,51 +47,30 @@ Målet är att en by eller stad ska läsas som en by eller stad oavsett hur spel
 
 Valt: **B**.
 
-## Förslag på tabell
+## Det som byggdes
 
-Höjd anges relativt stugan (= 1,0). Siffrorna är mina förslag. Bygget mäter dagens höjder först och justerar tabellen mot dem, så att inget blir lägre än idag utan skäl.
+Tabellen ligger i koden som `BUILD_LOOK` (index.html, ovanför `fitToTile`). Den är nu sanningen, så värdena skrivs inte om här. Nivåerna blev:
 
-| Byggnad | Footprint | Nivå | Höjd | Markplatta |
-|---|---|---|---|---|
-| Stuga | 1×1 | Låg | 1,0 | Packad jord, ljus |
-| Korsvirkeshus | 2×1 | Medel | 1,6 | Packad jord med småsten |
-| Köpmansgård | 2×2 | Stor | 2,0 | Gårdsplan av grus och sten |
-| Bygghytta | 1×1 | Låg | 0,9 | Flis och spån |
-| Fiskeläge | 1×1 | Låg | 0,9 | Sand och planka |
-| Rökbod | 1×1 | Låg | 0,9 | Sotig jord |
-| Kolmila | 1×1 | Låg | 0,7 | Svart jord och kol |
-| Stenbrott | 1×1 | Låg | 0,7 | Grus och sten |
-| Järngruva | 1×1 | Låg | 0,9 | Mörk sten och slagg |
-| Materiallager | 1×1 | Låg | 1,0 | Plankgolv och jord |
-| Matlager | 1×1 | Låg | 1,0 | Plankgolv och halm |
-| Stort materiallager | 2×2 | Stor | 1,6 | Plank och grus |
-| Stort matlager | 2×2 | Stor | 1,6 | Plank och halm |
-| Saltkällare | 2×2 | Stor | 1,5 | Ljus sten |
-| Skattkammare | 2×2 | Stor | 1,8 | Huggen sten |
-| Smedja | 1×1 | Medel | 1,3 | Sot och sten |
-| Bageri | 1×1 | Medel | 1,3 | Ljus jord |
-| Bryggeri | 1×1 | Medel | 1,4 | Sten och plank |
-| Värdshus | 1×1 | Medel | 1,5 | Kullersten |
-| Sjukstuga | 2×1 | Medel | 1,4 | Ljus sten, örtbädd |
-| Hamn | 2×1 | Medel | 1,2 | Plank och sten |
-| Marknad | 1×1 | Medel | 1,0 | Kullersten |
-| Kasern | 2×2 | Medel | 1,6 | Grus, övningsplan |
-| Väderkvarn | 1×1 | Medel | 2,2 | Ljus jord, sädesstrå |
-| Kyrka | 2×1 | Landmärke | 2,8 | Sten, kyrkogårdsmur |
-| Katedral | 2×3 | Landmärke | 4,0 | Sten, torg framför |
-| Vakttorn | 1×1 | Landmärke | 3,0 | Sten |
-| Brunn | 1×1 | Litet | 0,5 | Kullersten |
-| Park | 1×1 | Litet | 0,4 | Gräsmatta och grusgångar (undantaget, parken *är* gräs) |
-| Veteåker | 1×1 | Låg | 0,2 | Odlad jord (som idag) |
-| Äppelgård | 2×1 | Låg | 1,1 | Gräs med fallfrukt |
-| Fårhage | 2×2 | Låg | 0,5 | Trampad äng, staket |
-| Vägar, murar, borg | | | oförändrat | oförändrat |
+| Nivå | Byggnader | Höjd (rutenheter) | Kropp fyller |
+|---|---|---|---|
+| Låg | stuga, sågverk, bygghytta, stenbrott, kolmila, järngruva, fiskeläge, rökbod, materiallager, matlager | 0,50–0,85 | 84 % |
+| Medel | smedja, bageri, bryggeri, värdshus, marknad, väderkvarn, sjukstuga, hamn, korsvirkeshus, kasern | 0,60–1,60 | 88–90 % |
+| Stor | köpmansgård, stora lager, saltkällare, skattkammare | 1,10–1,50 | 92 % |
+| Landmärke | kyrka 2,0, katedral 3,0, vakttorn 2,2 | | 94 % (tornet behåller sin bredd) |
+| Små | brunn | 0,50 | behåller sin storlek |
+| Egen mark | veteåker, äppelgård, fårhage, park | oförändrad | marken är exakt rutstorlek |
+
+Skillnader mot förslaget:
+
+- **Höjderna är absoluta** (rutenheter) och inte relativa stugan. Stugan är 0,75.
+- **Hård gräns:** inget i en modell, inte ens staket eller tunnor, får sticka ut över sin footprint. Förut förstorades modellerna så att staket och plattor gick över rutkanten (upp till 28 %) och överlappade grannarna. Kropparna är därför något mindre än förut, men marken är hel.
+- **Markfärgerna** är samma som modellerna redan hade (mest packad jord), plus färg för stugan, kvarnen och tornet. Plattan har några sparsamma stenar.
 
 ## Beslut att ta
 
 1. **Footprints ändras inte i denna omgång.** Sparfiler bygger på dem, och en kyrka som plötsligt är större kan krocka med husen bredvid. Hierarkin tas i stället med höjd, volym och tomt. Säg till om någon footprint känns fel, så tar vi det som en egen ändring med sparfilsmigrering.
 2. **Parken** har gräsmatta som sin egen markplatta. Det är det enda undantaget från "inget gräs".
-3. **Kantlinjen mellan plattor.** Grannplattor möts kant i kant. För att slippa flimmer ritas de på olika höjd (några tusendelar) och grannens kant ges en mörkare fog på ena sidan, så att varje tomt syns som en egen yta.
+3. **Kantlinjen mellan plattor.** Grannplattor möts kant i kant på samma höjd och utan fog, vilket ger en sammanhängande by. Om det senare känns som en platt yta kan en tunn fog läggas till.
 
 ## Vad som lämnas åt byggaren
 
