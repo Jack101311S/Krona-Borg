@@ -850,6 +850,7 @@ const CONFIG = {
   lumberRange: 6,
   lumberForestCap: 0.5,
   lumberPlantWork: 16,
+  lumberDigWork: 4,
   lumberClearMult: 1.5,
   mountainCost: 25,
   saveKey: 'krona_och_borg_iso_v7',
@@ -2099,6 +2100,7 @@ function villagerJobSlots(s, wf) {
   const slots = [];
   const sites = buildSites(s);
   let proN = 0;
+  let woodJobs = null;
   ensureJobOrder(s);
   for (const gid of s.jobOrder) {
     const group = JOB_GROUP_DEFS.find(g => g.id === gid);
@@ -2110,11 +2112,13 @@ function villagerJobSlots(s, wf) {
           const site = sites[proN++ % sites.length];
           slots.push(`build:${site.x},${site.y},pro`);
         } else if (group.extra === 'chop') {
-          const trees = chopSites(s);
-          if (trees.length) {
-            const tree = trees[proN++ % trees.length];
-            slots.push(`chop:${tree.x},${tree.y}`);
-          } else slots.push(`${t.x},${t.y}`);
+          // Först planteras det som väntar på det, sedan fälls det som är markerat
+          woodJobs ??= [
+            ...plantSites(s).map(p => `plant:${p.x},${p.y}`),
+            ...chopSites(s).map(c => `chop:${c.x},${c.y}`)
+          ];
+          if (woodJobs.length) slots.push(woodJobs[proN++ % woodJobs.length]);
+          else slots.push(`${t.x},${t.y}`);
         } else slots.push(`${t.x},${t.y}`);
       }
     }
@@ -2485,6 +2489,52 @@ function updateChopper(v, dt) {
   }
 }
 
+function plantTile(v) {
+  if (!v.job?.startsWith('plant:')) return null;
+  const [x, y] = v.job.slice(6).split(',').map(Number);
+  const t = state.tiles[y]?.[x];
+  return t?.sprout && t.sprout.planted === false && !t.building ? t : null;
+}
+
+function updatePlanter(v, dt) {
+  const tile = plantTile(v);
+  if (!tile) {
+    v.job = null;
+    v.mode = 'new';
+    v.path = [];
+    v.carry = null;
+    v.wait = 0.4;
+    return;
+  }
+  if (stepAlongPath(v, dt)) return;
+  if (v.mode === 'toPlant') {
+    v.mode = 'atWork';
+    v.kind = 0;
+    v.walking = false;
+    v.carry = null;
+    return;
+  }
+  if (v.mode === 'atWork') {
+    const sp = tile.sprout;
+    sp.dig = Math.max(0, (sp.dig ?? CONFIG.lumberDigWork) - dt);
+    v.kind = 0;
+    v.walking = false;
+    if (sp.dig <= 0) {
+      sp.planted = true;
+      v.job = null;
+      v.mode = 'new';
+      v.carry = null;
+      v.wait = 0.4;
+    }
+    return;
+  }
+  v.wait -= dt;
+  if (v.wait <= 0) {
+    v.kind = 0;
+    walkTo(v, tile, 'toPlant');
+  }
+}
+
 function updateVillagers(dt) {
   if (dt <= 0) return;
   jobTimer += dt;
@@ -2492,6 +2542,10 @@ function updateVillagers(dt) {
   for (const v of villagers) {
     if (v.job?.startsWith('chop:')) {
       updateChopper(v, dt);
+      continue;
+    }
+    if (v.job?.startsWith('plant:')) {
+      updatePlanter(v, dt);
       continue;
     }
     if (v.job?.startsWith('build:')) {
@@ -3674,6 +3728,9 @@ function canBuildOn(def, tile) {
   return true;
 }
 
+function plantSites(s = state) {
+  return s.tiles.flat().filter(t => t.sprout && t.sprout.planted === false && !t.building);
+}
 function chopSites(s = state) {
   return s.tiles.flat().filter(t => t.chop).sort((a, b) => a.chop.n - b.chop.n);
 }
@@ -3713,7 +3770,7 @@ function pickPlantTile(s, mx, my, avoid) {
   return cands.length ? cands[0].t : null;
 }
 function startSprout(t) {
-  t.sprout = { work: CONFIG.lumberPlantWork, workLeft: CONFIG.lumberPlantWork };
+  t.sprout = { work: CONFIG.lumberPlantWork, workLeft: CONFIG.lumberPlantWork, planted: false, dig: CONFIG.lumberDigWork };
 }
 function millReplant(s, mx, my, felled) {
   const mill = s.tiles[my]?.[mx]?.building;
@@ -3730,7 +3787,7 @@ function updateSprouts(dt) {
   if (!state || dt <= 0) return;
   for (const row of state.tiles) {
     for (const t of row) {
-      if (!t.sprout) continue;
+      if (!t.sprout || t.sprout.planted === false) continue;
       t.sprout.workLeft -= dt;
       if (t.sprout.workLeft <= 0) finishSprout(t);
     }
@@ -11043,6 +11100,70 @@ function buildTerrain() {
 }
 
 
+/* ---------- Plantor: jordhög, grodd och unga träd ---------- */
+const saplingGroup = new THREE.Group();
+scene.add(saplingGroup);
+let saplingSig = '';
+function saplingGeometry(stage) {
+  const look = SEASONS.summer;
+  return baked(`sapling${stage}`, g => {
+    cyl(g, 0.07, 0.1, 0.035, '#6b4a2b', 0, 0, 0, 7);
+    ball(g, 0.045, '#7a5632', 0.05, 0.02, 0.03);
+    if (stage === 1) {
+      tag(cone(g, 0.025, 0.09, tone(look.pine, 0.1), 0, 0.035, 0, 5), { sway: 0.1, base: 0.04 });
+    }
+  });
+}
+function syncSaplings() {
+  const list = [];
+  let sig = '';
+  for (const row of state.tiles) {
+    for (const t of row) {
+      const sp = t.sprout;
+      if (!sp || t.building) continue;
+      const g = sp.planted === false ? -1 : Math.max(0, Math.min(1, 1 - sp.workLeft / (sp.work || CONFIG.lumberPlantWork)));
+      const q = g < 0 ? -1 : Math.round(g * 12);
+      list.push({ t, q });
+      sig += `${t.x},${t.y},${q};`;
+    }
+  }
+  if (sig === saplingSig) return;
+  saplingSig = sig;
+  for (const child of [...saplingGroup.children]) {
+    saplingGroup.remove(child);
+    child.dispose?.();
+  }
+  const buckets = new Map();
+  const add = (key, geometry, item) => {
+    if (!buckets.has(key)) buckets.set(key, { geometry, items: [] });
+    buckets.get(key).items.push(item);
+  };
+  for (const { t, q } of list) {
+    const rand = seeded(t.decorSeed + t.x * 57 + t.y * 131);
+    const base = { x: W(t.x + 0.5) + (rand() - 0.5) * 0.3, z: W(t.y + 0.5) + (rand() - 0.5) * 0.3, turn: rand() * 6.3 };
+    const kind = rand() < 0.6 ? (rand() < 0.65 ? 0 : 1) : 2 + Math.floor(rand() * 3);
+    if (q < 0) add('mound', saplingGeometry(0), { ...base, k: 1 });
+    else if (q < 3) add('seed', saplingGeometry(1), { ...base, k: 1 + q * 0.15 });
+    else add(`tree${kind}`, treeGeometry(kind), { ...base, k: 0.3 + (q / 12) * 0.4 });
+  }
+  const c = new THREE.Color('#ffffff');
+  for (const { geometry, items } of buckets.values()) {
+    const m = new THREE.InstancedMesh(geometry, paintMat, items.length);
+    items.forEach((d, i) => {
+      dummy.position.set(d.x, TOP, d.z);
+      dummy.rotation.set(0, d.turn, 0);
+      dummy.scale.setScalar(d.k);
+      dummy.updateMatrix();
+      m.setMatrixAt(i, dummy.matrix);
+      m.setColorAt(i, c);
+    });
+    m.castShadow = true;
+    m.receiveShadow = true;
+    m.frustumCulled = false;
+    saplingGroup.add(m);
+  }
+}
+
 /* ---------- Hav ---------- */
 const seaGeo = new THREE.PlaneGeometry(220, 220, 130, 130);
 seaGeo.rotateX(-Math.PI / 2);
@@ -11154,6 +11275,7 @@ function syncWorld() {
     terrainSig = sig;
     buildTerrain();
   }
+  syncSaplings();
   applyClimate();
 }
 
@@ -12078,9 +12200,8 @@ const { syncFigures, selectRing, people } = (() => {
     const kind = v.kind ?? 4;
     let jx = null, jy = null;
     if (v.job) {
-      const comma = v.job.indexOf(',');
-      jx = Number(v.job.slice(0, comma));
-      jy = Number(v.job.slice(comma + 1));
+      const at = v.job.match(/(-?\d+),(-?\d+)/);
+      if (at) { jx = Number(at[1]); jy = Number(at[2]); }
     }
     const atTavern = kind === 3 && jx !== null && state.tiles[jy]?.[jx]?.building?.type === 'tavern';
     const role = atTavern ? 'tavern' : `v${kind}`;
@@ -12454,11 +12575,6 @@ function drawOverlay(dt, econ) {
         const at = project(t.x + 0.5, t.y + 0.5, 0.75);
         if (at) bar(at, clamp(at.unit * 0.6, 20, 60), chopProgress(t.chop), '#c99455');
         continue;
-      }
-      if (t.sprout) {
-        const at = project(t.x + 0.5, t.y + 0.5, 0.4);
-        const grow = 1 - t.sprout.workLeft / (t.sprout.work || CONFIG.lumberPlantWork);
-        if (at) bar(at, clamp(at.unit * 0.5, 16, 48), grow, '#65a30d');
       }
       const b = t.building;
       if (!b || b.type === 'part') continue;
