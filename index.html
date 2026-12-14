@@ -894,6 +894,7 @@ const CONFIG = {
     // Boende med egen glädje och hälsa
     baseJoy: { house: 50, townhouse: 62, manor: 74, castle: 60 }, // grundglädje per hustyp
     joinFrom: 40,         // från denna snittglädje flyttar nya invånare in
+    joinBatch: 3,         // så många flyttar in åt gången (takten per person är oförändrad)
     leaveBelow: 40,       // under denna glädje börjar invånarna flytta ut
     leaveMax: 0.2,        // utflyttningsodds per boende och dag vid 0 glädje (växer kvadratiskt)
     dieBelow: 35,         // under denna hälsa finns dödsrisk
@@ -4850,14 +4851,14 @@ function migrationSeconds() {
     const hasMeal = (state.bread || 0) > 0 || (state.fish || 0) > 0 || (state.apples || 0) > 0 || (state.meat || 0) > 0;
     if (!hasMeal || state.pop >= getPopCapacity(state)) return 0;
     // === KRONA-MAT END: MIGRATION_FOOD ===
-    return Math.round(45 - (h - CONFIG.balance.joinFrom) * (32 / (100 - CONFIG.balance.joinFrom)));   // 40 → var 45:e s, 100 → var 13:e s
+    return Math.round(45 - (h - CONFIG.balance.joinFrom) * (20 / (100 - CONFIG.balance.joinFrom)));   // 40 → en per 45 s, 100 → en per 25 s
   }
   return 0; // Utflyttning sker per bostad i applyDailyFolk
 }
 function migrationText() {
   const s = migrationSeconds();
   const low = homeListOf(state).filter(h => (h.b.folk || []).length && joyOf(state, h.b) < CONFIG.balance.leaveBelow).length;
-  if (s > 0) return `Folk flyttar in, ungefär en var ${s}:e sekund.${low ? ` ${low} bostäder har missnöjda som flyttar ut.` : ''}`;
+  if (s > 0) return `Folk flyttar in, ${CONFIG.balance.joinBatch} åt gången ungefär var ${s * CONFIG.balance.joinBatch}:e sekund.${low ? ` ${low} bostäder har missnöjda som flyttar ut.` : ''}`;
   if (low) return `Folk flyttar ut ur ${low} bostäder med under ${CONFIG.balance.leaveBelow} glädje. Öppna glädjevyn och se var.`;
   if (state.happiness < CONFIG.balance.joinFrom) return `Ingen flyttar in. Snittglädjen måste upp till ${CONFIG.balance.joinFrom}, och bostäder under ${CONFIG.balance.leaveBelow} tappar folk.`;
   // === KRONA-MAT START: MIGRATION_TEXT ===
@@ -4871,12 +4872,19 @@ function updateMigration(dt) {
   // Byter riktningen börjar väntan om
   if (!s || Math.sign(state.moving || 0) !== Math.sign(s)) state.moving = 0;
   if (!s) return;
-  state.moving = (state.moving || 0) + dt / s;
+  const batch = CONFIG.balance.joinBatch;
+  state.moving = (state.moving || 0) + dt / (s * batch);
   if (Math.abs(state.moving) < 1) return;
   state.moving = 0;
-  const home = addResident(state);
-  if (!home) return;
-  spawnFloatingText(home.x, home.y, '+1 invånare', '#4ade80');
+  let first = null, n = 0;
+  for (let i = 0; i < batch; i++) {
+    const home = addResident(state);
+    if (!home) break;
+    first = first || home;
+    n++;
+  }
+  if (!first) return;
+  spawnFloatingText(first.x, first.y, `+${n} invånare`, '#4ade80');
   rebuildVillagers(state);
   refreshOpenSheet();
 }
