@@ -94,7 +94,7 @@
   .hud-chip.alert .hud-label, .hud-chip.alert .hud-sub { color: var(--paper); }
   .hud-icon { width: 20px; height: 20px; display: grid; place-items: center; }
   .hud-label { font-family: var(--serif); font-size: 12px; color: var(--ink-2); }
-  .hud-val { font-family: var(--serif); font-size: 17px; font-weight: 700; white-space: nowrap; }
+  .hud-val { font-family: var(--serif); font-size: 17px; font-weight: 600; white-space: nowrap; }
   .hud-sub { font-size: 11px; color: var(--ink-2); white-space: nowrap; }
   .hud-sub.pos { color: var(--good); }
   .hud-sub.neg { color: var(--bad); }
@@ -207,7 +207,7 @@
     border-radius: 4px;
     box-shadow: 0 3px 0 var(--ink);
     font-family: var(--serif);
-    font-weight: 700;
+    font-weight: 600;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -239,7 +239,7 @@
   /* Paneler ovanför nedre menyn */
   .place-panel, .build-drawer, .sheet-modal {
     position: fixed;
-    bottom: calc(var(--safe-bottom) + 12px);
+    bottom: calc(var(--safe-bottom) + 76px);
     left: 8px;
     right: 8px;
     max-width: 720px;
@@ -251,8 +251,8 @@
     gap: 12px;
   }
   .place-panel { z-index: 26; max-width: 480px; }
-  .build-drawer { z-index: 30; max-height: 62dvh; }
-  .sheet-modal { z-index: 32; max-height: 64dvh; overflow-y: auto; }
+  .build-drawer { z-index: 30; max-height: min(62dvh, calc(100dvh - var(--safe-top) - var(--safe-bottom) - 160px)); }
+  .sheet-modal { z-index: 32; max-height: min(64dvh, calc(100dvh - var(--safe-top) - var(--safe-bottom) - 160px)); overflow-y: auto; }
   .place-panel.visible, .build-drawer.open, .sheet-modal.open { display: flex; }
   .sheet-modal > * { flex-shrink: 0; }
 
@@ -269,13 +269,13 @@
     background: none;
     border: 0;
     border-bottom: 3px solid transparent;
-    padding: 10px 4px;
+    padding: 8px 4px;
     min-height: 44px;
     font-family: var(--serif);
     font-size: 15px;
     color: var(--ink-2);
   }
-  .cat-tab.active { color: var(--ink); font-weight: 700; border-bottom-color: var(--gold); }
+  .cat-tab.active { color: var(--ink); font-weight: 600; border-bottom-color: var(--gold); }
 
   .close-x {
     width: 44px;
@@ -310,7 +310,7 @@
   .b-preview { width: 76px; height: 72px; flex: 0 0 76px; border-radius: 4px; border: 1px solid var(--ink); background: #4f8bb0; }
   .b-info { flex: 1; min-width: 0; }
   .b-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-  .b-name { font-family: var(--serif); font-size: 17px; font-weight: 700; }
+  .b-name { font-family: var(--serif); font-size: 17px; font-weight: 600; }
   .b-yield { font-size: 12px; font-weight: 600; color: var(--good); display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
   .b-desc { font-size: 12px; line-height: 16px; color: var(--ink-2); margin-top: 2px; }
   .b-costs, .place-costs { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; font-size: 12px; font-weight: 600; }
@@ -330,7 +330,7 @@
     display: grid;
     place-items: center;
   }
-  .sheet-title { font-family: var(--serif); font-size: 20px; font-weight: 700; line-height: 24px; }
+  .sheet-title { font-family: var(--serif); font-size: 20px; font-weight: 600; line-height: 24px; }
   .sheet-sub { font-size: 13px; line-height: 18px; color: var(--ink-2); }
 
   /* Siffror som rader: etikett till vänster, värde till höger */
@@ -343,13 +343,13 @@
   }
   .group-row:hover { background: var(--paper-2); }
   .group-name { font-family: var(--serif); }
-  .group-have { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .group-have { font-weight: 600; font-variant-numeric: tabular-nums; }
   .group-rate { min-width: 40px; text-align: right; font-size: 13px; font-variant-numeric: tabular-nums; }
   .group-have.neg, .group-rate.neg { color: var(--bad); }
   .group-rate.pos { color: var(--good); }
   .stat-box { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 8px 0; border-bottom: 1px dotted var(--ink-2); }
   .stat-label { font-size: 14px; color: var(--ink-2); }
-  .stat-num { font-family: var(--serif); font-size: 18px; font-weight: 700; white-space: nowrap; }
+  .stat-num { font-family: var(--serif); font-size: 18px; font-weight: 600; white-space: nowrap; }
 
   .action-row { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 4px; }
   .act-btn { flex: 1 1 140px; min-height: 44px; padding: 8px 12px; font-size: 14px; }
@@ -367,7 +367,7 @@
 
   /* Placeringspanel */
   .place-meta { flex: 1; min-width: 0; }
-  .place-title { display: flex; justify-content: space-between; gap: 8px; font-family: var(--serif); font-size: 17px; font-weight: 700; }
+  .place-title { display: flex; justify-content: space-between; gap: 8px; font-family: var(--serif); font-size: 17px; font-weight: 600; }
   .place-coords { font-family: var(--sans); font-size: 12px; font-weight: 400; color: var(--ink-2); }
   .place-bonus { font-size: 12px; line-height: 16px; margin-top: 2px; color: var(--good); }
   .place-bonus.hint { color: var(--ink-2); }
@@ -398,7 +398,7 @@
   .start-overlay.hidden { display: none; pointer-events: none; }
   .start-card { width: 100%; max-width: 400px; max-height: 100%; overflow-y: auto; border-radius: 8px; padding: 24px; display: flex; flex-direction: column; gap: 12px; text-align: center; }
   .start-badge { width: 64px; height: 64px; flex: 0 0 64px; margin: 0 auto; background: var(--ink); border-radius: 8px 8px 32px 32px; display: grid; place-items: center; }
-  .start-title { margin: 0; font-family: var(--serif); font-size: 36px; font-weight: 700; }
+  .start-title { margin: 0; font-family: var(--serif); font-size: 36px; font-weight: 600; }
   .start-sub { margin: 0 0 4px; font-family: var(--serif); font-size: 15px; line-height: 22px; color: var(--ink-2); }
   .start-btn { width: 100%; min-height: 48px; flex-shrink: 0; font-size: 17px; }
   @media (min-width: 760px) {
@@ -461,7 +461,7 @@
   }
   .trade-good .trade-icon { width: 22px; height: 22px; flex: 0 0 22px; display: grid; place-items: center; }
   .trade-good .trade-icon svg { width: 22px; height: 22px; }
-  .trade-have { font-family: var(--serif); font-size: 16px; font-weight: 700; }
+  .trade-have { font-family: var(--serif); font-size: 16px; font-weight: 600; }
   .trade-btn {
     width: auto;
     min-width: 44px;
@@ -498,7 +498,7 @@
     justify-content: center;
     gap: 8px;
     font-family: var(--serif);
-    font-weight: 700;
+    font-weight: 600;
     font-size: 16px;
     font-variant-numeric: tabular-nums;
   }
@@ -546,8 +546,8 @@
   .hud-chip.lost { box-shadow: 0 2px 0 var(--bad); }
   .hud-chip.lost .hud-sub { color: var(--bad); display: block; }
   .job-list { display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; }
-  .job-head { font-family: var(--serif); font-weight: 700; font-size: 16px; }
-  .job-name { display: flex; align-items: center; gap: 8px; padding: 4px 0; font-family: var(--serif); font-weight: 700; font-size: 15px; color: var(--ink); background: none; border: 0; cursor: pointer; text-align: left; }
+  .job-head { font-family: var(--serif); font-weight: 600; font-size: 16px; }
+  .job-name { display: flex; align-items: center; gap: 8px; padding: 4px 0; font-family: var(--serif); font-weight: 600; font-size: 15px; color: var(--ink); background: none; border: 0; cursor: pointer; text-align: left; }
   .job-name svg { width: 18px; height: 18px; }
   .staff-btn {
     width: 44px;
@@ -587,14 +587,14 @@
     box-shadow: 0 3px 0 var(--bad);
     font-family: var(--serif);
     font-size: 14px;
-    font-weight: 700;
+    font-weight: 600;
     color: var(--bad);
     text-align: left;
     line-height: 1.3;
     pointer-events: none;
     display: none;
     flex-direction: column;
-    gap: 6px;
+    gap: 8px;
   }
   .warn-banner.show { display: flex; }
   .joy-panel {
@@ -603,7 +603,7 @@
     left: 12px;
     z-index: 26;
     width: min(240px, calc(100% - 24px));
-    padding: 10px 12px;
+    padding: 12px;
     border-radius: 4px;
     background: var(--paper);
     border: 1px solid var(--ink, #3b2a1a);
@@ -614,12 +614,12 @@
     display: none;
   }
   .joy-panel.show { display: block; }
-  .joy-panel .joy-title { font-weight: 700; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .joy-panel .joy-title { font-weight: 600; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .joy-panel .joy-close { background: none; border: 0; font-size: 20px; line-height: 1; cursor: pointer; color: inherit; padding: 0 2px; }
   .joy-panel .joy-scale { height: 10px; border-radius: 3px; margin: 8px 0 2px; border: 1px solid rgba(0, 0, 0, 0.35); }
   .joy-panel .joy-ends { display: flex; justify-content: space-between; font-size: 12px; opacity: 0.8; }
   .joy-panel .joy-row { display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; }
-  .joy-panel .neg { color: var(--bad); font-weight: 700; }
+  .joy-panel .neg { color: var(--bad); font-weight: 600; }
   .house-folk { margin-top: 8px; }
   .house-folk .why-line { display: flex; justify-content: space-between; gap: 8px; }
   .house-folk .pos { color: #166534; }
@@ -635,7 +635,7 @@
     gap: 8px;
     min-height: 44px;
   }
-  .tax-mid { text-align: center; font-family: var(--serif); font-weight: 700; font-size: 16px; }
+  .tax-mid { text-align: center; font-family: var(--serif); font-weight: 600; font-size: 16px; }
 
   /* Utan etiketter bär ikonen betydelsen och får vara större */
   .hud-icon, .hud-icon svg { width: 20px; height: 20px; }
@@ -643,13 +643,13 @@
 
   /* Dator: allt ut i hörnen så att kartan får mitten */
   @media (min-width: 900px) {
-    .top-hud { left: 12px; right: 12px; margin: 0; max-width: none; display: flex; flex-wrap: wrap; gap: 6px; top: 12px; }
-    .top-hud .hud-chip { display: flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px; }
+    .top-hud { left: 12px; right: 12px; margin: 0; max-width: none; display: flex; flex-wrap: wrap; gap: 8px; top: 12px; }
+    .top-hud .hud-chip { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; }
     .hud-label { font-size: 13px; }
     .top-hud .hud-val { font-size: 16px; }
     .hud-sub { font-size: 12px; }
     .bottom-dock { left: 12px; right: 12px; bottom: 12px; flex-wrap: nowrap; }
-    .place-panel, .build-drawer, .sheet-modal { bottom: 12px; max-height: 64dvh; }
+    .place-panel, .build-drawer, .sheet-modal { bottom: calc(var(--safe-bottom) + 76px); max-height: min(64dvh, calc(100dvh - var(--safe-top) - var(--safe-bottom) - 160px)); }
     .toast { top: 100px; }
   }
 
@@ -674,7 +674,7 @@
     .top-hud::-webkit-scrollbar { display: none; }
     .top-hud .hud-chip {
       display: flex; flex-direction: row; align-items: center; justify-content: center;
-      gap: 5px; flex: 0 0 auto; min-width: 0; min-height: 40px; height: 40px; padding: 0 10px;
+      gap: 5px; flex: 0 0 auto; min-width: 0; min-height: 40px; height: 40px; padding: 0 12px;
     }
     .top-hud .hud-icon, .top-hud .hud-icon svg { width: 18px; height: 18px; }
     .top-hud .hud-val { font-size: 15px; }
@@ -684,11 +684,11 @@
     .dock-left { width: 100%; min-width: 0; }
     .status-square { flex: 1 1 auto; min-width: 0; justify-content: space-between; }
     .status-square .hud-chip { flex: 1 1 0; min-width: 0; padding: 2px 2px; }
-    .dock-left .build-btn { min-width: 92px; height: 52px; min-height: 52px; padding: 0 14px; }
+    .dock-left .build-btn { min-width: 92px; height: 52px; min-height: 52px; padding: 0 16px; }
     .clock-bar {
       position: fixed; right: 8px; margin: 0;
       top: calc(var(--safe-top) + 58px);
-      flex-direction: column; align-items: flex-end; gap: 6px;
+      flex-direction: column; align-items: flex-end; gap: 8px;
     }
     .clock-bar .clock-speeds { flex-direction: column; gap: 4px; }
     .clock-bar .clock-btn, .clock-btn { width: 44px; min-width: 44px; height: 44px; opacity: 0.94; }
@@ -703,7 +703,7 @@
       padding: 12px;
       gap: 8px;
     }
-    .place-panel { padding: 10px 12px; gap: 6px; }
+    .place-panel { padding: 12px; gap: 8px; }
     .place-panel .place-icon { width: 36px; height: 36px; flex: none; }
     .place-panel .place-title { font-size: 17px; }
     .build-drawer, .sheet-modal { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
@@ -722,7 +722,7 @@
       margin-left: 8px; margin-right: auto;
     }
   }
-  .place-btn.rotate { flex: 0 0 auto; padding: 0 14px; display: none; }
+  .place-btn.rotate { flex: 0 0 auto; padding: 0 16px; display: none; }
   .place-btn.rotate.show { display: flex; }
 </style>
 </head>
@@ -815,10 +815,10 @@
 <section class="build-drawer" id="buildDrawer">
   <div class="drawer-head">
     <div class="cat-tabs" id="catTabs">
-      <button type="button" class="cat-tab active" data-cat="food">Mat &amp; Bröd</button>
+      <button type="button" class="cat-tab active" data-cat="food">Mat och bröd</button>
       <button type="button" class="cat-tab" data-cat="economy">Rike</button>
       <button type="button" class="cat-tab" data-cat="industry">Industri</button>
-      <button type="button" class="cat-tab" data-cat="defense">Försvar &amp; Väg</button>
+      <button type="button" class="cat-tab" data-cat="defense">Försvar och väg</button>
     </div>
     <button type="button" class="close-x" id="closeDrawerBtn" aria-label="Stäng">&times;</button>
   </div>
@@ -834,7 +834,7 @@
     <div class="start-badge" id="startBadge"></div>
     <h1 class="start-title">Krona &amp; Borg</h1>
     <p class="start-sub">
-      Placera din borg, bygg gårdar, väderkvarnar och bagerier för bröd och glädje, samla trä, sten och guld, och slå tillbaka räder. Fiender kommer för att råna, kidnappa eller storma borgen — inte för att riva hela byn. Faller borgen eller flyttar alla invånare har du förlorat.
+      Placera din borg, bygg upp byn och slå tillbaka vikingarna. De kommer för att råna, kidnappa eller storma borgen. Faller borgen eller flyttar alla invånare har du förlorat.
     </p>
     <button type="button" class="start-btn main" id="startNewBtn">Nytt rike</button>
     <button type="button" class="start-btn sec" id="startLoadBtn" style="display:none;">Fortsätt sparat rike</button>
@@ -945,7 +945,7 @@ const BUILD_DEFS = {
     cat: 'defense',
     name: 'Träväg',
     shortDesc: 'Byggnader med väg till borgen ger 25 % mer. Folk går fortare. Kan uppgraderas till stenväg.',
-    yieldText: '+25 % & fart',
+    yieldText: '+25 % och fart',
     cost: { wood: 1 },
     maxHp: 60,
     popCap: 0
@@ -2852,7 +2852,7 @@ function getAdjacencyBonusText(buildId, x, y) {
   }
 
   if (roadMultFor(x, y, buildId, getRoadLinked()) > 1) notes.push(`+${ROAD_BONUS * 100} % väg till borgen`);
-  const text = notes.length > 0 ? `Effekt & bonus: ${notes.join(' · ')}` : BUILD_DEFS[buildId].shortDesc;
+  const text = notes.length > 0 ? `Effekt och bonus: ${notes.join(' · ')}` : BUILD_DEFS[buildId].shortDesc;
   return JOBS[buildId] && getWorkforce().free < JOBS[buildId] ? `Obs: för få lediga invånare, bygg hus. ${text}` : text;
 }
 
@@ -5303,7 +5303,7 @@ function renderUnitPanel() {
     const ironhills = mountains.filter(t => t.terrain === 'ironhill').length;
     if (hills) parts.push(`${hills} berg`);
     if (ironhills) parts.push(`${ironhills} järnberg`);
-    document.getElementById('unitTitle').textContent = parts.join(' & ');
+    document.getElementById('unitTitle').textContent = parts.join(' och ');
     document.getElementById('unitHp').textContent = '';
     document.getElementById('unitStats').innerHTML = forests.length
       ? withResIcons(`Ger +${forests.length * CONFIG.forestWood} trä`)
@@ -6562,12 +6562,12 @@ function upgradeBuilding(x, y) {
   recalcPop(state);
   rebuildVillagers(state);
   spawnBurst(x, y, '#fbbf24', 18);
-  spawnFloatingText(x, y, `Nivå ${b.level}!`, '#fde047');
+  spawnFloatingText(x, y, `Nivå ${b.level}`, '#fde047');
   sound.build();
   saveGame(true);
   updateUI();
   openTileSheet(x, y);
-  showToast(b.type === 'road' ? 'Nu är det en stenväg' : `${def.name} uppgraderad till Nivå ${b.level}`);
+  showToast(b.type === 'road' ? 'Nu är det en stenväg' : `${def.name} uppgraderad till nivå ${b.level}`);
   return true;
 }
 
@@ -6763,7 +6763,7 @@ function houseFolkHtml(b) {
       ? `Under ${B.leaveBelow} glädje: varje boende flyttar ut med ca ${(risk * 100).toFixed(1)} % chans per dag.`
       : `Över ${B.leaveBelow} glädje: ingen flyttar ut härifrån.`}</div>
     <div class="effect-head" style="margin-top:8px">Boende ${folk.length}/${(BUILD_DEFS[b.type].popCap || 0) * b.level}${folk.length ? ` · snitthälsa ${Math.round(avgHp)}` : ''}</div>
-    ${people || '<div class="sheet-sub">Tomt.</div>'}
+    ${people || '<div class="sheet-sub">Tomt</div>'}
   </div>`;
 }
 // === BOENDE END: JOY_VIEW ===
@@ -6789,7 +6789,7 @@ function openHudSheet(key) {
         <div class="sheet-title-wrap">
           <div class="b-icon-box">${svgIcon('gold', 24)}</div>
           <div>
-            <div class="sheet-title">Statskassa &amp; Skatt</div>
+            <div class="sheet-title">Statskassa och skatt</div>
             <div class="sheet-sub">${tax.label} (${econ.goldNet >= 0 ? '+' : ''}${perSeason(econ.goldNet)}/årstid)</div>
           </div>
         </div>
@@ -6820,7 +6820,7 @@ function openHudSheet(key) {
         <div class="sheet-title-wrap">
           <div class="b-icon-box">${svgIcon('pop', 24)}</div>
           <div>
-            <div class="sheet-title">Invånare &amp; soldater</div>
+            <div class="sheet-title">Invånare och soldater</div>
             <div class="sheet-sub">Bostäder: ${state.pop}/${cap} · Glädje: ${Math.round(state.happiness)} · Hälsa: ${Math.round(state.health == null ? 80 : state.health)}</div>
           </div>
         </div>
@@ -6917,7 +6917,7 @@ function openTileSheet(x, y) {
         <div class="sheet-title-wrap">
           <div class="b-icon-box">${svgIcon(chopping || tile.terrain === 'forest' ? 'wood' : tile.terrain === 'ironhill' ? 'iron' : tile.terrain === 'mountain' ? 'stone' : 'road', 22)}</div>
           <div>
-            <div class="sheet-title">${chopping ? 'Skog' : (terrainNames[tile.terrain] || 'Mark')} — Ruta (${x + 1}, ${y + 1})</div>
+            <div class="sheet-title">${chopping ? 'Skog' : (terrainNames[tile.terrain] || 'Mark')} · ruta (${x + 1}, ${y + 1})</div>
             <div class="sheet-sub">${sub}</div>
           </div>
         </div>
@@ -6977,7 +6977,7 @@ function openTileSheet(x, y) {
       <div class="sheet-title-wrap">
         <div class="b-icon-box">${svgIcon(b.type, 24)}</div>
         <div>
-          <div class="sheet-title">${tile.terrain === 'bridge' ? (b.level > 1 ? 'Stenbro' : 'Träbro') : isRoad && b.level > 1 ? 'Stenväg' : def.name}${isRoad || isWood ? '' : ` (Nivå ${b.level}/3)`}</div>
+          <div class="sheet-title">${tile.terrain === 'bridge' ? (b.level > 1 ? 'Stenbro' : 'Träbro') : isRoad && b.level > 1 ? 'Stenväg' : def.name}${isRoad || isWood ? '' : ` (nivå ${b.level}/3)`}</div>
           <div class="sheet-sub">Ruta (${x + 1}, ${y + 1}) · HP ${Math.ceil(b.hp)}/${b.maxHp}</div>
         </div>
       </div>
@@ -6990,13 +6990,13 @@ function openTileSheet(x, y) {
 
     <div class="effect-compare ${canUp ? 'two-col' : ''}">
       <div class="effect-card">
-        <div class="effect-head">Nuvarande effekt${isRoad || isWood ? '' : ` (Nivå ${b.level})`}</div>
+        <div class="effect-head">Nuvarande effekt${isRoad || isWood ? '' : ` (nivå ${b.level})`}</div>
         <div class="effect-main pos">${withResIcons(curEff.summary)}</div>
         <div class="effect-sub">${withResIcons(curEff.synergyText)}</div>
       </div>
       ${canUp ? `
         <div class="effect-card next-lvl">
-          <div class="effect-head">${isRoad ? 'Som stenväg' : isWood ? 'Som stenmur' : `Efter uppgradering (Nivå ${b.level + 1})`}</div>
+          <div class="effect-head">${isRoad ? 'Som stenväg' : isWood ? 'Som stenmur' : `Efter uppgradering (nivå ${b.level + 1})`}</div>
           <div class="effect-main pos">${withResIcons(nextEff.summary)}</div>
           <div class="effect-sub">${withResIcons(nextEff.synergyText)}</div>
         </div>
@@ -7027,7 +7027,7 @@ function openTileSheet(x, y) {
     <div class="action-row">
       ${canUp ? `
         <button type="button" class="act-btn primary" id="upBtn" ${!canAfford(upCost) ? 'disabled' : ''}>
-          ${isRoad ? 'Gör till stenväg' : isWood ? 'Bygg om till stenmur' : `Uppgradera till Nivå ${b.level + 1}`} ${formatCostTags(upCost)}
+          ${isRoad ? 'Gör till stenväg' : isWood ? 'Bygg om till stenmur' : `Uppgradera till nivå ${b.level + 1}`} ${formatCostTags(upCost)}
         </button>
       ` : ''}
       ${b.hp < b.maxHp ? `<button type="button" class="act-btn warn" id="repBtn">${svgIcon('wrench', 15)} Reparera</button>` : ''}
@@ -7066,13 +7066,13 @@ function updateWarnBanner(econ) {
   const stock = (state.bread || 0) + (state.fish || 0) + (state.apples || 0) + (state.meat || 0);
   const extra = (state.fish || 0) + (state.apples || 0) + (state.meat || 0);
   const left = foodSeasonsLeft(state, econ);
-  if (stock <= 0 && (econ.dishes || 0) === 0) lines.push('Maten är slut — folket svälter');
+  if (stock <= 0 && (econ.dishes || 0) === 0) lines.push('Maten är slut, folket svälter');
   else if (Number.isFinite(left) && left <= 2) {
     const n = Math.max(1, Math.round(left));
     const word = n === 1 ? '1 årstid' : `${n} årstider`;
     lines.push(extra > 0 ? `Maten räcker ${word}` : `Bröd räcker ${word}`);
   } else if ((state.health == null ? 80 : state.health) < 20) {
-    lines.push('Hälsan är låg — någon dör eller flyttar vid nästa årstid');
+    lines.push('Hälsan är låg, någon dör eller flyttar vid nästa årstid');
   }
   el.replaceChildren(...lines.map(text => {
     const line = document.createElement('div');
@@ -7536,7 +7536,7 @@ function playLook(radius = 8) {
     `fisk ${Math.floor(state.fish || 0)} (${sign(perSeason(econ.fishNet || 0))}) äpplen ${Math.floor(state.apples || 0)} (${sign(perSeason(econ.applesNet || 0))}) kött ${Math.floor(state.meat || 0)} (${sign(perSeason(econ.meatNet || 0))}) öl ${Math.floor(state.beer || 0)} (${sign(perSeason(econ.beerNet || 0))})`,
     `järn ${Math.floor(state.iron || 0)} träkol ${Math.floor(state.charcoal || 0)} verktyg ${Math.floor(state.tools || 0)} vapen ${Math.floor(state.weapons || 0)} rustning ${Math.floor(state.armor || 0)}`,
     `folk ${state.pop}/${cap || '–'} glädje ${Math.round(state.happiness)} hälsa ${Math.round(state.health == null ? 80 : state.health)} skatt ${taxInfo(state.taxRate).pct}% lediga ${getWorkforce().free} soldater ${state.units.length} fiender ${state.enemies.length}`,
-    state.castle ? `borg ${state.castle.x},${state.castle.y} · räd om ${raidDaysText(raid.turnsLeft)}` : 'ingen borg — bygg castle X Y på gräs'
+    state.castle ? `borg ${state.castle.x},${state.castle.y} · räd om ${raidDaysText(raid.turnsLeft)}` : 'ingen borg, bygg castle X Y på gräs'
   ];
   const wf = getWorkforce();
   const built = [];
