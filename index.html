@@ -4492,12 +4492,12 @@ const HUD_RES = [
 ];
 // Samlingsrutor i toppraden: en ruta för all mat och en för utrustning
 const HUD_GROUPS = [
-  { id: 'Food', key: 'food', name: 'Mat', icon: 'bread', members: ['wheat', 'bread', 'fish', 'apples', 'meat', 'beer'] },
+  { id: 'Food', key: 'food', name: 'Mat', icon: 'bread', members: ['bread', 'fish', 'apples', 'meat', 'beer'] },
   { id: 'Gear', key: 'gear', name: 'Utrustning', icon: 'tools', members: ['tools', 'armor', 'weapons'] }
 ];
 const hudGroupOf = key => HUD_GROUPS.find(g => g.members.includes(key));
 // Ordningen i toppraden: en vanlig resurs eller en samlingsruta
-const HUD_LAYOUT = ['gold', 'wood', 'stone', 'food', 'iron', 'charcoal', 'gear'];
+const HUD_LAYOUT = ['gold', 'wood', 'stone', 'wheat', 'food', 'iron', 'charcoal', 'gear'];
 const RES_BLURB = {
   gold: 'Skatt ger guld. Soldater tar guld.',
   wheat: 'Åkrar ger vete. Bageri och bryggeri tar vete.',
