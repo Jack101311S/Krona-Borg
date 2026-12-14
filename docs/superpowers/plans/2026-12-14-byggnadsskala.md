@@ -54,5 +54,9 @@
 ### Task 3: Titta och justera
 
 - [x] Rendera katalog före och efter, jämför, justera höjder och färger i tabellen så att hierarkin syns.
-- [ ] Kontrollera vriden 2×1, byggnad under uppbyggnad och snö (inte provat visuellt, bara resonerat: plattan är en del av modellen och följer gruppens vridning och skalning).
+- [x] Kontrollera vriden 2×1, byggnad under uppbyggnad och snö. Provat i spelet 2026-12-14, inga fel i konsolen:
+  - Kyrka (2×1) i alla fyra vridningar och korsvirkeshus i tre: marken täcker hela footprinten.
+  - Kyrka och stuga under uppbyggnad (byggställning): marken syns och följer med.
+  - Vinter: taken blir vita, markplattorna blir bara något blekare (samma beteende som de gamla plattorna).
+  - Inte provat: katedral (2×3) och herrgård vridna, samt korsvirkeshus i fjärde vridningen (placeringarna föll utanför gräsblocket i testet).
 - [x] Uppdatera specens tabell med de slutliga värdena. Commit och push.
