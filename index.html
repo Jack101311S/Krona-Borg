@@ -859,8 +859,8 @@ const CONFIG = {
   harvest: {
     wheat:  { spring: 0, summer: 0, autumn: 2.0,  winter: 0 },
     apples: { spring: 0, summer: 0, autumn: 2.15, winter: 0 },
-    fish:   { spring: 0, summer: 0, autumn: 2.3,  winter: 0 },
-    meat:   { spring: 0, summer: 0, autumn: 2.3,  winter: 0 }
+    fish:   { spring: 0.55, summer: 0.6, autumn: 0.7, winter: 0.45 }, // fiske pågår året om, mest på hösten
+    meat:   { spring: 0, summer: 0, autumn: 2.3,  winter: 0 } // slakt på hösten, sedan rökeri och saltbod
   },
   startResources: {
     gold: 0,
@@ -1002,8 +1002,8 @@ const BUILD_DEFS = {
     id: 'fishery',
     cat: 'food',
     name: 'Fiskeläge',
-    shortDesc: 'Fiskar vid stranden, men fångsten kommer på hösten. Måste stå intill vatten.',
-    yieldText: '+25 fisk på hösten',
+    shortDesc: 'Fiskar vid stranden året om, mest på hösten och minst på vintern. Måste stå intill vatten.',
+    yieldText: '+6 fisk/årstid',
     cost: { wood: 5 },
     maxHp: 90,
     popCap: 0
