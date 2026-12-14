@@ -815,10 +815,12 @@
 <section class="build-drawer" id="buildDrawer">
   <div class="drawer-head">
     <div class="cat-tabs" id="catTabs">
-      <button type="button" class="cat-tab active" data-cat="food">Mat och bröd</button>
-      <button type="button" class="cat-tab" data-cat="economy">Rike</button>
+      <button type="button" class="cat-tab active" data-cat="town">Stad</button>
+      <button type="button" class="cat-tab" data-cat="food">Mat</button>
       <button type="button" class="cat-tab" data-cat="industry">Industri</button>
-      <button type="button" class="cat-tab" data-cat="defense">Försvar och väg</button>
+      <button type="button" class="cat-tab" data-cat="storage">Lager</button>
+      <button type="button" class="cat-tab" data-cat="society">Samhälle</button>
+      <button type="button" class="cat-tab" data-cat="defense">Försvar</button>
     </div>
     <button type="button" class="close-x" id="closeDrawerBtn" aria-label="Stäng">&times;</button>
   </div>
@@ -956,7 +958,7 @@ function taxInfo(rate) {
 const BUILD_DEFS = {
   road: {
     id: 'road',
-    cat: 'defense',
+    cat: 'town',
     name: 'Träväg',
     shortDesc: 'Byggnader med väg till borgen ger 25 % mer. Folk går fortare.',
     yieldText: '+25 % & fart',
@@ -966,7 +968,7 @@ const BUILD_DEFS = {
   },
   stoneroad: {
     id: 'stoneroad',
-    cat: 'defense',
+    cat: 'town',
     name: 'Stenväg',
     shortDesc: 'Samma bonus som träväg, men folk går fortare och vägen tål mer. Kan också byggas som bro.',
     yieldText: '+25 % · mer fart',
@@ -976,7 +978,7 @@ const BUILD_DEFS = {
   },
   house: {
     id: 'house',
-    cat: 'economy',
+    cat: 'town',
     name: 'Stuga',
     shortDesc: 'Plats för +4 invånare. De betalar skatt, arbetar i byggnaderna och kan bli soldater.',
     yieldText: '+4 folk',
@@ -1050,7 +1052,7 @@ const BUILD_DEFS = {
   },
   well: {
     id: 'well',
-    cat: 'food',
+    cat: 'society',
     name: 'Brunn',
     shortDesc: 'Rent vatten. Bostäder inom räckvidd får bättre hälsa, åkrar mer vete.',
     yieldText: 'Hälsa · mer vete',
@@ -1062,7 +1064,7 @@ const BUILD_DEFS = {
   // === KRONA-MAT END: BUILD_DEFS ===
   townhouse: {
     id: 'townhouse',
-    cat: 'economy',
+    cat: 'town',
     name: 'Korsvirkeshus',
     shortDesc: 'Två våningar. Plats för +10 invånare. Tar 2 rutor.',
     yieldText: '+10 folk',
@@ -1073,7 +1075,7 @@ const BUILD_DEFS = {
   },
   manor: {
     id: 'manor',
-    cat: 'economy',
+    cat: 'town',
     name: 'Köpmansgård',
     shortDesc: 'Plats för +22 invånare, extra skatt, och glädje till bostäder inom räckvidd. Tar 2×2 rutor.',
     yieldText: '+22 folk',
@@ -1107,7 +1109,7 @@ const BUILD_DEFS = {
   },
   warehouse: {
     id: 'warehouse',
-    cat: 'industry',
+    cat: 'storage',
     name: 'Materiallager',
     shortDesc: 'Plats för mer trä och sten. Är lagret fullt går det nya förlorat.',
     yieldText: '+60 plats',
@@ -1118,7 +1120,7 @@ const BUILD_DEFS = {
   // === NYA-BYGGNADER START: BUILD_DEFS_WAREHOUSE ===
   bigwarehouse: {
     id: 'bigwarehouse',
-    cat: 'industry',
+    cat: 'storage',
     name: 'Stort materiallager',
     shortDesc: 'Plats för mycket mer trä, sten och smide. Är lagret fullt går det nya förlorat. Tar 2×2 rutor.',
     yieldText: '+160 plats',
@@ -1130,7 +1132,7 @@ const BUILD_DEFS = {
   // === NYA-BYGGNADER END: BUILD_DEFS_WAREHOUSE ===
   granary: {
     id: 'granary',
-    cat: 'food',
+    cat: 'storage',
     name: 'Matlager',
     shortDesc: 'Plats för mer vete och bröd, så att maten räcker över vintern.',
     yieldText: '+60 plats',
@@ -1141,7 +1143,7 @@ const BUILD_DEFS = {
   // === NYA-BYGGNADER START: BUILD_DEFS_FOOD ===
   biggranary: {
     id: 'biggranary',
-    cat: 'food',
+    cat: 'storage',
     name: 'Stort matlager',
     shortDesc: 'Magasin för mycket vete, bröd och öl, så att maten räcker länge. Färsk fisk, frukt och kött surnar där. Tar 2×2 rutor.',
     yieldText: '+160 plats',
@@ -1162,7 +1164,7 @@ const BUILD_DEFS = {
   },
   saltcellar: {
     id: 'saltcellar',
-    cat: 'food',
+    cat: 'storage',
     name: 'Saltkällare',
     shortDesc: 'Salt, rök och sval källare. Bevarar mycket fisk, frukt och kött utan att det surnar. Tar 2×2 rutor.',
     yieldText: 'Bevarar 100',
@@ -1174,7 +1176,7 @@ const BUILD_DEFS = {
   // === NYA-BYGGNADER END: BUILD_DEFS_FOOD ===
   treasury: {
     id: 'treasury',
-    cat: 'economy',
+    cat: 'storage',
     name: 'Skattkammare',
     shortDesc: 'Här samlas skatten in och förvaras. Utan den får du inget i skatt. Tar 2×2 rutor.',
     yieldText: 'Skatt',
@@ -1227,7 +1229,7 @@ const BUILD_DEFS = {
   // === KRONA-JARN END: BUILD_DEFS ===
   tavern: {
     id: 'tavern',
-    cat: 'economy',
+    cat: 'society',
     name: 'Värdshus',
     shortDesc: 'Ger guld och höjer glädjen i bostäder inom räckvidd.',
     yieldText: '+14 guld · glädje',
@@ -1239,7 +1241,7 @@ const BUILD_DEFS = {
   // === KRONA-STAD START: BUILD_DEFS ===
   brewery: {
     id: 'brewery',
-    cat: 'economy',
+    cat: 'food',
     name: 'Bryggeri',
     shortDesc: 'Brygger öl av vete. Öl höjer glädjen men mättar inte.',
     yieldText: '-14 vete → +11 öl',
@@ -1249,7 +1251,7 @@ const BUILD_DEFS = {
   },
   church: {
     id: 'church',
-    cat: 'economy',
+    cat: 'society',
     name: 'Kyrka',
     shortDesc: 'Höjer glädjen mer än värdshuset, i bostäder inom räckvidd. Ger inget guld. Tar 2 rutor.',
     yieldText: 'glädje',
@@ -1262,7 +1264,7 @@ const BUILD_DEFS = {
   // === NYA-BYGGNADER START: BUILD_DEFS_CATHEDRAL ===
   cathedral: {
     id: 'cathedral',
-    cat: 'economy',
+    cat: 'society',
     name: 'Katedral',
     shortDesc: 'Stor gotisk kyrka. Höjer glädjen mer än två kyrkor, i bostäder inom räckvidd. Ger inget guld. Tar 2×3 rutor.',
     yieldText: 'mycket glädje',
@@ -1275,7 +1277,7 @@ const BUILD_DEFS = {
   // === NYA-BYGGNADER END: BUILD_DEFS_CATHEDRAL ===
   infirmary: {
     id: 'infirmary',
-    cat: 'economy',
+    cat: 'society',
     name: 'Sjukstuga',
     shortDesc: 'Höjer hälsan i hela riket. Varje sjukstuga räcker till 26 invånare. Tar 2 rutor.',
     yieldText: 'hälsa',
@@ -1286,7 +1288,7 @@ const BUILD_DEFS = {
   },
   harbor: {
     id: 'harbor',
-    cat: 'economy',
+    cat: 'society',
     name: 'Hamn',
     shortDesc: 'Köp och sälj varor. Måste stå intill vatten. Ger inget guld per årstid. Tar 2 rutor.',
     yieldText: 'handel',
@@ -1299,7 +1301,7 @@ const BUILD_DEFS = {
   // === KRONA-STAD START: BUILD_DEFS_MARKET ===
   market: {
     id: 'market',
-    cat: 'economy',
+    cat: 'society',
     name: 'Marknad',
     shortDesc: 'Torgfest som höjer glädjen i bostäder inom räckvidd. Ger inget guld.',
     yieldText: 'glädje · fest',
@@ -1312,7 +1314,7 @@ const BUILD_DEFS = {
   // === NYA-BYGGNADER START: BUILD_DEFS_PARK ===
   park: {
     id: 'park',
-    cat: 'economy',
+    cat: 'society',
     name: 'Park',
     shortDesc: 'Gröna gångar, träd och bänkar. Ger lite glädje åt bostäder inom räckvidd. Tar 1 ruta.',
     yieldText: 'glädje',
@@ -1544,7 +1546,7 @@ let selectedBuildId = null;
 let pendingBuildTile = null; // { x, y } för ghost-förhandsvisning & bekräftelse
 let pendingBuildRot = 0; // 0–3, 90° per steg, R vrider
 let selectedInspectTile = null; // { x, y } för senast valda/inspekterade ruta
-let activeCategory = 'food';
+let activeCategory = 'town';
 let activeSheet = null;
 let joyView = false; // glädjevyn: bostäderna färgas från mörkrött till mörkgrönt
 let villagers = [];
