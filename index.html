@@ -8259,6 +8259,8 @@ function linkMask(type, gx, gy) {
   return mask;
 }
 const SIDES = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+// Hur stor del av rutan vägbädden täcker (anslutningarna går alltid ut till kanten)
+const ROAD_W = 0.6;
 
 // Murbit från mitten ut till rutans kant. Tinnarna sitter med jämnt avstånd över rutgränserna.
 function wallArm(g, dx, dy, from) {
@@ -9707,36 +9709,40 @@ const MODELS = {
   // Träväg: tilltrampad jord med plankor tvärs över
   road(g, anim, mask) {
     const bed = '#a8855a', edge = '#7d5a33';
+    // Bädden är ROAD_W av rutan; anslutningarna går ut till rutans kant så att vägen hänger ihop
+    const W = ROAD_W, half = W / 2, arm = 0.5 - half, mid = half + arm / 2 - 0.005;
     const plank = (x, z, w, d, k) => box(g, w, 0.012, d, k % 2 ? '#c99a60' : '#b4834a', x, 0.017, z);
-    box(g, 0.44, 0.02, 0.44, bed);
-    [-0.15, -0.05, 0.05, 0.15].forEach((z, k) => plank(0, z, 0.36, 0.078, k));
+    box(g, W, 0.02, W, bed);
+    [-0.25, -0.15, -0.05, 0.05, 0.15, 0.25].forEach((z, k) => plank(0, z, W - 0.08, 0.078, k));
     SIDES.forEach(([dx, dy], i) => {
       if (mask & (1 << i)) {
-        box(g, dx ? 0.285 : 0.44, 0.019, dy ? 0.285 : 0.44, bed, dx * 0.3575, 0, dy * 0.3575);
-        [0.26, 0.36, 0.455].forEach((at, k) => plank(dx * at, dy * at, dx ? 0.078 : 0.36, dy ? 0.078 : 0.36, k + i));
+        box(g, dx ? arm + 0.01 : W, 0.019, dy ? arm + 0.01 : W, bed, dx * mid, 0, dy * mid);
+        [half + 0.045, half + 0.145].forEach((at, k) => plank(dx * at, dy * at, dx ? 0.078 : W - 0.08, dy ? 0.078 : W - 0.08, k + i));
       } else {
-        box(g, dx ? 0.03 : 0.4, 0.027, dy ? 0.03 : 0.4, edge, dx * 0.232, 0, dy * 0.232);
+        box(g, dx ? 0.03 : W - 0.04, 0.027, dy ? 0.03 : W - 0.04, edge, dx * (half + 0.012), 0, dy * (half + 0.012));
       }
     });
   },
   // Stenväg: grå kullersten med kantsten
   stoneroad(g, anim, mask) {
     const bed = '#8f8b81', edge = '#6f6b62';
+    const W = ROAD_W, half = W / 2, arm = 0.5 - half, mid = half + arm / 2 - 0.005;
+    const lanes = [-0.225, -0.075, 0.075, 0.225];
     const cobble = (x, z, w, d, k) => {
       box(g, w, 0.014, d, k % 3 === 0 ? '#d6d3ca' : k % 3 === 1 ? '#bcb8ad' : '#c9c5bb', x, 0.017, z).rotation.y = ((k * 7) % 5 - 2) * 0.12;
     };
-    box(g, 0.44, 0.02, 0.44, bed);
+    box(g, W, 0.02, W, bed);
     let n = 0;
-    for (const x of [-0.13, 0, 0.13]) for (const z of [-0.13, 0, 0.13]) cobble(x, z, 0.11, 0.11, n++);
+    for (const x of lanes) for (const z of lanes) cobble(x, z, 0.135, 0.135, n++);
     SIDES.forEach(([dx, dy], i) => {
       if (mask & (1 << i)) {
-        box(g, dx ? 0.285 : 0.44, 0.019, dy ? 0.285 : 0.44, bed, dx * 0.3575, 0, dy * 0.3575);
-        for (const at of [0.28, 0.42]) {
-          for (const side of [-0.13, 0, 0.13]) cobble(dx * at + (dy ? side : 0), dy * at + (dx ? side : 0), 0.11, 0.11, n++);
+        box(g, dx ? arm + 0.01 : W, 0.019, dy ? arm + 0.01 : W, bed, dx * mid, 0, dy * mid);
+        for (const at of [half + 0.06, half + 0.15]) {
+          for (const side of lanes) cobble(dx * at + (dy ? side : 0), dy * at + (dx ? side : 0), 0.115, 0.115, n++);
         }
-        for (const e of [-0.232, 0.232]) box(g, dx ? 0.285 : 0.035, 0.032, dy ? 0.285 : 0.035, edge, dx * 0.3575 + (dy ? e : 0), 0, dy * 0.3575 + (dx ? e : 0));
+        for (const e of [-(half - 0.012), half - 0.012]) box(g, dx ? arm + 0.01 : 0.035, 0.032, dy ? arm + 0.01 : 0.035, edge, dx * mid + (dy ? e : 0), 0, dy * mid + (dx ? e : 0));
       } else {
-        box(g, dx ? 0.035 : 0.42, 0.032, dy ? 0.035 : 0.42, edge, dx * 0.232, 0, dy * 0.232);
+        box(g, dx ? 0.035 : W - 0.02, 0.032, dy ? 0.035 : W - 0.02, edge, dx * (half + 0.012), 0, dy * (half + 0.012));
       }
     });
   },
