@@ -8126,6 +8126,7 @@ function win(p, x, y, z, { w = 0.04, h = 0.065, ry = 0, trim = '#f1e9d6', glass 
 // Rundbågad träport, framsidan mot +z
 function gate(p, x, y, z, w, h, trim = '#e6e0d0', ry = 0) {
   const g = group3(p, x, y, z, ry);
+  g.userData.door = w + 0.036; // läses när modellen bakas: därifrån går en liten stig till vägen
   box(g, w + 0.036, h, 0.016, trim);
   disc(g, w / 2 + 0.018, 0.016, trim, 0, h, 0, 10);
   box(g, w, h, 0.028, BEAM);
@@ -8300,6 +8301,7 @@ function gothicWin(p, x, y, z, { w = 0.06, h = 0.14, ry = 0, trim = STONE_LIGHT,
 // Spetsbågeportal med trädörr och järnbeslag, framsidan mot +z
 function gothicDoor(p, x, y, z, w, h, trim = STONE_LIGHT, ry = 0) {
   const g = group3(p, x, y, z, ry);
+  g.userData.door = w + 0.06;
   const apex = w * 0.8;
   box(g, w + 0.06, h, 0.024, trim);
   gablet(g, w + 0.06, apex + 0.03, 0.024, trim, h);
@@ -10458,6 +10460,7 @@ const HEIGHT = { castle: 2.15, tower: 1.25, mill: 1.18, tavern: 0.98, house: 0.8
 };
 // Hur många utseenden en byggnadstyp har. Vilket det blir beror på rutan.
 const VARIANTS = { house: 4, farm: 3, market: 2 };
+const variantFor = (type, gx, gy) => VARIANTS[type] ? (gx * 7 + gy * 13 + ((gx * gy) % 5)) % VARIANTS[type] : 0;
 
 const templates = new Map(); // "typ.mask.variant" → bakade former
 function buildingTemplate(type, mask, variant) {
@@ -10467,7 +10470,7 @@ function buildingTemplate(type, mask, variant) {
     const anim = { smoke: [], flames: [] };
     MODELS[type](draft, anim, mask, variant);
     const baked = bake(draft, type !== 'road', type !== 'road');
-    templates.set(key, Object.assign(baked, anim, { fit: fitToTile(type, baked.still) }));
+    templates.set(key, Object.assign(baked, anim, { fit: fitToTile(type, baked.still), doors: collectDoors(type, draft) }));
   }
   return templates.get(key);
 }
@@ -10500,6 +10503,41 @@ function fitToTile(type, geometry) {
   return { xz: k, y: Math.min(1 + (k - 1) * 0.5, FIT_HEIGHT_MAX) };
 }
 
+// Dörrar på marknivå som sitter vid byggnadens framkant och pekar rakt åt ett håll, i modellens egna mått.
+// Vägarna ritas inte här utan i syncWorld, eftersom de beror på vad som ligger utanför dörren.
+function collectDoors(type, draft) {
+  if (type === 'road' || type === 'stoneroad' || isWallType(type)) return [];
+  const [w, d] = BUILD_DEFS[type]?.size || [1, 1];
+  draft.updateMatrixWorld(true);
+  const doors = [];
+  draft.traverse(o => {
+    if (!o.userData.door) return;
+    const pos = new THREE.Vector3().setFromMatrixPosition(o.matrixWorld);
+    const dir = new THREE.Vector3(0, 0, 1).transformDirection(o.matrixWorld);
+    if (pos.y > 0.1) return;
+    let dx = 0, dz = 0;
+    if (Math.abs(dir.x) > 0.8) dx = Math.sign(dir.x);
+    else if (Math.abs(dir.z) > 0.8) dz = Math.sign(dir.z);
+    else return;
+    const front = pos.x * dx + pos.z * dz;
+    const edge = (dx ? w : d) / 2;
+    if (front < edge - 0.5 || front > edge + 0.1) return;
+    if (doors.some(k => k.dx === dx && k.dz === dz && Math.abs(k.x - pos.x) + Math.abs(k.z - pos.z) < 0.12)) return;
+    doors.push({ x: pos.x, z: pos.z, dx, dz, w: o.userData.door });
+  });
+  return doors;
+}
+
+// Storleken i spelet: modellens anpassning till rutan gånger lite tillväxt per nivå
+function levelMulOf(type, level) {
+  if (type === 'road' || type === 'stoneroad' || type === 'castle' || isWallType(type)) return 1;
+  return 1 + (level - 1) * (BUILD_DEFS[type]?.size ? 0.01 : 0.025);
+}
+function applyBuildingScale(group) {
+  const u = group.userData;
+  const m = u.levelMul || 1, rise = u.rise ?? 1;
+  group.scale.set(u.fit.xz * m, u.fit.y * m * rise, u.fit.xz * m);
+}
 function fillBuilding(group, type, mask, variant) {
   group.clear();
   const made = buildingTemplate(type, mask, variant);
@@ -10517,13 +10555,12 @@ function fillBuilding(group, type, mask, variant) {
     m.scale.copy(mover.scale);
     return { kind: mover.kind, mesh: m, y: mover.position.y, z: mover.position.z };
   });
-  Object.assign(group.userData, { type, mask, variant, anim: { movers, smoke: made.smoke, flames: made.flames } });
+  Object.assign(group.userData, { type, mask, variant, fit: made.fit, anim: { movers, smoke: made.smoke, flames: made.flames } });
+  applyBuildingScale(group);
 }
 function makeBuilding(type, mask = 0, variant = 0) {
   const group = new THREE.Group();
   fillBuilding(group, type, mask || 0, variant);
-  const { xz, y } = buildingTemplate(type, mask || 0, variant).fit;
-  group.scale.set(xz, y, xz);
   return group;
 }
 
@@ -10580,7 +10617,7 @@ function animateBuildings(group, t, dt) {
     if (!u.placed) {
       u.placed = true;
       const { gx, gy } = u.cell;
-      variant = VARIANTS[u.type] ? (gx * 7 + gy * 13 + ((gx * gy) % 5)) % VARIANTS[u.type] : 0;
+      variant = variantFor(u.type, gx, gy);
     }
     // Tornet växer ihop med murar som byggs intill. Masken vrids tillbaka så att
     // armarna pekar rätt även när spelaren har roterat tornet.
@@ -11139,6 +11176,92 @@ function makeScaffold(type) {
 function removeBuilding(entry) {
   buildingGroup.remove(entry.group);
   if (entry.scaffold) buildingGroup.remove(entry.scaffold);
+  if (entry.paths) pathGroup.remove(entry.paths);
+}
+
+/* ---------- Stigar från dörrarna till vägen ----------
+   Har en byggnad en dörr som pekar mot en väg i rutan intill går en liten stig dit, av trä eller sten
+   beroende på vägen. Var dörren sitter läses ur modellen (collectDoors), så det gäller alla byggnader. */
+const pathGroup = new THREE.Group();
+scene.add(pathGroup);
+const PATH_W = 0.16;
+const pathGeos = new Map();
+function doorPathGeo(stone, len) {
+  const key = `${stone ? 1 : 0}.${Math.round(len * 20)}`;
+  if (!pathGeos.has(key)) {
+    const g = new THREE.Group();
+    box(g, PATH_W, 0.017, len, stone ? '#8f8b81' : '#a8855a', 0, 0, len / 2);
+    let k = 0;
+    if (stone) {
+      for (let z = 0.06; z < len - 0.03; z += 0.075, k++) {
+        for (const x of [-0.04, 0.04]) {
+          box(g, 0.065, 0.012, 0.06, k % 3 === 0 ? '#d6d3ca' : k % 3 === 1 ? '#bcb8ad' : '#c9c5bb', x, 0.011, z).rotation.y = ((k * 7) % 5 - 2) * 0.1;
+        }
+      }
+      for (const x of [-PATH_W / 2 + 0.01, PATH_W / 2 - 0.01]) box(g, 0.02, 0.022, len, '#6f6b62', x, 0, len / 2);
+    } else {
+      for (let z = 0.05; z < len - 0.02; z += 0.085, k++) box(g, PATH_W - 0.02, 0.011, 0.05, k % 2 ? '#c99a60' : '#b4834a', 0, 0.011, z);
+    }
+    pathGeos.set(key, bake(g, false, false).still);
+  }
+  return pathGeos.get(key);
+}
+// Möjliga stigar för en byggnad: var dörrarna hamnar i världen och vilken ruta som ligger utanför dem.
+function doorCandidates(t, b, variant) {
+  const out = [];
+  if (b.build || !BUILD_DEFS[b.type]) return out;
+  const { doors, fit } = buildingTemplate(b.type, 0, variant);
+  if (!doors.length) return out;
+  const sc = fit.xz * levelMulOf(b.type, b.level);
+  const [fw, fh] = sizeOf(b.type, b.rot);
+  const yaw = buildingYaw(b.rot), cos = Math.round(Math.cos(yaw)), sin = Math.round(Math.sin(yaw));
+  const cells = footprint(t.x, t.y, b.type, b.rot);
+  for (const d of doors) {
+    const lx = d.x * sc, lz = d.z * sc;
+    const wx = t.x + fw / 2 + lx * cos + lz * sin, wz = t.y + fh / 2 - lx * sin + lz * cos;
+    const dx = d.dx * cos + d.dz * sin, dz = -d.dx * sin + d.dz * cos;
+    const gx = Math.floor(wx - dx * 0.05), gy = Math.floor(wz - dz * 0.05);
+    if (!cells.some(([cx, cy]) => cx === gx && cy === gy)) continue;
+    const nx = gx + dx, ny = gy + dz;
+    // Var vägbädden börjar: ROAD_W/2 från mitten av grannrutan
+    const bedEdge = dx ? nx + 0.5 - dx * ROAD_W / 2 : ny + 0.5 - dz * ROAD_W / 2;
+    const along = dx ? (bedEdge - wx) * dx : (bedEdge - wz) * dz;
+    const len = along + 0.04;
+    if (len < 0.05 || len > 0.95) continue;
+    out.push({ nx, ny, x: wx, z: wz, yaw: Math.atan2(dx, dz), len });
+  }
+  return out;
+}
+function syncDoorPaths(entry, t, b) {
+  if (b.type === 'road' || isWallType(b.type)) return;
+  if (entry.candRot !== (b.rot || 0)) {
+    entry.candRot = b.rot || 0;
+    entry.cands = doorCandidates(t, b, b.type === 'castle' ? b.level : variantFor(b.type, t.x, t.y));
+    entry.pathSig = null;
+  }
+  let sig = '';
+  const active = [];
+  for (const c of entry.cands) {
+    const nb = state.tiles[c.ny]?.[c.nx]?.building;
+    if (nb && nb.type === 'road' && !nb.build) {
+      sig += (nb.level > 1 ? 2 : 1);
+      active.push({ c, stone: nb.level > 1 });
+    } else sig += 0;
+  }
+  if (sig === entry.pathSig) return;
+  entry.pathSig = sig;
+  if (entry.paths) { pathGroup.remove(entry.paths); entry.paths = null; }
+  if (!active.length) return;
+  const g = new THREE.Group();
+  for (const { c, stone } of active) {
+    const m = new THREE.Mesh(doorPathGeo(stone, c.len), paintMat);
+    m.receiveShadow = true;
+    m.position.set(W(c.x), TOP, W(c.z));
+    m.rotation.y = c.yaw;
+    g.add(m);
+  }
+  entry.paths = g;
+  pathGroup.add(g);
 }
 
 function syncWorld() {
@@ -11156,7 +11279,11 @@ function syncWorld() {
       let entry = buildings.get(key);
       if (entry && entry.sig === bsig) {
         entry.group.rotation.y = buildingYaw(b.rot);
-        if (b.build) entry.group.scale.y = entry.group.userData.levelY * (0.12 + 0.88 * siteRise(b.build));
+        if (b.build) {
+          entry.group.userData.rise = 0.12 + 0.88 * siteRise(b.build);
+          applyBuildingScale(entry.group);
+        }
+        syncDoorPaths(entry, t, b);
         continue;
       }
       if (entry) removeBuilding(entry);
@@ -11166,20 +11293,23 @@ function syncWorld() {
       group.rotation.y = buildingYaw(b.rot);
       // Stora byggnader växer mindre, så att de inte går in i grannarna. Borgen ritas om per nivå.
       // Modellen är redan anpassad till rutan, så uppgraderingar växer bara lite för att inte gå in i grannarna.
-      if (b.type !== 'road' && !isWallType(b.type) && b.type !== 'castle') group.scale.multiplyScalar(1 + (b.level - 1) * (BUILD_DEFS[b.type].size ? 0.01 : 0.025));
-      group.userData.levelY = group.scale.y;
+      group.userData.levelMul = levelMulOf(b.type, b.level);
+      applyBuildingScale(group);
       group.userData.cell = { gx: t.x, gy: t.y };
       buildingGroup.add(group);
       let scaffold = null;
       if (b.build) {
-        group.scale.y = group.userData.levelY * (0.12 + 0.88 * siteRise(b.build));
+        group.userData.rise = 0.12 + 0.88 * siteRise(b.build);
+        applyBuildingScale(group);
         scaffold = makeScaffold(b.type);
         scaffold.position.copy(group.position);
         scaffold.rotation.y = group.rotation.y;
         scaffold.userData.cell = group.userData.cell;
         buildingGroup.add(scaffold);
       }
-      buildings.set(key, { sig: bsig, group, scaffold });
+      entry = { sig: bsig, group, scaffold, paths: null, pathSig: '', cands: null, candRot: -1 };
+      buildings.set(key, entry);
+      syncDoorPaths(entry, t, b);
     }
   }
   for (const [key, entry] of buildings) {
