@@ -849,7 +849,7 @@ const CONFIG = {
   forestWood: 4,
   lumberRange: 6,
   lumberForestCap: 0.5,
-  lumberPlantWork: 5,
+  lumberPlantWork: 16,
   lumberClearMult: 1.5,
   mountainCost: 25,
   saveKey: 'krona_och_borg_iso_v7',
@@ -3695,19 +3695,22 @@ function forestNeighborCount(t) {
   for (const nb of neighbors(t.x, t.y)) if (nb.terrain === 'forest' || nb.sprout) n++;
   return n;
 }
-function pickPlantTile(s, mx, my, prefer) {
+function pickPlantTile(s, mx, my, avoid) {
   const range = CONFIG.lumberRange;
-  const inRange = t => t && Math.max(Math.abs(t.x - mx), Math.abs(t.y - my)) <= range;
-  if (prefer && canPlantForest(prefer) && inRange(prefer)) return prefer;
   const patch = lumberPatch(s, mx, my);
   if (patch.share >= CONFIG.lumberForestCap) return null;
-  let best = null, bestScore = -Infinity;
+  const cands = [];
   for (const t of patch.tiles) {
-    if (!canPlantForest(t)) continue;
-    const score = forestNeighborCount(t) * 10 - Math.max(Math.abs(t.x - mx), Math.abs(t.y - my));
-    if (score > bestScore) { best = t; bestScore = score; }
+    if (!canPlantForest(t) || t === avoid) continue;
+    const d = Math.max(Math.abs(t.x - mx), Math.abs(t.y - my));
+    if (d < 2) continue; // håll det närmaste runt sågen öppet
+    // Skog sprider sig från kanten: gärna intill befintliga träd, aldrig intill byggnader
+    if (neighbors(t.x, t.y).some(nb => nb.building)) continue;
+    const near = forestNeighborCount(t);
+    cands.push({ t, score: (near > 0 ? 6 : 0) + near * 2 + Math.random() * 7 });
   }
-  return best;
+  cands.sort((a, b) => b.score - a.score);
+  return cands.length ? cands[0].t : null;
 }
 function startSprout(t) {
   t.sprout = { work: CONFIG.lumberPlantWork, workLeft: CONFIG.lumberPlantWork };
@@ -3715,12 +3718,8 @@ function startSprout(t) {
 function millReplant(s, mx, my, felled) {
   const mill = s.tiles[my]?.[mx]?.building;
   if (!mill || mill.type !== 'lumber' || mill.build || lumberModeOf(mill) === 'clear') return;
-  const first = pickPlantTile(s, mx, my, felled);
-  if (first) startSprout(first);
-  if (lumberPatch(s, mx, my).share < CONFIG.lumberForestCap) {
-    const extra = pickPlantTile(s, mx, my, null);
-    if (extra && extra !== first) startSprout(extra);
-  }
+  const spot = pickPlantTile(s, mx, my, felled);
+  if (spot) startSprout(spot);
 }
 function finishSprout(t) {
   delete t.sprout;
@@ -3756,7 +3755,9 @@ function ensureAutoChopForMill(s, millTile, want) {
   const cands = [];
   for (const t of tilesInChebyshev(mx, my, CONFIG.lumberRange, s)) {
     if (t.terrain !== 'forest' || t.building || t.chop) continue;
-    cands.push({ t, d: Math.max(Math.abs(t.x - mx), Math.abs(t.y - my)) });
+    // Gallra spritt över hela området, med en liten lutning mot det som ligger nära
+    const d = Math.max(Math.abs(t.x - mx), Math.abs(t.y - my));
+    cands.push({ t, d: d + Math.random() * 5 - forestNeighborCount(t) * 0.4 });
   }
   cands.sort((a, b) => a.d - b.d);
   for (const { t } of cands) {
