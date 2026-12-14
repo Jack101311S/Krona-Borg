@@ -3199,7 +3199,6 @@ function getAdjacencyBonusText(buildId, x, y) {
     notes.push(hasTerrainInRange(x, y, 'forest') ? `Skog inom ${CONFIG.lumberRange} rutor` : `Kräver skog inom ${CONFIG.lumberRange} rutor`);
   }
 
-  if (roadMultFor(x, y, buildId, getRoadLinked()) > 1) notes.push(`+${ROAD_BONUS * 100} % väg till borgen`);
   const text = notes.length > 0 ? `Effekt och bonus: ${notes.join(' · ')}` : BUILD_DEFS[buildId].shortDesc;
   return JOBS[buildId] && getWorkforce().free < JOBS[buildId] ? `Obs: för få lediga invånare, bygg hus. ${text}` : text;
 }
@@ -3216,8 +3215,8 @@ function jarnToolMult(s, type) {
 function lumberModeOf(b) {
   return b?.lumberMode === 'clear' ? 'clear' : 'cycle';
 }
-function lumberSeasonWood(s, b, lvlMult, season, roadMult) {
-  let wood = Math.round(5 * lvlMult * Math.max(0.5, season.harvestMult) * roadMult * jarnToolMult(s, 'lumber'));
+function lumberSeasonWood(s, b, lvlMult, season, scaleMult) {
+  let wood = Math.round(5 * lvlMult * Math.max(0.5, season.harvestMult) * scaleMult * jarnToolMult(s, 'lumber'));
   if (lumberModeOf(b) === 'clear') wood = Math.round(wood * CONFIG.lumberClearMult);
   return wood;
 }
@@ -3233,17 +3232,15 @@ function getBuildingTileEffect(x, y, overrideLevel = null, s = state) {
   const lvlMult = 1 + (lvl - 1) * 0.45;
   const adj = neighbors(x, y);
 
-  const roadBonus = roadMultFor(x, y, b.type, getRoadLinked(s));
   // Efter uppgradering visas full bemanning, annars de som faktiskt jobbar där nu
   const cap = jobCap({ type: b.type, level: lvl });
   const got = !cap ? 0 : lvl !== b.level ? cap : (getWorkforce(s).staffed.get(`${x},${y}`) || 0);
   const scale = cap ? got / cap : 1;
-  const roadMult = roadBonus * (b.type === 'tower' ? 1 : scale);
+  const scaleMult = b.type === 'tower' ? 1 : scale;
   const maxHp = Math.round(def.maxHp * (1 + (lvl - 1) * 0.35));
 
   const lines = [];
   const synergi = [];
-  if (roadBonus > 1) synergi.push(`Väg till borgen ger +${ROAD_BONUS * 100} %`);
   // === KRONA-JARN START: TOOL_SYNERGY ===
   if (jarnToolMult(s, b.type) > 1) synergi.push('Verktyg ger +25 %');
   // === KRONA-JARN END: TOOL_SYNERGY ===
@@ -3281,7 +3278,7 @@ function getBuildingTileEffect(x, y, overrideLevel = null, s = state) {
     lines.push(`+${popC} invånarplats`);
   } else if (b.type === 'manor') {
     const homes = auraHomeStats(s, x, y, { type: 'manor', level: lvl, rot: b.rot });
-    lines.push(`+${def.popCap * lvl} invånarplats · +${goods(Math.round(4 * (1 + (lvl - 1) * 0.45) * roadMult))} guld/årstid · +${perSeason(0.4)} glädje inom ${auraRangeOf({ type: 'manor', level: lvl }).toFixed(1)} rutor (${homes.reached} bostäder)`);
+    lines.push(`+${def.popCap * lvl} invånarplats · +${goods(Math.round(4 * (1 + (lvl - 1) * 0.45) * scaleMult))} guld/årstid · +${perSeason(0.4)} glädje inom ${auraRangeOf({ type: 'manor', level: lvl }).toFixed(1)} rutor (${homes.reached} bostäder)`);
   } else if (b.type === 'farm') {
     let bonus = soilBonus(tile);
     if (bonus) synergi.push(`+${goods(bonus)} vete från ${soilName(tile).toLowerCase()}`);
@@ -3292,7 +3289,7 @@ function getBuildingTileEffect(x, y, overrideLevel = null, s = state) {
     }
     const wellN = wellsCovering(listWells(s), x, y);
     bonus += wellN * 2;
-    const w = Math.round((4 + bonus) * lvlMult * harvestOf('wheat', season) * roadMult * jarnToolMult(s, 'farm'));
+    const w = Math.round((4 + bonus) * lvlMult * harvestOf('wheat', season) * scaleMult * jarnToolMult(s, 'farm'));
     lines.push(`+${goods(w)} vete/årstid (${season.name})`);
     if (mills > 0) synergi.push(`+${goods(mills * 3)} vete från ${mills} väderkvarn`);
     if (water > 0) synergi.push(`+${goods(water * 2)} vete från ${water} vattenruta`);
@@ -3302,23 +3299,23 @@ function getBuildingTileEffect(x, y, overrideLevel = null, s = state) {
     for (const nb of adj) {
       if (nb.building && !nb.building.build && nb.building.type === 'farm') nearFarms++;
     }
-    const w = Math.round((2 + nearFarms * 2) * lvlMult * harvestOf('wheat', season) * roadMult);
+    const w = Math.round((2 + nearFarms * 2) * lvlMult * harvestOf('wheat', season) * scaleMult);
     lines.push(`+${goods(w)} vete/årstid · Höjer skörden hos intilliggande åkrar`);
     if (nearFarms > 0) synergi.push(`Stärker ${nearFarms} intilliggande veteåker`);
   } else if (b.type === 'bakery') {
     const reqWheat = Math.max(1, Math.round(9 * lvlMult * scale));
-    const outBread = Math.round(7 * lvlMult * roadMult);
+    const outBread = Math.round(7 * lvlMult * scaleMult);
     const homes = auraHomeStats(s, x, y, b);
     lines.push(`-${goods(reqWheat)} vete → +${goods(outBread)} bröd/årstid · +${perSeason(0.4 * scale)} glädje inom ${auraRangeOf(b).toFixed(1)} rutor (${homes.reached} bostäder)`);
   // === KRONA-MAT START: TILE_EFFECT ===
   } else if (b.type === 'fishery') {
-    const fish = Math.round(4 * lvlMult * harvestOf('fish', season) * roadMult);
+    const fish = Math.round(4 * lvlMult * harvestOf('fish', season) * scaleMult);
     lines.push(`+${goods(fish)} fisk/årstid (${season.name})`);
   } else if (b.type === 'orchard') {
-    const apples = Math.round(4 * lvlMult * harvestOf('apples', season) * roadMult);
+    const apples = Math.round(4 * lvlMult * harvestOf('apples', season) * scaleMult);
     lines.push(`+${goods(apples)} äpplen/årstid (${season.name})`);
   } else if (b.type === 'pasture') {
-    const meat = Math.round(2 * lvlMult * harvestOf('meat', season) * roadMult);
+    const meat = Math.round(2 * lvlMult * harvestOf('meat', season) * scaleMult);
     lines.push(`+${goods(meat)} kött/årstid (${season.name}) · +${perSeason(0.3 * scale)} glädje`);
   } else if (b.type === 'well') {
     const homes = auraHomeStats(s, x, y, b);
@@ -3326,32 +3323,32 @@ function getBuildingTileEffect(x, y, overrideLevel = null, s = state) {
     lines.push(`Rent vatten inom ${auraRangeOf(b).toFixed(1)} rutor · ${homes.reached} bostäder hälsa · ${farms} åkrar +${goods(2)} vete var`);
   // === KRONA-MAT END: TILE_EFFECT ===
   } else if (b.type === 'lumber') {
-    const wood = lumberSeasonWood(s, b, lvlMult, season, roadMult);
+    const wood = lumberSeasonWood(s, b, lvlMult, season, scaleMult);
     const mode = lumberModeOf(b);
     lines.push(mode === 'clear'
       ? `+${goods(wood)} trä/årstid · bara fäller inom ${CONFIG.lumberRange} rutor`
       : `+${goods(wood)} trä/årstid · fäller och planterar inom ${CONFIG.lumberRange} rutor`);
   } else if (b.type === 'quarry') {
-    const stone = Math.round(3 * lvlMult * roadMult * jarnToolMult(s, b.type));
+    const stone = Math.round(3 * lvlMult * scaleMult * jarnToolMult(s, b.type));
     lines.push(`+${goods(stone)} sten/årstid`);
   // === KRONA-JARN START: TILE_EFFECT ===
   } else if (b.type === 'charcoal') {
     const reqWood = Math.max(1, Math.round(4 * lvlMult * scale));
-    const out = Math.round(3 * lvlMult * roadMult * jarnToolMult(s, 'charcoal'));
+    const out = Math.round(3 * lvlMult * scaleMult * jarnToolMult(s, 'charcoal'));
     lines.push(`-${goods(reqWood)} trä → +${goods(out)} träkol/årstid`);
   } else if (b.type === 'ironmine') {
-    const iron = Math.round(2 * lvlMult * roadMult * jarnToolMult(s, 'ironmine'));
+    const iron = Math.round(2 * lvlMult * scaleMult * jarnToolMult(s, 'ironmine'));
     lines.push(`+${goods(iron)} järn/årstid`);
   } else if (b.type === 'smithy') {
     const craft = b.craft || 'tools';
     const reqIron = Math.max(1, Math.round(2 * lvlMult * scale));
     const reqCoal = Math.max(1, Math.round(2 * lvlMult * scale));
-    const out = Math.round(3 * lvlMult * roadMult);
+    const out = Math.round(3 * lvlMult * scaleMult);
     const names = { tools: 'verktyg', weapons: 'vapen', armor: 'rustning' };
     lines.push(`-${goods(reqIron)} järn −${goods(reqCoal)} träkol → +${goods(out)} ${names[craft] || 'verktyg'}/årstid`);
   // === KRONA-JARN END: TILE_EFFECT ===
   } else if (b.type === 'tavern') {
-    const g = Math.round(5 * lvlMult * roadMult);
+    const g = Math.round(5 * lvlMult * scaleMult);
     const h = 1.2 * lvlMult * scale;
     const homes = auraHomeStats(s, x, y, b);
     lines.push(`+${goods(g)} guld/årstid · +${perSeason(h)} glädje inom ${auraRangeOf(b).toFixed(1)} rutor (${homes.reached} bostäder)`);
@@ -3362,7 +3359,7 @@ function getBuildingTileEffect(x, y, overrideLevel = null, s = state) {
     lines.push(`+${perSeason(h)} glädje inom ${auraRangeOf(b).toFixed(1)} rutor (${homes.reached} bostäder) · Fest för 15 guld`);
   } else if (b.type === 'brewery') {
     const reqWheat = Math.max(1, Math.round(5 * lvlMult * scale));
-    const outBeer = Math.round(4 * lvlMult * roadMult);
+    const outBeer = Math.round(4 * lvlMult * scaleMult);
     lines.push(`-${goods(reqWheat)} vete → +${goods(outBeer)} öl/årstid`);
   } else if (b.type === 'church') {
     const h = 2.2 * lvlMult * scale;
@@ -3442,7 +3439,6 @@ function computeEconomy(s = state) {
   let goldExp = (s.units || []).length * UNIT_UPKEEP;
   const wf = getWorkforce(s);
   const { idle } = wf;
-  const linked = getRoadLinked(s);
   // Skatt kommer bara in om det finns en skattkammare med någon som jobbar där
   const collecting = s.tiles.flat().some(t => t.building?.type === 'treasury' && !t.building.build && (wf.staffed.get(`${t.x},${t.y}`) || 0) > 0);
   if (collecting) goldInc = s.pop * tax.goldPerPop;
@@ -3501,11 +3497,11 @@ function computeEconomy(s = state) {
       if (JOBS[b.type] && scale <= 0) continue;
       const lvlMult = 1 + (b.level - 1) * 0.45;
       const adj = neighbors(x, y);
-      const roadMult = roadMultFor(x, y, b.type, linked) * scale;
+      const scaleMult = scale;
       goldExp += UPKEEP[b.type] || 0; // BALANS: underhåll för byggnader som har folk i tjänst
 
       if (b.type === 'manor') {
-        const g = collecting ? Math.round(4 * lvlMult * roadMult) : 0;
+        const g = collecting ? Math.round(4 * lvlMult * scaleMult) : 0;
         goldInc += g;
         addYield(x, y, g, 'guld', '#fbbf24');
       } else if (b.type === 'farm') {
@@ -3515,7 +3511,7 @@ function computeEconomy(s = state) {
           if (nb.building && !nb.building.build && nb.building.type === 'mill') bonus += 3;
         }
         bonus += wellsCovering(wells, x, y) * 2;
-        const w = Math.round((4 + bonus) * lvlMult * harvestOf('wheat', season) * roadMult * jarnToolMult(s, 'farm'));
+        const w = Math.round((4 + bonus) * lvlMult * harvestOf('wheat', season) * scaleMult * jarnToolMult(s, 'farm'));
         wheatInc += w;
         if (w) toolWork = true;
         addYield(x, y, w, 'vete', '#fde047');
@@ -3524,43 +3520,43 @@ function computeEconomy(s = state) {
         for (const nb of adj) {
           if (nb.building && !nb.building.build && nb.building.type === 'farm') nearFarms++;
         }
-        const w = Math.round((2 + nearFarms * 2) * lvlMult * harvestOf('wheat', season) * roadMult);
+        const w = Math.round((2 + nearFarms * 2) * lvlMult * harvestOf('wheat', season) * scaleMult);
         wheatInc += w;
         addYield(x, y, w, 'vete', '#fde047');
       } else if (b.type === 'bakery') {
         const reqWheat = Math.max(1, Math.round(9 * lvlMult * scale));
-        bakeries.push({ x, y, reqWheat, fullBread: 7 * lvlMult * roadMult });
+        bakeries.push({ x, y, reqWheat, fullBread: 7 * lvlMult * scaleMult });
       // === KRONA-MAT START: ECON_BUILDINGS ===
       } else if (b.type === 'fishery') {
-        const fish = Math.round(4 * lvlMult * harvestOf('fish', season) * roadMult);
+        const fish = Math.round(4 * lvlMult * harvestOf('fish', season) * scaleMult);
         fishInc += fish;
         addYield(x, y, fish, 'fisk', '#7dd3fc');
       } else if (b.type === 'orchard') {
-        const apples = Math.round(4 * lvlMult * harvestOf('apples', season) * roadMult);
+        const apples = Math.round(4 * lvlMult * harvestOf('apples', season) * scaleMult);
         applesInc += apples;
         addYield(x, y, apples, 'äpplen', '#f87171');
       } else if (b.type === 'pasture') {
-        const meat = Math.round(2 * lvlMult * harvestOf('meat', season) * roadMult);
+        const meat = Math.round(2 * lvlMult * harvestOf('meat', season) * scaleMult);
         meatInc += meat;
         addYield(x, y, meat, 'kött', '#fda4af');
         happyDelta += 0.3 * scale;
       // === KRONA-MAT END: ECON_BUILDINGS ===
       } else if (b.type === 'lumber') {
-        const wood = lumberSeasonWood(s, b, lvlMult, season, roadMult);
+        const wood = lumberSeasonWood(s, b, lvlMult, season, scaleMult);
         woodInc += wood;
         if (wood) toolWork = true;
         addYield(x, y, wood, 'trä', '#fdba74');
       } else if (b.type === 'quarry') {
-        const stone = Math.round(3 * lvlMult * roadMult * jarnToolMult(s, 'quarry'));
+        const stone = Math.round(3 * lvlMult * scaleMult * jarnToolMult(s, 'quarry'));
         stoneInc += stone;
         if (stone) toolWork = true;
         addYield(x, y, stone, 'sten', '#e2e8f0');
       // === KRONA-JARN START: COMPUTE ===
       } else if (b.type === 'charcoal') {
         const reqWood = Math.max(1, Math.round(4 * lvlMult * scale));
-        charcoals.push({ x, y, reqWood, fullOut: 3 * lvlMult * roadMult * jarnToolMult(s, 'charcoal') });
+        charcoals.push({ x, y, reqWood, fullOut: 3 * lvlMult * scaleMult * jarnToolMult(s, 'charcoal') });
       } else if (b.type === 'ironmine') {
-        const iron = Math.round(2 * lvlMult * roadMult * jarnToolMult(s, 'ironmine'));
+        const iron = Math.round(2 * lvlMult * scaleMult * jarnToolMult(s, 'ironmine'));
         ironInc += iron;
         if (iron) toolWork = true;
         addYield(x, y, iron, 'järn', '#fb923c');
@@ -3570,17 +3566,17 @@ function computeEconomy(s = state) {
           craft: b.craft || 'tools',
           reqIron: Math.max(1, Math.round(2 * lvlMult * scale)),
           reqCoal: Math.max(1, Math.round(2 * lvlMult * scale)),
-          fullOut: 3 * lvlMult * roadMult
+          fullOut: 3 * lvlMult * scaleMult
         });
       // === KRONA-JARN END: COMPUTE ===
       } else if (b.type === 'tavern') {
-        const g = Math.round(5 * lvlMult * roadMult);
+        const g = Math.round(5 * lvlMult * scaleMult);
         goldInc += g;
         addYield(x, y, g, 'guld', '#fbbf24');
       // === KRONA-STAD START: COMPUTE ===
       } else if (b.type === 'brewery') {
         const reqWheat = Math.max(1, Math.round(5 * lvlMult * scale));
-        breweries.push({ x, y, reqWheat, fullBeer: 4 * lvlMult * roadMult });
+        breweries.push({ x, y, reqWheat, fullBeer: 4 * lvlMult * scaleMult });
       } else if (b.type === 'infirmary') {
         infirmCap += 26 * lvlMult * scale;
         healMult = 0.25;
@@ -4877,8 +4873,7 @@ function jobOverview() {
   </div>`;
 }
 
-// ---------- Vägar: ingen produktionsbonus längre, bara fart och byggräckvidd ----------
-const ROAD_BONUS = 0;
+// ---------- Vägar: ger fart och byggräckvidd, ingen produktionsbonus ----------
 function getRoadLinked(s = state) {
   const linked = new Set();
   if (!s.castle) return linked;
@@ -4894,9 +4889,6 @@ function getRoadLinked(s = state) {
     }
   }
   return linked;
-}
-function roadMultFor(x, y, type, linked) {
-  return type !== 'road' && !isWallType(type) && linked.has(`${x},${y}`) ? 1 + ROAD_BONUS : 1;
 }
 
 // ---------- Soldater ----------
