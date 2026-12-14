@@ -917,8 +917,11 @@ const CONFIG = {
   raids: {
     firstTurn: 72,       // första räden kommer senare än de följande (18 min)
     intervalTurns: 56,   // sedan var 14:e minut
-    baseStrength: 3,
-    growthPerWave: 2     // extra fiender för varje våg
+    // Räderna växer med byn, inte med tiden. Växer snabbast i början och planar sedan ut (kvadratrot).
+    baseSize: 3,         // antal vikingar i en räd mot en nästan tom by
+    maxSize: 20,         // tak för antalet, så spelet klarar av dem
+    maxPower: 10,        // tak för styrkan (nivå 10 = 174 hälsa och 37 skada per viking)
+    fullPop: 3000        // vid så här många invånare nås båda taken
   }
 };
 
@@ -2428,6 +2431,56 @@ function syncVillagers(s = state) {
   }
 }
 
+// ---- Fri gång: vägen jämnas ut till raka sträckor i valfri vinkel, men vägar föredras starkt ----
+const ROAD_COST = 0.3;
+const WALK_DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+const roadAt = t => t?.building?.type === 'road';
+const blockedTerrain = t => !t || t.terrain === 'water' || t.terrain === 'mountain' || t.terrain === 'ironhill';
+
+// Är den raka linjen mellan rutornas mitt fri? Kollar även strax vid sidan så ingen glider genom ett hörn.
+function lineClear(a, b, passable) {
+  const len = Math.hypot(b.x - a.x, b.y - a.y);
+  const n = Math.max(1, Math.ceil(len / 0.2));
+  const sx = len ? -(b.y - a.y) / len * 0.18 : 0, sy = len ? (b.x - a.x) / len * 0.18 : 0;
+  for (let i = 0; i <= n; i++) {
+    const px = a.x + 0.5 + (b.x - a.x) * i / n, py = a.y + 0.5 + (b.y - a.y) * i / n;
+    for (const k of [0, 1, -1]) {
+      const t = state.tiles[Math.floor(py + sy * k)]?.[Math.floor(px + sx * k)];
+      if (!t || !passable(t)) return false;
+    }
+  }
+  return true;
+}
+// Gångkostnad längs linjen: längd gånger underlagets kostnad
+function lineCost(a, b, costAt) {
+  const len = Math.hypot(b.x - a.x, b.y - a.y);
+  const n = Math.max(1, Math.ceil(len / 0.25));
+  let sum = 0;
+  for (let i = 0; i < n; i++) {
+    const f = (i + 0.5) / n;
+    const t = state.tiles[Math.floor(a.y + 0.5 + (b.y - a.y) * f)]?.[Math.floor(a.x + 0.5 + (b.x - a.x) * f)];
+    sum += costAt(t) * len / n;
+  }
+  return sum;
+}
+// pts[0] är där man står. Hoppar över mellanpunkter när en rak linje är fri och inte dyrare än rutvägen.
+function smoothPath(pts, passable, costAt, maxLen = Infinity) {
+  const out = [];
+  let i = 0;
+  while (i < pts.length - 1) {
+    let pick = i + 1, orig = lineCost(pts[i], pts[i + 1], costAt);
+    for (let j = i + 2; j < pts.length; j++) {
+      if (Math.hypot(pts[j].x - pts[i].x, pts[j].y - pts[i].y) > maxLen) break;
+      orig += lineCost(pts[j - 1], pts[j], costAt);
+      if (lineCost(pts[i], pts[j], costAt) <= orig + 1e-6 && lineClear(pts[i], pts[j], passable)) pick = j;
+    }
+    out.push(pts[pick]);
+    i = pick;
+  }
+  return out;
+}
+const walkTileCost = t => !t ? 1 : roadAt(t) ? ROAD_COST : t.building ? 2 : t.terrain === 'forest' ? 1.6 : 1;
+
 // Kortaste gångvägen runt vatten och berg, helst längs vägar
 function walkPath(from, to) {
   const start = state.tiles[from.y]?.[from.x];
@@ -2446,7 +2499,7 @@ function walkPath(from, to) {
   const heap = [si];
   const fOf = i => {
     const x = i % n, y = (i - x) / n;
-    return gScore[i] + Math.abs(x - goal.x) + Math.abs(y - goal.y);
+    return gScore[i] + Math.hypot(x - goal.x, y - goal.y) * ROAD_COST;
   };
   const bubbleUp = i => {
     while (i > 0) {
@@ -2481,10 +2534,11 @@ function walkPath(from, to) {
       return path.length ? path : [goal];
     }
     const cx = curI % n, cy = (curI - cx) / n;
-    for (const nb of neighbors(cx, cy)) {
-      if (nb.terrain === 'water' || nb.terrain === 'mountain' || nb.terrain === 'ironhill') continue;
-      const type = nb.building && nb.building.type;
-      const step = type === 'road' ? 0.5 : type ? 2 : nb.terrain === 'forest' ? 1.6 : 1;
+    for (const [dx, dy] of WALK_DIRS) {
+      const nb = state.tiles[cy + dy]?.[cx + dx];
+      if (blockedTerrain(nb)) continue;
+      if (dx && dy && (blockedTerrain(state.tiles[cy][cx + dx]) || blockedTerrain(state.tiles[cy + dy][cx]))) continue;
+      const step = walkTileCost(nb) * (dx && dy ? Math.SQRT2 : 1);
       const ni = idx(nb);
       const ng = gScore[curI] + step;
       if (ng >= gScore[ni]) continue;
@@ -2518,8 +2572,9 @@ function walkTo(v, tile, mode) {
     x: Math.max(0, Math.min(CONFIG.gridSize - 1, Math.floor(v.gx))),
     y: Math.max(0, Math.min(CONFIG.gridSize - 1, Math.floor(v.gy)))
   };
-  const path = walkPath(here, tile);
-  if (!path) { v.wait = 3; v.mode = 'new'; return; }
+  const rough = walkPath(here, tile);
+  if (!rough) { v.wait = 3; v.mode = 'new'; return; }
+  const path = smoothPath([state.tiles[here.y][here.x], ...rough], t => !blockedTerrain(t), walkTileCost);
   // Mitt på rutorna längs vägen, och framför huset när man är framme
   v.path = path.map((t, i) => i === path.length - 1
     ? { x: t.x + 0.8 + v.ox, y: t.y + 0.7 + v.oy }
@@ -4837,6 +4892,7 @@ function roadMultFor(x, y, type, linked) {
 // ---------- Soldater ----------
 const UNIT_DEFS = {
   // atk = skada per hugg/skott, speed = rutor per sekund
+  // En enhet ritas som en liten trupp figurer, men har en enda uppsättning värden
   sword: { name: 'Svärdsman', cost: { gold: 10, bread: 3, weapons: 1 }, hp: 140, atk: 14, armor: 6, range: 1, speed: 1.1 },
   archer: { name: 'Bågskytt', cost: { gold: 10, wood: 4, bread: 2, weapons: 1 }, hp: 85, atk: 9, armor: 2, range: 3, speed: 0.75 }
 };
@@ -4889,23 +4945,68 @@ function canStandOn(t) {
   return !unitAt(t.x, t.y) && !enemyAt(t.x, t.y);
 }
 
-// Första steget på kortaste vägen till en ruta som uppfyller isGoal. Väg går dubbelt så fort.
-function findStep(u, isGoal) {
-  const queue = [{ t: state.tiles[u.y][u.x], cost: 0, first: null }];
-  const best = new Map([[queue[0].t, 0]]);
-  while (queue.length) {
-    queue.sort((a, b) => a.cost - b.cost);
-    const cur = queue.shift();
-    if (cur.first && isGoal(cur.t)) return cur.first;
-    for (const nb of neighbors(cur.t.x, cur.t.y)) {
-      if (!canStandOn(nb)) continue;
-      const cost = cur.cost + (nb.building ? 0.5 : 1);
+// Kortaste vägen (utan startrutan) till en ruta som uppfyller isGoal. Vägar föredras starkt.
+function findRoute(u, isGoal) {
+  const start = state.tiles[u.y][u.x];
+  const heap = [{ t: start, cost: 0, prev: null }];
+  const best = new Map([[start, 0]]);
+  const less = (p, q) => p.cost < q.cost;
+  const push = n => {
+    heap.push(n);
+    for (let i = heap.length - 1; i > 0;) {
+      const p = (i - 1) >> 1;
+      if (!less(heap[i], heap[p])) break;
+      [heap[i], heap[p]] = [heap[p], heap[i]];
+      i = p;
+    }
+  };
+  const pop = () => {
+    const top = heap[0], last = heap.pop();
+    if (heap.length) {
+      heap[0] = last;
+      for (let i = 0;;) {
+        let m = i;
+        const l = i * 2 + 1, r = l + 1;
+        if (l < heap.length && less(heap[l], heap[m])) m = l;
+        if (r < heap.length && less(heap[r], heap[m])) m = r;
+        if (m === i) break;
+        [heap[i], heap[m]] = [heap[m], heap[i]];
+        i = m;
+      }
+    }
+    return top;
+  };
+  const open = t => !blockedTerrain(t) && (!t.building || t.building.type === 'road');
+  while (heap.length) {
+    const cur = pop();
+    if (cost_stale(best, cur)) continue;
+    if (cur.prev && isGoal(cur.t)) {
+      const route = [];
+      for (let n = cur; n.prev; n = n.prev) route.unshift(n.t);
+      return route;
+    }
+    for (const [dx, dy] of WALK_DIRS) {
+      const nb = state.tiles[cur.t.y + dy]?.[cur.t.x + dx];
+      if (!nb || !canStandOn(nb)) continue;
+      if (dx && dy && !(open(state.tiles[cur.t.y][cur.t.x + dx]) && open(state.tiles[cur.t.y + dy][cur.t.x]))) continue;
+      const cost = cur.cost + (roadAt(nb) ? ROAD_COST : 1) * (dx && dy ? Math.SQRT2 : 1);
       if (best.has(nb) && best.get(nb) <= cost) continue;
       best.set(nb, cost);
-      queue.push({ t: nb, cost, first: cur.first || nb });
+      push({ t: nb, cost, prev: cur });
     }
   }
   return null;
+}
+const cost_stale = (best, n) => best.get(n.t) < n.cost;
+const findStep = (u, isGoal) => findRoute(u, isGoal)?.[0] || null;
+
+// Går rakt mot en punkt några rutor fram längs vägen, i valfri vinkel. Returnerar rutan man går till.
+function unitWalk(u, route) {
+  const pts = [{ x: u.x, y: u.y }, ...route];
+  const to = smoothPath(pts, t => (t.x === u.x && t.y === u.y) || canStandOn(t), t => roadAt(t) ? ROAD_COST : 1, 3.5)[0];
+  const secs = lineCost(pts[0], to, t => roadAt(t) ? 0.5 : 1) / UNIT_DEFS[u.type].speed;
+  moveTo(u, to.x, to.y, secs);
+  return state.tiles[to.y][to.x];
 }
 
 function findSpawnTile(from = state.castle) {
@@ -5790,17 +5891,17 @@ function updateUnits(dt) {
     const chasing = activeTarget && tileGap(u, activeTarget) > d.range;
     if (u.dest || chasing) {
       const goal = u.dest && state.tiles[u.dest.y][u.dest.x];
-      const step = findStep(u, goal ? t => t === goal : t => tileGap(t, activeTarget) <= d.range);
-      if (step) {
-        moveTo(u, step.x, step.y, (step.building ? 0.5 : 1) / d.speed);
+      const route = findRoute(u, goal ? t => t === goal : t => tileGap(t, activeTarget) <= d.range);
+      if (route) {
+        const step = unitWalk(u, route);
         if (step === goal) u.dest = null;
         continue;
       }
       u.dest = null;
     } else if (mode === 'guard' && u.guardTile && !activeTarget && tileGap(u, u.guardTile) > 2) {
-      const step = findStep(u, t => tileGap(t, u.guardTile) <= 1);
-      if (step) {
-        moveTo(u, step.x, step.y, (step.building ? 0.5 : 1) / d.speed);
+      const route = findRoute(u, t => tileGap(t, u.guardTile) <= 1);
+      if (route) {
+        unitWalk(u, route);
         continue;
       }
     }
@@ -5900,6 +6001,18 @@ function raidPassable(x, y) {
   const b = t.building;
   return !b || b.type === 'road';
 }
+const RAID_DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+function raidSteps(x, y) {
+  const out = [];
+  for (const [dx, dy] of RAID_DIRS) {
+    const nx = x + dx, ny = y + dy;
+    if (!raidPassable(nx, ny)) continue;
+    if (dx && dy && !(raidPassable(x + dx, y) && raidPassable(x, y + dy))) continue;
+    const road = state.tiles[ny][nx].building ? ROAD_COST : 1;
+    out.push([nx, ny, road * (dx && dy ? Math.SQRT2 : 1)]);
+  }
+  return out;
+}
 function raidFlood(tx, ty) {
   const key = `${tx},${ty},${raidWalkGen}`;
   const hit = raidFloodMemo.get(key);
@@ -5915,13 +6028,14 @@ function raidFlood(tx, ty) {
     dist[y][x] = 0;
     queue.push([x, y]);
   }
+  // Fiender går i alla riktningar: en diagonal kostar 1,41 och får inte skära hörn
   for (let i = 0; i < queue.length; i++) {
     const [x, y] = queue[i];
-    for (const nb of neighbors(x, y)) {
-      if (dist[nb.y][nb.x] !== Infinity) continue;
-      if (!raidPassable(nb.x, nb.y)) continue;
-      dist[nb.y][nb.x] = dist[y][x] + 1;
-      queue.push([nb.x, nb.y]);
+    for (const [nx, ny, cost] of raidSteps(x, y)) {
+      const d = dist[y][x] + cost;
+      if (d >= dist[ny][nx]) continue;
+      dist[ny][nx] = d;
+      queue.push([nx, ny]);
     }
   }
   raidFloodMemo.set(key, dist);
@@ -5947,8 +6061,8 @@ function nearRaidTarget(e) {
   if (e.mission === 'flee' || !b) return e.x === g.x && e.y === g.y;
   return footprint(g.x, g.y, b.type, b.rot).some(([x, y]) => tileGap(e, { x, y }) <= 1);
 }
-function enemyStepCandidates(x, y) {
-  const e = state.enemies.find(en => en.x === x && en.y === y);
+function enemyStepCandidates(x, y, who) {
+  const e = who || state.enemies.find(en => en.x === x && en.y === y);
   const goal = missionGoal(e);
   const dist = raidFlood(goal.x, goal.y);
   const here = dist[y][x];
@@ -5956,12 +6070,29 @@ function enemyStepCandidates(x, y) {
   const pack = state.enemies.filter(en => en !== e && en.hp > 0 && (en.wave == null || en.wave === e.wave));
   const px = pack.length ? pack.reduce((s, p) => s + p.x, 0) / pack.length : x;
   const py = pack.length ? pack.reduce((s, p) => s + p.y, 0) / pack.length : y;
-  return neighbors(x, y)
-    .filter(nb => raidPassable(nb.x, nb.y) && dist[nb.y][nb.x] < here)
+  return raidSteps(x, y)
+    .map(([nx, ny, cost]) => ({ x: nx, y: ny, cost }))
+    .filter(nb => dist[nb.y][nb.x] < here)
     .sort((a, b) => dist[a.y][a.x] - dist[b.y][b.x]
       || Math.hypot(a.x - px, a.y - py) - Math.hypot(b.x - px, b.y - py)
       || Math.hypot(a.x - goal.x, a.y - goal.y) - Math.hypot(b.x - goal.x, b.y - goal.y))
     .map(nb => [nb.x, nb.y]);
+}
+// Fienden går rakt mot en punkt några rutor fram i valfri vinkel, så länge det inte är dyrare än vägen
+function enemyRoute(e) {
+  const goal = missionGoal(e);
+  const dist = raidFlood(goal.x, goal.y);
+  const pts = [{ x: e.x, y: e.y }];
+  for (let k = 0; k < 6; k++) {
+    const last = pts[pts.length - 1];
+    const nxt = enemyStepCandidates(last.x, last.y, e)[0];
+    if (!nxt) break;
+    pts.push({ x: nxt[0], y: nxt[1] });
+    if (dist[nxt[1]][nxt[0]] < 1.5) break;
+  }
+  if (pts.length < 2) return null;
+  const to = smoothPath(pts, t => raidPassable(t.x, t.y), t => roadAt(t) ? ROAD_COST : 1, 3.5)[0];
+  return { x: to.x, y: to.y, secs: CONFIG.enemyStepSeconds * Math.hypot(to.x - e.x, to.y - e.y) };
 }
 function pickRaidTarget(mission, used) {
   const built = state.tiles.flat().filter(t => t.building && t.building.type !== 'part' && !t.building.build);
@@ -6127,8 +6258,15 @@ function raidWave(turn) {
   if (turn < CONFIG.raids.firstTurn) return 0;
   return Math.floor((turn - CONFIG.raids.firstTurn) / CONFIG.raids.intervalTurns);
 }
+function raidGrowth() {
+  return Math.sqrt(Math.min(1, (state?.pop || 0) / CONFIG.raids.fullPop));
+}
 function getRaidSize(turn) {
-  return CONFIG.raids.baseStrength + raidWave(turn) * CONFIG.raids.growthPerWave;
+  const r = CONFIG.raids;
+  return Math.round(r.baseSize + (r.maxSize - r.baseSize) * raidGrowth());
+}
+function getRaidPower() {
+  return CONFIG.raids.maxPower * raidGrowth();
 }
 
 // Väljer en egen ruta åt varje fiende så länge det finns lediga
@@ -6183,7 +6321,8 @@ function spawnEnemiesIfDue() {
       used.add(`${target.x},${target.y}`);
     }
     const { mission, target } = packed;
-    const hp = 60 + wave * 26;
+    const power = getRaidPower();
+    const hp = Math.round(34 + power * 14);
     const wrecksLeft = mission === 'castle' ? 4 : 1;
     const foe = {
       id: Date.now() + '_' + i + '_' + Math.random(),
@@ -6191,7 +6330,7 @@ function spawnEnemiesIfDue() {
       y: ey,
       hp,
       maxHp: hp,
-      atk: 12 + wave * 5,
+      atk: Math.round(7 + power * 3),
       mission,
       tx: target.x,
       ty: target.y,
@@ -6341,8 +6480,9 @@ function updateEnemies(dt) {
       continue;
     }
     if (e.moveCd <= 0) {
-      e.moveCd = CONFIG.enemyStepSeconds;
-      moveTo(e, next[0], next[1], CONFIG.enemyStepSeconds);
+      const r = enemyRoute(e) || { x: next[0], y: next[1], secs: CONFIG.enemyStepSeconds };
+      e.moveCd = r.secs;
+      moveTo(e, r.x, r.y, r.secs);
     }
   }
   state.enemies = state.enemies.filter(e => e.hp > 0);
@@ -11693,9 +11833,6 @@ function syncMarks(threats, t) {
   const selectedUnits = getSelectedUnits();
   for (const sel of selectedUnits) {
     if (sel.dest) mark(sel.dest.x, sel.dest.y, '#2563eb', 0.01);
-    for (const e of state.enemies) {
-      if (e.id === sel.targetId || tileGap(sel, e) <= UNIT_DEFS[sel.type].range) mark(e.x, e.y, '#ef4444', 0.01);
-    }
   }
   const boxPreview = window.dragSelectBox ? getBoxSelection(window.dragSelectBox) : null;
   const liveTiles = boxPreview
@@ -11703,7 +11840,7 @@ function syncMarks(threats, t) {
     : selectedTiles;
   for (const t of liveTiles) mark(t.x, t.y, '#ffe566', 0.012);
   for (const th of threats) {
-    if (Math.sin(t * 6) > -0.2) mark(th.x, th.y, th.urgent ? '#ef4444' : '#f59e0b', 0.015);
+    if (!th.urgent && Math.sin(t * 6) > -0.2) mark(th.x, th.y, '#f59e0b', 0.015);
   }
   marks.count = n;
   marks.instanceMatrix.needsUpdate = true;
@@ -12561,60 +12698,82 @@ const { syncFigures, selectRing, people } = (() => {
     apply(rec, VILLAGER_SIZE);
   }
 
-  const SOLDIER_SIZE = 1.15;
+  const SOLDIER_SIZE = 1.0;
+  // En soldat i spelet ritas som en liten trupp om tre figurer. Värdena är ändå en enda soldats.
+  const SQUAD = [{ f: 0.13, s: 0 }, { f: -0.13, s: -0.2 }, { f: -0.13, s: 0.2 }]; // framåt, åt höger (rutor)
+  const squadKeys = new WeakMap();
+  const squadHeading = new WeakMap();
+  function squadKey(u, i) {
+    if (i === 0) return u;
+    let keys = squadKeys.get(u);
+    if (!keys) squadKeys.set(u, keys = []);
+    // Hjälpobjektet följer soldatens hälsa så att hela truppen faller när soldaten stupar
+    return keys[i] || (keys[i] = { get hp() { return u.hp; } });
+  }
   function updateUnitFigure(u, seen, liveBoxUnitIds = null) {
     const role = u.type === 'sword' ? 'sword' : 'archer';
-    const variant = String(u.id).charCodeAt(String(u.id).length - 1) % 4;
-    const rec = figureOf(u, { sig: `u${role}.${variant}`, role, variant }, SOLDIER_SIZE);
-    seen.add(u);
-
     const at = drawPos(u);
     const walking = Boolean(u.md && u.mt < u.md);
-    travel(rec, at.x + 0.5, at.y + 0.5, walking, SOLDIER_SIZE);
-    if (rec.goal === null) rec.goal = 0;
     let foe = null;
     if (!walking) {
       const range = UNIT_DEFS[u.type].range;
       foe = state.enemies.find(e => e.id === u.targetId && tileGap(u, e) <= range)
         || state.enemies.find(e => tileGap(u, e) <= range);
-      if (foe) aim(rec, foe.x - u.x, foe.y - u.y);
     }
     const strikeTime = CONFIG.strikeSeconds || 1;
     // Hugget får svinga klart även när det fällde fienden
     const fighting = !walking && (Boolean(foe) || u.cd > strikeTime * 0.6);
     const p = clamp01(1 - (u.cd || 0) / strikeTime);
 
-    Object.assign(P, REST);
-    const seed = variant * 1.7;
-    idlePose(figureTime, seed);
-    if (role === 'sword') {
-      P.aRx = -0.25; P.aRz = -0.22; P.tool = 1.25;
-      P.aLx = -0.3; P.aLz = 0.2; P.off = 0; P.offYaw = 0.85;
-    } else {
-      P.aLx = -0.45; P.aLz = 0.18; P.off = 0.35;
+    let heading = squadHeading.get(u) ?? 0;
+    for (let i = 0; i < SQUAD.length; i++) {
+      const key = squadKey(u, i);
+      const variant = (String(u.id).charCodeAt(String(u.id).length - 1) + i) % 4;
+      const rec = figureOf(key, { sig: `u${role}.${variant}`, role, variant }, SOLDIER_SIZE);
+      seen.add(key);
+      if (i === 0 && rec.yaw !== null) heading = rec.yaw;
+      const fx = Math.sin(heading), fy = Math.cos(heading); // framåt
+      const o = SQUAD[i];
+      const keepGoal = rec.goal, keepStride = rec.stride;
+      travel(rec, at.x + 0.5 + fx * o.f + fy * o.s, at.y + 0.5 + fy * o.f - fx * o.s, walking, SOLDIER_SIZE);
+      // När truppen står stilla och bara ordnar sig ska figurerna inte vända sig eller ta steg
+      if (!walking) { rec.goal = keepGoal; rec.stride = keepStride; }
+      if (rec.goal === null) rec.goal = 0;
+      if (foe) aim(rec, foe.x - u.x, foe.y - u.y);
+
+      Object.assign(P, REST);
+      const seed = variant * 1.7 + i * 0.9;
+      idlePose(figureTime, seed);
+      if (role === 'sword') {
+        P.aRx = -0.25; P.aRz = -0.22; P.tool = 1.25;
+        P.aLx = -0.3; P.aLz = 0.2; P.off = 0; P.offYaw = 0.85;
+      } else {
+        P.aLx = -0.45; P.aLz = 0.18; P.off = 0.35;
+      }
+      if (rec.move > 0.01) {
+        walkPose(rec.stride, rec.move, false);
+        // Vapenarmarna svänger mindre än tomma händer
+        P.aRx = mix(P.aRx, -0.3 + P.aRx * 0.5, rec.move);
+        P.aLx = mix(P.aLx, -0.4 + P.aLx * 0.3, rec.move);
+      }
+      if (fighting) {
+        if (role === 'sword') slashPose(p);
+        else shootPose(p);
+      }
+      if (role === 'archer') {
+        rec.off.geometry = fighting && p > 0.42
+          ? shape('off-bowDrawn', OFFHAND.bowDrawn)
+          : shape('off-bow', OFFHAND.bow);
+      }
+      apply(rec, SOLDIER_SIZE);
     }
-    if (rec.move > 0.01) {
-      walkPose(rec.stride, rec.move, false);
-      // Vapenarmarna svänger mindre än tomma händer
-      P.aRx = mix(P.aRx, -0.3 + P.aRx * 0.5, rec.move);
-      P.aLx = mix(P.aLx, -0.4 + P.aLx * 0.3, rec.move);
-    }
-    if (fighting) {
-      if (role === 'sword') slashPose(p);
-      else shootPose(p);
-    }
-    if (role === 'archer') {
-      rec.off.geometry = fighting && p > 0.42
-        ? shape('off-bowDrawn', OFFHAND.bowDrawn)
-        : shape('off-bow', OFFHAND.bow);
-    }
-    apply(rec, SOLDIER_SIZE);
+    squadHeading.set(u, heading);
     if (selectedUnitIds.has(u.id) || (liveBoxUnitIds && liveBoxUnitIds.has(u.id))) {
-      placeSelectRing(rec.g.position.x, rec.g.position.z);
+      placeSelectRing(W(at.x + 0.5), W(at.y + 0.5));
     }
   }
 
-  const ENEMY_SIZE = 1.35;
+  const ENEMY_SIZE = 1.1;
   function updateEnemyFigure(e, seen) {
     const id = String(e.id);
     const variant = id.charCodeAt(id.length - 1) % 4;
