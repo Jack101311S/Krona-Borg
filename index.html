@@ -335,6 +335,18 @@
 
   /* Siffror som rader: etikett till vänster, värde till höger */
   .stat-grid { display: flex; flex-direction: column; }
+  .group-list { display: flex; flex-direction: column; }
+  .group-row {
+    display: grid; grid-template-columns: 24px 1fr auto auto; align-items: center; gap: 10px;
+    padding: 8px 4px; min-height: 44px; background: none; border: 0; border-bottom: 1px dotted var(--ink-2);
+    font: inherit; color: inherit; text-align: left; cursor: pointer;
+  }
+  .group-row:hover { background: var(--paper-2); }
+  .group-name { font-family: var(--serif); }
+  .group-have { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .group-rate { min-width: 40px; text-align: right; font-size: 13px; font-variant-numeric: tabular-nums; }
+  .group-have.neg, .group-rate.neg { color: var(--bad); }
+  .group-rate.pos { color: var(--good); }
   .stat-box { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 8px 0; border-bottom: 1px dotted var(--ink-2); }
   .stat-label { font-size: 14px; color: var(--ink-2); }
   .stat-num { font-family: var(--serif); font-size: 18px; font-weight: 700; white-space: nowrap; }
@@ -4065,6 +4077,14 @@ const HUD_RES = [
   { id: 'Weapons', key: 'weapons', name: 'Vapen', inspect: 'weapons', icon: 'weapons' },
   { id: 'Armor', key: 'armor', name: 'Rustning', inspect: 'armor', icon: 'armor' }
 ];
+// Samlingsrutor i toppraden: en ruta för all mat och en för utrustning
+const HUD_GROUPS = [
+  { id: 'Food', key: 'food', name: 'Mat', icon: 'bread', members: ['wheat', 'bread', 'fish', 'apples', 'meat', 'beer'] },
+  { id: 'Gear', key: 'gear', name: 'Utrustning', icon: 'tools', members: ['tools', 'armor', 'weapons'] }
+];
+const hudGroupOf = key => HUD_GROUPS.find(g => g.members.includes(key));
+// Ordningen i toppraden: en vanlig resurs eller en samlingsruta
+const HUD_LAYOUT = ['gold', 'wood', 'stone', 'food', 'iron', 'charcoal', 'gear'];
 const RES_BLURB = {
   gold: 'Skatt ger guld. Soldater tar guld.',
   wheat: 'Åkrar ger vete. Bageri och bryggeri tar vete.',
@@ -6606,6 +6626,7 @@ function resourceSheetHtml(key, econ) {
   const inc = econ[`${key}Inc`];
   const used = econ[`${key}Used`];
   const sign = n => `${n >= 0 ? '+' : ''}${perSeason(n)}`;
+  const grp = hudGroupOf(key);
   return `
       <div class="sheet-header">
         <div class="sheet-title-wrap">
@@ -6626,6 +6647,41 @@ function resourceSheetHtml(key, econ) {
       </div>
       ${fullNote([key])}
       ${TRADE_GOODS[key] ? tradeSection([key]) : ''}
+      ${grp ? `<button type="button" class="act-btn" id="sheetBackBtn" data-back="${grp.key}">‹ ${grp.name}</button>` : ''}
+  `;
+}
+// Samlingsrutan: varje resurs i gruppen med lager och förändring. Tryck på en rad för detaljer.
+function groupSheetHtml(gkey, econ) {
+  const g = HUD_GROUPS.find(x => x.key === gkey);
+  if (!g) return '';
+  const rows = g.members.map(k => {
+    const r = HUD_RES.find(x => x.key === k);
+    const have = Math.floor(state[k] || 0);
+    const cap = state.castle ? storeCap(k) : null;
+    const net = resourceRate(econ, k);
+    const n = perSeason(net);
+    const full = state.castle && isFull(k);
+    return `<button type="button" class="group-row" data-res="${k}">
+        <span class="group-ico">${svgIcon(r.icon, 20)}</span>
+        <span class="group-name">${r.name}</span>
+        <span class="group-have ${full ? 'neg' : ''}">${have}${cap == null ? '' : ` / ${cap}`}</span>
+        <span class="group-rate ${net >= 0 ? 'pos' : 'neg'}">${net >= 0 ? '+' : ''}${n}</span>
+      </button>`;
+  }).join('');
+  const total = g.members.reduce((n, k) => n + Math.floor(state[k] || 0), 0);
+  return `
+      <div class="sheet-header">
+        <div class="sheet-title-wrap">
+          <div class="b-icon-box">${svgIcon(g.icon, 24)}</div>
+          <div>
+            <div class="sheet-title">${g.name}</div>
+            <div class="sheet-sub">Totalt ${total}. Förändring per årstid till höger.</div>
+          </div>
+        </div>
+        <button type="button" class="close-x" id="sheetCloseBtn">&times;</button>
+      </div>
+      <div class="group-list">${rows}</div>
+      ${g.key === 'food' ? fullNote(g.members) : ''}
   `;
 }
 
@@ -6789,6 +6845,8 @@ function openHudSheet(key) {
       ${personButton()}
       <div class="sheet-sub">Folket arbetar i byggnaderna och betalar skatt. ${finishedBarracks().length ? 'Soldater värvar du i kasernen.' : 'Bygg en kasern för att värva soldater.'}</div>
     `;
+  } else if (HUD_GROUPS.some(g => g.key === key)) {
+    html = groupSheetHtml(key, econ);
   } else if (HUD_RES.some(r => r.key === key)) {
     html = resourceSheetHtml(key, econ);
   } else {
@@ -6799,6 +6857,14 @@ function openHudSheet(key) {
   modal.classList.add('open');
 
   document.getElementById('sheetCloseBtn')?.addEventListener('click', closeAllDrawers);
+  modal.querySelectorAll('.group-row').forEach(row => row.addEventListener('click', () => {
+    sound.click();
+    openHudSheet(row.getAttribute('data-res'));
+  }));
+  document.getElementById('sheetBackBtn')?.addEventListener('click', e => {
+    sound.click();
+    openHudSheet(e.currentTarget.getAttribute('data-back'));
+  });
   document.getElementById('taxDownBtn')?.addEventListener('click', () => {
     state.taxRate = normalizeTax(taxInfo(state.taxRate).pct - 5);
     sound.click();
@@ -7026,6 +7092,7 @@ function updateHud() {
 
   const HUD_NAMES = Object.fromEntries([
     ...HUD_RES.map(r => [r.id, r.name]),
+    ...HUD_GROUPS.map(g => [g.id, g.name]),
     ['Pop', 'Folk'], ['Happy', 'Glädje'], ['Health', 'Hälsa'], ['Season', 'Tid']
   ]);
   const show = (key, value, text, change) => {
@@ -7047,6 +7114,15 @@ function updateHud() {
     chip.classList.toggle('full', full);
     chip.classList.remove('lost');
     if (state.castle) chip.title += ` ${Math.floor(state[r.key] || 0)} av ${storeCap(r.key)}`;
+  }
+  for (const g of HUD_GROUPS) {
+    const total = g.members.reduce((n, k) => n + Math.floor(state[k] || 0), 0);
+    show(g.id, String(total), '', 0);
+    const chip = document.getElementById(`val${g.id}`)?.closest('.hud-chip');
+    if (!chip) continue;
+    const anyFull = !!state.castle && g.members.some(k => isFull(k));
+    chip.classList.toggle('full', anyFull);
+    chip.title += ': ' + g.members.map(k => `${HUD_NAMES[HUD_RES.find(r => r.key === k).id]} ${Math.floor(state[k] || 0)}`).join(', ');
   }
   show('Pop', `${state.pop}/${cap}`, `${getWorkforce().free} lediga`, 0);
   show('Happy', `${Math.round(state.happiness)}`, '', 0);
@@ -7711,13 +7787,14 @@ document.getElementById('startLoadBtn').addEventListener('click', handleStartLoa
 
 function initIcons() {
   const hud = document.getElementById('topHud');
-  hud.innerHTML = HUD_RES.map(r => `
-    <button type="button" class="hud-chip" data-inspect="${r.inspect}">
+  const hudItems = HUD_LAYOUT.map(k => HUD_GROUPS.find(g => g.key === k) || HUD_RES.find(r => r.key === k));
+  hud.innerHTML = hudItems.map(r => `
+    <button type="button" class="hud-chip" data-inspect="${r.inspect || r.key}">
       <span class="hud-icon" id="hudIcon${r.id}"></span>
       <span class="hud-val" id="val${r.id}">–</span>
       <span class="hud-sub" id="sub${r.id}"></span>
     </button>`).join('');
-  for (const r of HUD_RES) document.getElementById(`hudIcon${r.id}`).innerHTML = svgIcon(r.icon, 20);
+  for (const r of hudItems) document.getElementById(`hudIcon${r.id}`).innerHTML = svgIcon(r.icon, 20);
   bindHudInspect();
   document.getElementById('hudIconPop').innerHTML = svgIcon('pop', 20);
   document.getElementById('hudIconHappy').innerHTML = svgIcon('happy', 20);
