@@ -2271,8 +2271,11 @@ function walkTo(v, tile, mode) {
   const path = walkPath(here, tile);
   if (!path) { v.wait = 3; v.mode = 'new'; return; }
   // Mitt på rutorna längs vägen, och framför huset när man är framme
+  // Sista stoppet är framför dörren (eller på stigen från den) om byggnaden har en, annars i rutans sydöstra del
+  const a = anchorOf(tile.x, tile.y);
+  const door = window.View3D?.doorSpot?.(a.x, a.y);
   v.path = path.map((t, i) => i === path.length - 1
-    ? { x: t.x + 0.8 + v.ox, y: t.y + 0.7 + v.oy }
+    ? (door ? { x: door.x + v.ox * 0.4, y: door.y + v.oy * 0.4 } : { x: t.x + 0.8 + v.ox, y: t.y + 0.7 + v.oy })
     : { x: t.x + 0.5 + v.ox, y: t.y + 0.5 + v.oy });
   v.mode = mode;
 }
@@ -11232,6 +11235,18 @@ function doorCandidates(t, b, variant) {
   }
   return out;
 }
+// Var man står när man är framme vid en byggnad: strax utanför dörren, helst en som har en väg utanför.
+// Ger null om byggnaden inte har någon dörr (eller inte är ritad än).
+function doorSpot(gx, gy) {
+  const entry = buildings.get(`${gx},${gy}`);
+  if (!entry || !entry.cands || !entry.cands.length || !state) return null;
+  const roadOutside = c => {
+    const nb = state.tiles[c.ny]?.[c.nx]?.building;
+    return Boolean(nb && nb.type === 'road' && !nb.build);
+  };
+  const c = entry.cands.find(roadOutside) || entry.cands[0];
+  return { x: c.x + Math.sin(c.yaw) * 0.14, y: c.z + Math.cos(c.yaw) * 0.14 };
+}
 function syncDoorPaths(entry, t, b) {
   if (b.type === 'road' || isWallType(b.type)) return;
   if (entry.candRot !== (b.rot || 0)) {
@@ -12835,7 +12850,7 @@ function rotateView(angle) {
   camera.position.copy(controls.target).add(off);
   controls.update();
 }
-window.View3D = { render, pick, project, preview, focusMap, focusCastle: focusCastleView, rotateView, camera, controls };
+window.View3D = { render, pick, project, preview, doorSpot, focusMap, focusCastle: focusCastleView, rotateView, camera, controls };
 
 // Hindra webbläsaren från att zooma hela sidan med två fingrar (iOS)
 ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault()));
