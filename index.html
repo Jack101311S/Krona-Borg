@@ -985,7 +985,7 @@ const BUILD_DEFS = {
     cat: 'food',
     name: 'Väderkvarn',
     shortDesc: 'Mal vete och ökar skörden hos intilliggande åkrar och bagerier.',
-    yieldText: '+6 vete · Boost',
+    yieldText: '+6 vete · bonus',
     cost: { wood: 5 },
     maxHp: 110,
     popCap: 0
@@ -1027,7 +1027,7 @@ const BUILD_DEFS = {
     id: 'pasture',
     cat: 'food',
     name: 'Fårhage',
-    shortDesc: 'Får ger kött och lite glädje (ullen säljs inte som egen vara). Tar 2×2 rutor.',
+    shortDesc: 'Får ger kött och lite glädje. Tar 2×2 rutor.',
     yieldText: '+6 kött/årstid',
     cost: { wood: 10 },
     maxHp: 85,
@@ -1227,7 +1227,7 @@ const BUILD_DEFS = {
     id: 'brewery',
     cat: 'economy',
     name: 'Bryggeri',
-    shortDesc: 'Brygger öl av vete. Öl höjer glädjen, det är inte mat.',
+    shortDesc: 'Brygger öl av vete. Öl höjer glädjen men mättar inte.',
     yieldText: '-14 vete → +11 öl',
     cost: { wood: 10, stone: 5 },
     maxHp: 120,
@@ -1287,7 +1287,7 @@ const BUILD_DEFS = {
     id: 'market',
     cat: 'economy',
     name: 'Marknad',
-    shortDesc: 'Torgfest och glädje till bostäder inom räckvidd. Ingen handel och inget guld per årstid.',
+    shortDesc: 'Torgfest som höjer glädjen i bostäder inom räckvidd. Ger inget guld.',
     yieldText: 'glädje · fest',
     cost: { wood: 10, stone: 5 },
     maxHp: 125,
@@ -1324,7 +1324,7 @@ const BUILD_DEFS = {
     id: 'wall',
     cat: 'defense',
     name: 'Försvarsmur',
-    shortDesc: 'Tandad stenmur som kopplar ihop med grannmurar och stoppar fiender. Kan även byggas om från trämur.',
+    shortDesc: 'Stenmur som kopplar ihop med grannmurar och stoppar fiender. Byggs även om från trämur.',
     yieldText: '360 HP skydd',
     cost: { stone: 4 },
     maxHp: 360,
@@ -2956,7 +2956,7 @@ function getBuildingTileEffect(x, y, overrideLevel = null, s = state) {
       if (nb.building && !nb.building.build && nb.building.type === 'bakery') nearBakeries++;
     }
     const w = Math.round((2 + (nearFarms + nearBakeries) * 2) * lvlMult * season.harvestMult * roadMult);
-    lines.push(`+${goods(w)} vete/årstid · Boostar intilliggande gårdar/bagerier`);
+    lines.push(`+${goods(w)} vete/årstid · Höjer skörden hos intilliggande gårdar och bagerier`);
     if (nearFarms > 0) synergi.push(`Stärker ${nearFarms} intilliggande veteåker`);
     if (nearBakeries > 0) synergi.push(`+${goods(nearBakeries * 2)} bröd till intilliggande bageri`);
   } else if (b.type === 'bakery') {
