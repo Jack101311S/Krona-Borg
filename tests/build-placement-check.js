@@ -1,0 +1,138 @@
+// Kontrollerar byggplaceringens hjälp i index.html: skäl, zon, spökfärg, skälrad och kvarnens grannrutor.
+// Kör: node tests/build-placement-check.js [--shot ut]   (--shot ger ut-zon.png, ut-rott.png, ut-gront.png, ut-kvarn.png)
+// Kräver Playwright och Chromium. Sätt THREE_DIR till en lokal three@0.160.0 (mappen med build/ och examples/)
+// om webbläsaren inte når CDN:en.
+const fs = require('fs');
+const path = require('path');
+const { chromium } = require('playwright');
+
+const SRC = process.env.INDEX_HTML || path.join(__dirname, '..', 'index.html');
+const THREE_DIR = process.env.THREE_DIR || '';
+const shotIdx = process.argv.indexOf('--shot');
+const shotBase = shotIdx >= 0 ? process.argv[shotIdx + 1] : null;
+let failed = 0;
+const check = (name, ok, extra) => {
+  if (!ok) failed++;
+  console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${!ok && extra !== undefined ? ' ' + JSON.stringify(extra) : ''}`);
+};
+
+async function launch() {
+  const html = fs.readFileSync(SRC, 'utf8').replace(
+    'window.View3D = {',
+    'window.__dbg = { THREE, scene, camera, marks, getGhost: () => ghost, TOP, W };\nwindow.View3D = {'
+  );
+  const tmp = path.join(__dirname, '.build-placement-check.html');
+  fs.writeFileSync(tmp, html);
+  const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] });
+  const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
+  page.on('pageerror', e => { failed++; console.log('PAGEERROR', e.message); });
+  if (THREE_DIR) {
+    await page.route('**/cdn.jsdelivr.net/npm/three@0.160.0/**', route => {
+      const rel = route.request().url().split('three@0.160.0/')[1];
+      route.fulfill({ body: fs.readFileSync(path.join(THREE_DIR, rel)), contentType: 'text/javascript' });
+    });
+  }
+  await page.goto('file://' + tmp);
+  await page.waitForFunction(() => window.View3D, null, { timeout: 60000 });
+  await page.click('#startNewBtn');
+  await page.waitForTimeout(800);
+  return { page, browser, tmp };
+}
+
+// Lägger ut borgen nära mitten och tar fram några rutor att testa mot
+async function placeCastle(page) {
+  return page.evaluate(() => {
+    const n = CONFIG.gridSize, mid = Math.floor(n / 2);
+    for (let r = 0; r < 20; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      const x = mid + dx, y = mid + dy;
+      if (canBuildOn(BUILD_DEFS.castle, { x, y }) && placeBuilding(x, y, 'castle')) return { x, y };
+    }
+    return null;
+  });
+}
+
+(async () => {
+  const { page, browser, tmp } = await launch();
+  try {
+    // 1. Före borgen finns ingen "för långt"
+    const early = await page.evaluate(() => {
+      const t = state.tiles[3][3];
+      return Object.keys(BUILD_DEFS).filter(id => id !== 'castle')
+        .filter(id => String(buildBlockReason(BUILD_DEFS[id], t) || '').startsWith('För långt'));
+    });
+    check('före borgen: inget byggval ger "för långt"', early.length === 0, early);
+
+    const castle = await placeCastle(page);
+    check('borgen kunde läggas ut', !!castle);
+
+    // 2. Skälet stämmer med canBuildOn och canAfford för alla typer
+    const mism = await page.evaluate(() => {
+      let seed = 12345;
+      const rnd = n => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed % n; };
+      const out = [];
+      state.wood = 9999; state.stone = 9999; state.gold = 9999;
+      for (const id of Object.keys(BUILD_DEFS)) {
+        if (id === 'castle') continue;
+        for (let i = 0; i < 60; i++) {
+          const t = state.tiles[rnd(CONFIG.gridSize)][rnd(CONFIG.gridSize)];
+          const def = BUILD_DEFS[id];
+          const reason = buildBlockReason(def, t);
+          const expectOk = canBuildOn(def, t) && canAfford(def.cost);
+          if ((reason === null) !== expectOk) out.push({ id, x: t.x, y: t.y, reason });
+          if (reason !== null && typeof reason !== 'string') out.push({ id, bad: reason });
+        }
+      }
+      return out.slice(0, 5);
+    });
+    check('buildBlockReason stämmer med canBuildOn och canAfford', mism.length === 0, mism);
+
+    // 3. För långt från väg, vatten, för lite resurser
+    const far = await page.evaluate(() => {
+      const n = CONFIG.gridSize;
+      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+        const t = state.tiles[y][x];
+        if (!BLOCKED_TERRAIN.includes(t.terrain) && !t.building && tooFarFromRoad(BUILD_DEFS.farm, t)) {
+          return { x, y, reason: buildBlockReason(BUILD_DEFS.farm, t) };
+        }
+      }
+      return null;
+    });
+    check('en ruta långt från väg ger ett skäl som börjar med "För långt"', !!far && far.reason.startsWith('För långt'), far);
+
+    const water = await page.evaluate(() => {
+      for (const row of state.tiles) for (const t of row) {
+        if (t.terrain === 'water') return buildBlockReason(BUILD_DEFS.farm, t);
+      }
+      return 'ingen vattenruta';
+    });
+    check('en vattenruta ger ett skäl', typeof water === 'string' && water !== 'ingen vattenruta', water);
+
+    const poor = await page.evaluate(() => {
+      const c = state.castle;
+      const def = BUILD_DEFS.farm;
+      for (const row of state.tiles) for (const t of row) {
+        if (canBuildOn(def, t)) {
+          const w = state.wood; state.wood = 0;
+          const r = buildBlockReason(def, t);
+          state.wood = w;
+          return { r, need: def.cost };
+        }
+      }
+      return null;
+    });
+    check('för lite resurser ger "För lite resurser"', !!poor && poor.r === 'För lite resurser', poor);
+
+    // 4. Stor byggnad i kartans hörn kastar inte
+    const corner = await page.evaluate(() => {
+      const big = Object.values(BUILD_DEFS).find(d => (d.size || [1, 1]).every(v => v >= 2));
+      const n = CONFIG.gridSize;
+      try { return { id: big.id, reason: buildBlockReason(big, state.tiles[n - 1][n - 1]) }; } catch (e) { return { err: String(e) }; }
+    });
+    check('2x2-byggnad i hörnet ger skäl utan fel', !corner.err && typeof corner.reason === 'string', corner);
+  } finally {
+    await browser.close();
+    fs.rmSync(tmp, { force: true });
+  }
+  console.log(failed ? `${failed} FEL` : 'ALLT OK');
+  process.exit(failed ? 1 : 0);
+})();

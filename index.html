@@ -4083,6 +4083,29 @@ function canBuildOn(def, tile) {
   return true;
 }
 
+// Skälet till att man inte kan bygga här, som text. null = det går och man har råd.
+// Följer samma ordning som canBuildOn, så texten och regeln hålls ihop.
+function buildBlockReason(def, tile) {
+  if (!def || !tile) return 'Kan inte bygga här';
+  if (canBuildOn(def, tile)) return canAfford(def.cost) ? null : 'För lite resurser';
+  if (def.id === 'castle') return 'Borgen kan inte stå här';
+  if (tile.x === undefined) return 'Kan inte bygga här';
+  const cells = def.size ? footprint(tile.x, tile.y, def.id, pendingBuildRot) : [[tile.x, tile.y]];
+  for (const [x, y] of cells) {
+    const t = state?.tiles[y]?.[x];
+    if (!t) return 'Rutan är blockerad';
+    if (t.building || t.chop) return 'Rutan är upptagen';
+    if (BLOCKED_TERRAIN.includes(t.terrain)) return 'Rutan är blockerad';
+    if (state && enemyAt(x, y)) return 'Fiender i vägen';
+  }
+  if (tooFarFromRoad(def, tile)) return `För långt från väg eller borg (högst ${BUILD_RANGE} rutor)`;
+  if (def.id === 'quarry') return 'Måste stå intill berg';
+  if (def.id === 'ironmine') return 'Måste stå intill järnberg';
+  if (def.id === 'lumber') return `Kräver skog inom ${CONFIG.lumberRange} rutor`;
+  if (def.id === 'fishery' || def.id === 'harbor') return 'Måste stå intill vatten';
+  return 'Kan inte bygga här';
+}
+
 function plantSites(s = state) {
   return s.tiles.flat().filter(t => t.sprout && t.sprout.planted === false && !t.building);
 }
@@ -4320,7 +4343,7 @@ function placeBuilding(x, y, buildId) {
   const def = BUILD_DEFS[buildId];
   const tile = state.tiles[y][x];
   if (!canBuildOn(def, tile)) {
-    showToast(tooFarFromRoad(def, tile) ? `För långt från väg eller borg (högst ${BUILD_RANGE} rutor)` : 'Kan inte bygga här');
+    showToast(buildBlockReason(def, tile) || 'Kan inte bygga här');
     return false;
   }
   if (buildId === 'stoneroad' && isWoodRoad(tile)) {
