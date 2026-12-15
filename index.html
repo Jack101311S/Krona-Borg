@@ -429,6 +429,14 @@
     transition: opacity 0.2s ease-out;
   }
   .toast.show { opacity: 1; }
+  .place-tip {
+    top: 0; left: 0;
+    transform: translate(-50%, -100%);
+    opacity: 1;
+    font-size: 13px;
+    padding: 5px 10px;
+    white-space: nowrap;
+  }
   .bar-btn:disabled { opacity: 0.5; }
   .hud-sub:empty { display: none; }
   .trade-box {
@@ -776,6 +784,7 @@
 </div>
 
 <div class="toast" id="toast"></div>
+<div class="toast place-tip" id="placeTip" style="display:none"></div>
 
 <!-- Flytande placerings- & bekräftelsepanel -->
 <section class="place-panel" id="placePanel">
@@ -12085,6 +12094,22 @@ function tintGhost() {
   const mat = def && tile && canBuildOn(def, tile) && canAfford(def.cost) ? ghostOkMat : ghostBadMat;
   ghost.traverse(o => { if (o.isMesh && o.material !== mat) o.material = mat; });
 }
+// Skälet till rött spöke, som en rad ovanför markören
+const placeTipEl = document.getElementById('placeTip');
+const placeTipVec = new THREE.Vector3();
+function syncPlaceTip() {
+  const def = selectedBuildId ? BUILD_DEFS[selectedBuildId] : null;
+  const tile = def && pendingBuildTile && state?.tiles[pendingBuildTile.y]?.[pendingBuildTile.x];
+  const reason = tile ? buildBlockReason(def, tile) : null;
+  if (!reason) { placeTipEl.style.display = 'none'; return; }
+  const [gw, gh] = sizeOf(selectedBuildId, 0);
+  placeTipVec.set(W(pendingBuildTile.x + gw / 2), TOP + 1.2, W(pendingBuildTile.y + gh / 2)).project(camera);
+  const r = renderer.domElement.getBoundingClientRect();
+  placeTipEl.textContent = reason;
+  placeTipEl.style.left = (r.left + (placeTipVec.x * 0.5 + 0.5) * r.width) + 'px';
+  placeTipEl.style.top = (r.top + (-placeTipVec.y * 0.5 + 0.5) * r.height) + 'px';
+  placeTipEl.style.display = 'block';
+}
 function syncGhost() {
   const rot = selectedBuildId && canRotateType(selectedBuildId) ? pendingBuildRot : 0;
   const sig = selectedBuildId && pendingBuildTile ? `${selectedBuildId}.${pendingBuildTile.x}.${pendingBuildTile.y}.${rot}` : '';
@@ -12212,6 +12237,7 @@ function syncMarks(threats, t) {
   } else {
     frameMat.color.set('#ffe566');
   }
+  syncPlaceTip();
 }
 
 /* ---------- Människor ---------- */

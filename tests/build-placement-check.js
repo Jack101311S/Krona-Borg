@@ -193,6 +193,31 @@ async function placeCastle(page) {
       await aim(pick.ok, 999); await page.screenshot({ path: shotBase + '-gront.png' });
       await aim(pick.bad, 999); await page.screenshot({ path: shotBase + '-rott.png' });
     }
+
+    // 7. Skälrad vid markören
+    const tip = () => page.evaluate(() => {
+      const e = document.getElementById('placeTip');
+      return e ? { shown: getComputedStyle(e).display !== 'none', text: e.textContent } : null;
+    });
+    await aim(pick.bad, 999);
+    const tBad = await tip();
+    const wantBad = await page.evaluate(t => buildBlockReason(BUILD_DEFS.farm, state.tiles[t.y][t.x]), pick.bad);
+    check('skälrad visas på ogiltig ruta med skälets text', !!tBad && tBad.shown && tBad.text === wantBad, { tBad, wantBad });
+    await aim(pick.ok, 999);
+    const tOk = await tip();
+    check('ingen skälrad på giltig ruta', !!tOk && !tOk.shown, tOk);
+    await page.evaluate(() => { selectedBuildId = null; pendingBuildTile = null; });
+    await page.waitForTimeout(300);
+    const tNone = await tip();
+    check('skälrad döljs när ingen byggnad är vald', !!tNone && !tNone.shown, tNone);
+    await page.evaluate(() => {
+      const big = Object.values(BUILD_DEFS).find(d => (d.size || [1, 1]).every(v => v >= 2));
+      const n = CONFIG.gridSize;
+      selectedBuildId = big.id; pendingBuildTile = { x: n - 1, y: n - 1 };
+    });
+    await page.waitForTimeout(400);
+    const tCorner = await tip();
+    check('2x2 i kartans hörn ger skälrad utan fel', !!tCorner && tCorner.shown && tCorner.text.length > 0, tCorner);
   } finally {
     await browser.close();
     fs.rmSync(tmp, { force: true });
