@@ -190,6 +190,24 @@ async function placeCastle(page) {
     const gBad = await aim(pick.bad, 999);
     check('spöket är rött på vatten', !!gBad && gBad.cols.length === 1 && gBad.cols[0] === RED, gBad);
 
+    // 6b. Bro på vatten kostar mer än väg: skäl och spöke ska följa det riktiga priset
+    const bridgeTile = await page.evaluate(() => {
+      for (const row of state.tiles) for (const t of row) {
+        if (canBuildOn(BUILD_DEFS.road, t) && t.terrain === 'water') return { x: t.x, y: t.y, need: costFor('road', t) };
+      }
+      return null;
+    });
+    check('hittade en vattenruta där bro kan börjas', !!bridgeTile && bridgeTile.need.wood > 1, bridgeTile);
+    if (bridgeTile) {
+      const reasonAt = w => page.evaluate(({ t, w }) => { state.wood = w; return buildBlockReason(BUILD_DEFS.road, state.tiles[t.y][t.x]); }, { t: bridgeTile, w });
+      check('bro: för lite trä ger "För lite resurser"', (await reasonAt(bridgeTile.need.wood - 1)) === 'För lite resurser');
+      check('bro: tillräckligt med trä ger null', (await reasonAt(bridgeTile.need.wood)) === null);
+      await page.evaluate(({ t }) => { selectedInspectTile = null; selectedBuildId = 'road'; pendingBuildTile = { x: t.x, y: t.y }; state.wood = t.need.wood - 1; }, { t: bridgeTile });
+      await page.waitForTimeout(400);
+      const gb = await ghostInfo();
+      check('bro: spöket är rött när man saknar bropriset', !!gb && gb.cols.length === 1 && gb.cols[0] === RED, gb);
+    }
+
     // 7. Skälrad vid markören
     const tip = () => page.evaluate(() => {
       const e = document.getElementById('placeTip');

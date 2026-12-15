@@ -4128,7 +4128,7 @@ function canBuildOn(def, tile) {
 // Följer samma ordning som canBuildOn, så texten och regeln hålls ihop.
 function buildBlockReason(def, tile) {
   if (!def || !tile) return 'Kan inte bygga här';
-  if (canBuildOn(def, tile)) return canAfford(def.cost) ? null : 'För lite resurser';
+  if (canBuildOn(def, tile)) return canAfford(costFor(def.id, tile)) ? null : 'För lite resurser';
   if (def.id === 'castle') return 'Borgen kan inte stå här';
   if (tile.x === undefined) return 'Kan inte bygga här';
   const cells = def.size ? footprint(tile.x, tile.y, def.id, pendingBuildRot) : [[tile.x, tile.y]];
@@ -12095,7 +12095,7 @@ function tintGhost() {
   if (!ghost) return;
   const def = BUILD_DEFS[selectedBuildId];
   const tile = pendingBuildTile && state?.tiles[pendingBuildTile.y]?.[pendingBuildTile.x];
-  const mat = def && tile && canBuildOn(def, tile) && canAfford(def.cost) ? ghostOkMat : ghostBadMat;
+  const mat = def && tile && canBuildOn(def, tile) && canAfford(costFor(def.id, tile)) ? ghostOkMat : ghostBadMat;
   ghost.traverse(o => { if (o.isMesh && o.material !== mat) o.material = mat; });
 }
 // Skälet till rött spöke, som en rad ovanför markören
@@ -12241,7 +12241,7 @@ function syncMarks(threats, t) {
   const focus = selDef ? pendingBuildTile : selectedInspectTile;
   selectFrame.visible = Boolean(focus);
   if (focus) {
-    const validBuild = !selDef || (canBuildOn(selDef, state.tiles[focus.y][focus.x]) && canAfford(selDef.cost));
+    const validBuild = !selDef || (canBuildOn(selDef, state.tiles[focus.y][focus.x]) && canAfford(costFor(selDef.id, state.tiles[focus.y][focus.x])));
     frameMat.color.set(validBuild ? '#ffe566' : '#ef4444');
     selectFrame.position.set(W(focus.x + 0.5), TOP + 0.09 + Math.sin(t * 5) * 0.015, W(focus.y + 0.5));
   } else {
