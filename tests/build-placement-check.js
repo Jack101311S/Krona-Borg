@@ -218,6 +218,44 @@ async function placeCastle(page) {
     await page.waitForTimeout(400);
     const tCorner = await tip();
     check('2x2 i kartans hörn ger skälrad utan fel', !!tCorner && tCorner.shown && tCorner.text.length > 0, tCorner);
+
+    // 8. Väderkvarnen: grannrutor markeras, åkrar starkare
+    const spot = await page.evaluate(() => {
+      const n = CONFIG.gridSize, c = state.castle;
+      let best = null;
+      for (let y = 1; y < n - 1; y++) for (let x = 1; x < n - 1; x++) {
+        const t = state.tiles[y][x];
+        if (!canBuildOn(BUILD_DEFS.mill, t)) continue;
+        const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => state.tiles[y + dy][x + dx]);
+        if (nb.some(q => q.building)) continue;
+        const d = Math.abs(x - c.x) + Math.abs(y - c.y);
+        if (!best || d < best.d) best = { x, y, d };
+      }
+      return best;
+    });
+    const marksFor = async tile => {
+      await page.evaluate(t => { selectedInspectTile = null; selectedBuildId = 'mill'; pendingBuildTile = t; }, tile);
+      await page.waitForTimeout(400);
+      return page.evaluate(() => window.__dbg.marks.count);
+    };
+    const base = await marksFor(null);
+    const millInfo = await page.evaluate(t => { pendingBuildTile = t; const i = getActiveTowerRangeInfo(); return i && { range: i.range, cells: i.cells.length }; }, spot);
+    check('kvarn vald ger räckvidd 1', !!millInfo && millInfo.range === 1, millInfo);
+    check('kvarn: fotavtryck och fyra grannrutor markeras', (await marksFor(spot)) - base === 5);
+    await page.evaluate(t => { state.tiles[t.y][t.x + 1].building = { type: 'farm', level: 1, hp: 50, maxHp: 50 }; }, spot);
+    check('kvarn: åker bland grannarna får en extra markering', (await marksFor(spot)) - base === 6);
+    await page.evaluate(t => { state.tiles[t.y][t.x + 1].building = { type: 'farm', level: 1, hp: 50, maxHp: 50, build: { left: 3 } }; }, spot);
+    check('kvarn: åker under byggnation får ingen extra markering', (await marksFor(spot)) - base === 5);
+    const edge = await marksFor({ x: 0, y: 0 });
+    check('kvarn i kartans hörn: fotavtryck och två grannrutor', edge - base === 3, edge - base);
+    const built = await page.evaluate(t => {
+      state.tiles[t.y][t.x + 1].building = null;
+      state.tiles[t.y][t.x].building = { type: 'mill', level: 1, hp: 100, maxHp: 100 };
+      selectedBuildId = null; pendingBuildTile = null; selectedInspectTile = { x: t.x, y: t.y };
+      const i = getActiveTowerRangeInfo();
+      return i && i.range;
+    }, spot);
+    check('vald byggd kvarn visar samma räckvidd', built === 1, built);
   } finally {
     await browser.close();
     fs.rmSync(tmp, { force: true });

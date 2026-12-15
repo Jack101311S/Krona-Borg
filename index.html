@@ -7676,12 +7676,13 @@ function spawnBurst(gx, gy, color, count = 10) {
 function getActiveTowerRangeInfo() {
   const info = (type, level, x, y, rot) => {
     const tower = type === 'tower' || type === 'castle';
+    // Kvarnens bonus gäller åkrar på de fyra rutorna intill (se neighbors), alltså avstånd 1
     const range = tower
       ? ((type === 'castle' ? 4.2 : 3.6) + (Math.max(1, level) - 1) * 0.7)
-      : auraRangeOf({ type, level });
+      : type === 'mill' ? 1 : auraRangeOf({ type, level });
     if (!range) return null;
     return {
-      x, y, range,
+      type, x, y, range,
       cells: footprint(x, y, type, rot || 0),
       color: tower ? '#38bdf8' : '#f5d76e'
     };
@@ -12210,6 +12211,12 @@ function syncMarks(threats, t) {
       let d = Infinity;
       for (const [cx, cy] of cells) d = Math.min(d, Math.hypot(tile.x - cx, tile.y - cy));
       if (d <= range.range) mark(tile.x, tile.y, range.color || '#38bdf8', 0.005);
+    }
+    if (range.type === 'mill') {
+      for (const [cx, cy] of cells) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nb = state.tiles[cy + dy]?.[cx + dx];
+        if (nb?.building?.type === 'farm' && !nb.building.build) mark(nb.x, nb.y, '#a3e635', 0.008);
+      }
     }
   }
   const selectedUnits = getSelectedUnits();
