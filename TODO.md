@@ -2,11 +2,11 @@
 
 ## Klart
 - [x] Vete ut ur matmenyn, egen ruta i toppraden (PR #4)
+- [x] Visa var man kan bygga och var det är för långt från en väg (zon med kantlinje)
+- [x] Byggnadens modell blir grön eller röd, med skälet som text vid markören
+- [x] Väderkvarnen visar sin effekt (grannrutorna, åkrar lyser starkare)
 
 ## Gränssnitt och byggplacering
-- [ ] Visa var man kan bygga och var det är för långt från en väg
-- [ ] Gröna overlayen är konstig: byggnadens modell ska bli grön eller röd (alla färger i modellen blir den färgen)
-- [ ] Väderkvarnen ska också visa sin range
 - [ ] Gör borgen mer pampig
 - [ ] Nytt sätt att rita fler byggnader
 

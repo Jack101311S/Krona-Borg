@@ -4136,6 +4136,9 @@ function buildBlockReason(def, tile) {
     const t = state?.tiles[y]?.[x];
     if (!t) return 'Rutan är blockerad';
     if (t.building || t.chop) return 'Rutan är upptagen';
+    if (t.terrain === 'water' || t.terrain === 'bridge') return 'Ligger i vatten';
+    if (t.terrain === 'mountain' || t.terrain === 'ironhill') return 'Berg i vägen';
+    if (t.terrain === 'forest') return 'Skog i vägen';
     if (BLOCKED_TERRAIN.includes(t.terrain)) return 'Rutan är blockerad';
     if (state && enemyAt(x, y)) return 'Fiender i vägen';
   }
@@ -12200,7 +12203,7 @@ function syncMarks(threats, t) {
         const d = dist[tile.y * gn + tile.x];
         if (d <= BUILD_RANGE || d > BUILD_RANGE + 6) continue;
         if (tile.building || BLOCKED_TERRAIN.includes(tile.terrain)) continue;
-        mark(tile.x, tile.y, d === BUILD_RANGE + 1 ? '#ef4444' : '#7f1d1d', 0.003);
+        mark(tile.x, tile.y, d === BUILD_RANGE + 1 ? '#ef4444' : '#7c3aed', 0.003);
       }
     }
   }

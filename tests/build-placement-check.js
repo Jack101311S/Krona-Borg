@@ -108,7 +108,7 @@ async function placeCastle(page) {
       }
       return 'ingen vattenruta';
     });
-    check('en vattenruta ger ett skäl', typeof water === 'string' && water !== 'ingen vattenruta', water);
+    check('en vattenruta ger skälet "Ligger i vatten"', water === 'Ligger i vatten', water);
 
     const poor = await page.evaluate(() => {
       const c = state.castle;
@@ -189,10 +189,6 @@ async function placeCastle(page) {
     check('färgbyte bygger inte om modellen', !!gOk && !!gPoor && gOk.id === gPoor.id);
     const gBad = await aim(pick.bad, 999);
     check('spöket är rött på vatten', !!gBad && gBad.cols.length === 1 && gBad.cols[0] === RED, gBad);
-    if (shotBase) {
-      await aim(pick.ok, 999); await page.screenshot({ path: shotBase + '-gront.png' });
-      await aim(pick.bad, 999); await page.screenshot({ path: shotBase + '-rott.png' });
-    }
 
     // 7. Skälrad vid markören
     const tip = () => page.evaluate(() => {
@@ -256,6 +252,39 @@ async function placeCastle(page) {
       return i && i.range;
     }, spot);
     check('vald byggd kvarn visar samma räckvidd', built === 1, built);
+
+    if (shotBase) {
+      // Fyra bilder med kameran lagom utzoomad över borgen
+      await page.evaluate(t => { state.tiles[t.y][t.x].building = null; }, spot);
+      const tiles = await page.evaluate(() => {
+        const n = CONFIG.gridSize, c = state.castle, map = roadDistanceMap();
+        let near = null, rim = null, far = null;
+        for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+          const t = state.tiles[y][x];
+          if (BLOCKED_TERRAIN.includes(t.terrain) || t.building) continue;
+          const d = map[y * n + x];
+          if (!near && d === 3 && Math.abs(x - c.x) < 4) near = { x, y };
+          if (!rim && d === BUILD_RANGE && Math.abs(x - c.x) < 5) rim = { x, y };
+          if (!far && d === BUILD_RANGE + 2 && Math.abs(x - c.x) < 5) far = { x, y };
+        }
+        return { near, rim, far };
+      });
+      const shot = async (name, id, tile) => {
+        await page.evaluate(({ id, t }) => {
+          selectedInspectTile = null; selectedBuildId = id; pendingBuildTile = t;
+          window.View3D.focusCastle();
+          const c = window.View3D.controls, cam = window.View3D.camera;
+          const off = cam.position.clone().sub(c.target).multiplyScalar(2.4);
+          cam.position.copy(c.target).add(off); c.update();
+        }, { id, t: tile });
+        await page.waitForTimeout(900);
+        await page.screenshot({ path: `${shotBase}-${name}.png` });
+      };
+      await shot('gront', 'farm', tiles.near);
+      await shot('rott', 'farm', tiles.far);
+      await shot('zon', 'farm', tiles.rim);
+      await shot('kvarn', 'mill', tiles.near);
+    }
   } finally {
     await browser.close();
     fs.rmSync(tmp, { force: true });
