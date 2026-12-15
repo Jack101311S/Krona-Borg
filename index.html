@@ -4027,6 +4027,38 @@ function tooFarFromRoad(def, tile) {
   }
   return true;
 }
+// Manhattan-avstånd (rutor, fyra riktningar) från varje ruta till närmaste väg eller borg, samma regel som tooFarFromRoad.
+// null före borgen. Räknas om bara när vägarna eller borgen ändras.
+let roadDistCache = { s: null, sig: '', map: null };
+function roadDistanceMap(s = state) {
+  if (!s || !s.castle) return null;
+  const n = CONFIG.gridSize;
+  let cnt = 0, h = 0;
+  for (let y = 0; y < n; y++) {
+    const row = s.tiles[y];
+    for (let x = 0; x < n; x++) {
+      const b = row[x].building;
+      if (b && (b.type === 'road' || b.type === 'castle')) { cnt++; h = (h * 31 + y * n + x) | 0; }
+    }
+  }
+  const sig = cnt + ':' + h;
+  if (roadDistCache.s === s && roadDistCache.sig === sig) return roadDistCache.map;
+  const map = new Int16Array(n * n).fill(32767);
+  const queue = [];
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const b = s.tiles[y][x].building;
+    if (b && (b.type === 'road' || b.type === 'castle')) { map[y * n + x] = 0; queue.push(y * n + x); }
+  }
+  for (let i = 0; i < queue.length; i++) {
+    const idx = queue[i], x = idx % n, y = (idx - x) / n, d = map[idx] + 1;
+    if (x > 0 && map[idx - 1] > d) { map[idx - 1] = d; queue.push(idx - 1); }
+    if (x < n - 1 && map[idx + 1] > d) { map[idx + 1] = d; queue.push(idx + 1); }
+    if (y > 0 && map[idx - n] > d) { map[idx - n] = d; queue.push(idx - n); }
+    if (y < n - 1 && map[idx + n] > d) { map[idx + n] = d; queue.push(idx + n); }
+  }
+  roadDistCache = { s, sig, map };
+  return map;
+}
 function canBuildOn(def, tile) {
   // Första borgen får stå var som helst på land, även skog
   if (def?.id === 'castle') {
@@ -12124,6 +12156,7 @@ const markColor = new THREE.Color();
 function syncMarks(threats, t) {
   let n = 0;
   const mark = (x, y, color, lift = 0) => {
+    if (n >= marks.instanceMatrix.count) return;
     dummy.position.set(W(x + 0.5), TOP + 0.075 + lift, W(y + 0.5));
     dummy.rotation.set(0, 0, 0);
     dummy.scale.set(1, 1, 1);
@@ -12133,6 +12166,19 @@ function syncMarks(threats, t) {
     n++;
   };
   const selDef = selectedBuildId ? BUILD_DEFS[selectedBuildId] : null;
+  // Zon: för långt från väg eller borg. Ett band utanför gränsen, kantrutan starkast.
+  if (selDef && selDef.id !== 'castle' && !isRoadBuild(selDef.id)) {
+    const dist = roadDistanceMap();
+    if (dist) {
+      const gn = CONFIG.gridSize;
+      for (const row of state.tiles) for (const tile of row) {
+        const d = dist[tile.y * gn + tile.x];
+        if (d <= BUILD_RANGE || d > BUILD_RANGE + 6) continue;
+        if (tile.building || BLOCKED_TERRAIN.includes(tile.terrain)) continue;
+        mark(tile.x, tile.y, d === BUILD_RANGE + 1 ? '#ef4444' : '#7f1d1d', 0.003);
+      }
+    }
+  }
   const range = getActiveTowerRangeInfo();
   if (range) {
     const cells = range.cells || [[range.x, range.y]];

@@ -62,6 +62,9 @@ async function placeCastle(page) {
     });
     check('före borgen: inget byggval ger "för långt"', early.length === 0, early);
 
+    const noMap = await page.evaluate(() => roadDistanceMap());
+    check('före borgen: roadDistanceMap är null', noMap === null, noMap);
+
     const castle = await placeCastle(page);
     check('borgen kunde läggas ut', !!castle);
 
@@ -129,6 +132,32 @@ async function placeCastle(page) {
       try { return { id: big.id, reason: buildBlockReason(big, state.tiles[n - 1][n - 1]) }; } catch (e) { return { err: String(e) }; }
     });
     check('2x2-byggnad i hörnet ger skäl utan fel', !corner.err && typeof corner.reason === 'string', corner);
+
+    // 5. Zon: avståndskartan matchar tooFarFromRoad
+    const zoneMism = await page.evaluate(() => {
+      const n = CONFIG.gridSize, map = roadDistanceMap();
+      if (!map) return 'ingen karta';
+      let seed = 777;
+      const rnd = k => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed % k; };
+      const out = [];
+      for (let i = 0; i < 200; i++) {
+        const x = rnd(n), y = rnd(n);
+        if ((map[y * n + x] > BUILD_RANGE) !== tooFarFromRoad(BUILD_DEFS.farm, state.tiles[y][x])) out.push({ x, y, d: map[y * n + x] });
+      }
+      return out.slice(0, 5);
+    });
+    check('roadDistanceMap stämmer med tooFarFromRoad', Array.isArray(zoneMism) && zoneMism.length === 0, zoneMism);
+
+    const cap = 64 * 64 * 2;
+    const zoneCount = async id => {
+      await page.evaluate(i => { selectedInspectTile = null; pendingBuildTile = null; selectedBuildId = i; }, id);
+      await page.waitForTimeout(400);
+      return page.evaluate(() => window.__dbg.marks.count);
+    };
+    const withFarm = await zoneCount('farm');
+    check('zon syns med åker vald', withFarm > 0 && withFarm <= cap, withFarm);
+    check('ingen zon utan vald byggnad', (await zoneCount(null)) === 0);
+    check('ingen zon med väg vald', (await zoneCount('road')) === 0);
   } finally {
     await browser.close();
     fs.rmSync(tmp, { force: true });
