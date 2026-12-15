@@ -158,6 +158,41 @@ async function placeCastle(page) {
     check('zon syns med åker vald', withFarm > 0 && withFarm <= cap, withFarm);
     check('ingen zon utan vald byggnad', (await zoneCount(null)) === 0);
     check('ingen zon med väg vald', (await zoneCount('road')) === 0);
+
+    // 6. Spöket: grönt om det går, rött annars, utan att modellen byggs om vid färgbyte
+    const ghostInfo = () => page.evaluate(() => {
+      const g = window.__dbg.getGhost();
+      if (!g) return null;
+      const cols = new Set();
+      g.traverse(o => { if (o.isMesh) cols.add(o.material.color.getHexString()); });
+      return { id: g.uuid, cols: [...cols] };
+    });
+    const pick = await page.evaluate(() => {
+      const def = BUILD_DEFS.farm;
+      let ok = null, bad = null;
+      for (const row of state.tiles) for (const t of row) {
+        if (!ok && canBuildOn(def, t)) ok = { x: t.x, y: t.y };
+        if (!bad && t.terrain === 'water') bad = { x: t.x, y: t.y };
+      }
+      return { ok, bad };
+    });
+    const aim = async (tile, wood) => {
+      await page.evaluate(({ t, w }) => { state.wood = w; selectedInspectTile = null; selectedBuildId = 'farm'; pendingBuildTile = t; }, { t: tile, w: wood });
+      await page.waitForTimeout(400);
+      return ghostInfo();
+    };
+    const GREEN = '4ade80', RED = 'ef4444';
+    const gOk = await aim(pick.ok, 999);
+    check('spöket är grönt på giltig ruta', !!gOk && gOk.cols.length === 1 && gOk.cols[0] === GREEN, gOk);
+    const gPoor = await aim(pick.ok, 0);
+    check('spöket är rött utan resurser', !!gPoor && gPoor.cols.length === 1 && gPoor.cols[0] === RED, gPoor);
+    check('färgbyte bygger inte om modellen', !!gOk && !!gPoor && gOk.id === gPoor.id);
+    const gBad = await aim(pick.bad, 999);
+    check('spöket är rött på vatten', !!gBad && gBad.cols.length === 1 && gBad.cols[0] === RED, gBad);
+    if (shotBase) {
+      await aim(pick.ok, 999); await page.screenshot({ path: shotBase + '-gront.png' });
+      await aim(pick.bad, 999); await page.screenshot({ path: shotBase + '-rott.png' });
+    }
   } finally {
     await browser.close();
     fs.rmSync(tmp, { force: true });

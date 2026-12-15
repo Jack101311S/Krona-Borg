@@ -12074,34 +12074,33 @@ function syncWorld() {
   applyClimate();
 }
 
-// Genomskinlig förhandsvisning av det man håller på att bygga
-const ghostMats = new Map();
+// Genomskinlig förhandsvisning av det man håller på att bygga. Hela modellen blir grön om det går, annars röd.
+const ghostOkMat = new THREE.MeshLambertMaterial({ color: '#4ade80', flatShading: true, transparent: true, opacity: 0.6, depthWrite: false });
+const ghostBadMat = new THREE.MeshLambertMaterial({ color: '#ef4444', flatShading: true, transparent: true, opacity: 0.6, depthWrite: false });
 let ghost = null;
+function tintGhost() {
+  if (!ghost) return;
+  const def = BUILD_DEFS[selectedBuildId];
+  const tile = pendingBuildTile && state?.tiles[pendingBuildTile.y]?.[pendingBuildTile.x];
+  const mat = def && tile && canBuildOn(def, tile) && canAfford(def.cost) ? ghostOkMat : ghostBadMat;
+  ghost.traverse(o => { if (o.isMesh && o.material !== mat) o.material = mat; });
+}
 function syncGhost() {
   const rot = selectedBuildId && canRotateType(selectedBuildId) ? pendingBuildRot : 0;
   const sig = selectedBuildId && pendingBuildTile ? `${selectedBuildId}.${pendingBuildTile.x}.${pendingBuildTile.y}.${rot}` : '';
-  if (ghost && ghost.userData.sig === sig) return;
+  if (ghost && ghost.userData.sig === sig) { tintGhost(); return; }
   if (ghost) { scene.remove(ghost); ghost = null; }
   if (!sig) return;
   const { x, y } = pendingBuildTile;
   const linked = selectedBuildId === 'road' || isWallType(selectedBuildId);
   ghost = makeBuilding(selectedBuildId, linked ? linkMask(selectedBuildId, x, y) : 0);
-  ghost.traverse(o => {
-    if (!o.isMesh) return;
-    if (!ghostMats.has(o.material)) {
-      const m = o.material.clone();
-      m.transparent = true;
-      m.opacity = 0.6;
-      ghostMats.set(o.material, m);
-    }
-    o.material = ghostMats.get(o.material);
-    o.castShadow = false;
-  });
+  ghost.traverse(o => { if (o.isMesh) o.castShadow = false; });
   const [gw, gh] = sizeOf(selectedBuildId, rot);
   ghost.position.set(W(x + gw / 2), TOP, W(y + gh / 2));
   ghost.rotation.y = buildingYaw(rot);
   ghost.userData.sig = sig;
   scene.add(ghost);
+  tintGhost();
 }
 
 /* ---------- Glädjevy: färgad platta under varje bostad ---------- */
