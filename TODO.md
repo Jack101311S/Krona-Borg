@@ -9,6 +9,7 @@
 - [ ] Väderkvarnen ska också visa sin range
 - [ ] Gör borgen mer pampig
 - [ ] Nytt sätt att rita fler byggnader
+- [ ] Notering: bli helt nöjd med stilen (färger, proportioner, detaljnivå) innan fler byggnader ritas. Spara den som en kort stilguide med ett färdigt hus som förebild, så att alla nya byggnader ritas efter den
 
 ## Balansering
 - [ ] Lycka: det är för lätt att bli glad
