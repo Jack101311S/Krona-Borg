@@ -28,6 +28,27 @@
 - [ ] Notering: skriv koden så att samma spel kan bli webb, App Store och Steam. Spelreglerna hålls skilda från grafik och styrning, styrning fungerar med både mus och finger, sparning sker på ett ställe
 - [ ] Senare: mer politik och Tropico-liknande styrning av invånarna (vänta tills multiplayer fungerar)
 
+## Långsiktiga idéer (inte nu)
+Inspirerat av Tropico 6:
+- [ ] Kontroll över befolkningen: döda, fängsla med mera
+- [ ] Befolkningen kan göra uppror
+- [ ] Kontroll över ekonomin
+- [ ] Mer export och import
+- [ ] Flera typer av lycka, inte bara en
+- [ ] Personlighet för kungen, och kanske för andra personer i spelet
+- [ ] Byggnader med upkeep kan ställas in billigare mot sämre effektivitet
+- [ ] Varje byggnad får en egen uppgradering eller inställning som ändrar en specifik sak
+
+Inspirerat av Kingdoms and Castles:
+- [ ] Varje vara är en egen sak på kartan som måste flyttas (finns redan under Resurser och transport)
+- [ ] Teamsters för logistik (finns redan under Resurser och transport)
+- [ ] Båtar viktiga för logistik och handel
+- [ ] Krig mot datorn eller mot andra spelare
+
+Annat:
+- [ ] Fler typer av soldater och båtar
+- [ ] Flera öar, och obebodda öar som kan koloniseras
+
 ## Beslut att ta tidigt (noteringar, inte nu)
 - [ ] Hur en match ser ut: öarnas storlek, hav emellan, matchlängd (till exempel 30 eller 60 min)
 - [ ] Telefonen som riktmärke: hur många invånare och soldater en mellanbra telefon klarar
