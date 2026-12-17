@@ -28,6 +28,15 @@
 - [ ] Notering: skriv koden så att samma spel kan bli webb, App Store och Steam. Spelreglerna hålls skilda från grafik och styrning, styrning fungerar med både mus och finger, sparning sker på ett ställe
 - [ ] Senare: mer politik och Tropico-liknande styrning av invånarna (vänta tills multiplayer fungerar)
 
+## Beslut att ta tidigt (noteringar, inte nu)
+- [ ] Hur en match ser ut: öarnas storlek, hav emellan, matchlängd (till exempel 30 eller 60 min)
+- [ ] Telefonen som riktmärke: hur många invånare och soldater en mellanbra telefon klarar
+- [ ] Språk: samla alla texter på ett ställe så att spelet lätt kan översättas (engelska för Steam)
+- [ ] Namnet: säkra Krona & Borg (kolla spel, varumärke och webbadress)
+- [ ] Ljud och musik: välj stil innan mycket görs
+- [ ] Sparfiler märks med version så att gamla sparningar fungerar efter uppdateringar
+- [ ] Steam kräver att AI-gjord grafik och text anges på butikssidan
+
 ## Strid och fiender
 - [ ] Vikingar och soldater slåss med en ruta emellan: de ska slåss på riktigt
 - [ ] Vikingar, soldater etc ska kunna korsa vatten om det behövs (långsamma i vatten). Vikingar flydde när en mur byggdes i stället för att attackera muren eller gå runt. Folk på en bro som revs dog
