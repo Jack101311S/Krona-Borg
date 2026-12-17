@@ -22,7 +22,9 @@
 ## Multiplayer (slutmål, inte nu)
 - [ ] Realtid, två spelare på varsin ö. Den som utplånar motståndarens ö vinner
 - [ ] Första steget: spelet ska räkna exakt likadant varje gång (samma order ger samma värld efter tio minuter). Då räcker det att skicka spelarnas order mellan datorerna, som i Age of Empires och Factorio
-- [ ] Senare: nätverk och lobby via Steam
+- [ ] Senare: nätverk och lobby. Alla ska kunna spela mot alla (webb, App Store, Steam), så det behövs en egen liten kopplingstjänst i stället för bara Steams
+- [ ] Notering: transport-ombyggnaden (bärare, kärror, hästar) gör spelet tyngre att hålla i takt. Kanske stryks eller förenklas
+- [ ] Notering: skriv koden så att samma spel kan bli webb, App Store och Steam. Spelreglerna hålls skilda från grafik och styrning, styrning fungerar med både mus och finger, sparning sker på ett ställe
 - [ ] Senare: mer politik och Tropico-liknande styrning av invånarna (vänta tills multiplayer fungerar)
 
 ## Strid och fiender
