@@ -19,6 +19,12 @@
 - [ ] Sjukstugan är för begränsad: ska ge hälsa till fler men kosta mer i upkeep
 - [ ] Fåren i fårhagen ska äta vete också
 
+## Multiplayer (slutmål, inte nu)
+- [ ] Realtid, två spelare på varsin ö. Den som utplånar motståndarens ö vinner
+- [ ] Första steget: spelet ska räkna exakt likadant varje gång (samma order ger samma värld efter tio minuter). Då räcker det att skicka spelarnas order mellan datorerna, som i Age of Empires och Factorio
+- [ ] Senare: nätverk och lobby via Steam
+- [ ] Senare: mer politik och Tropico-liknande styrning av invånarna (vänta tills multiplayer fungerar)
+
 ## Strid och fiender
 - [ ] Vikingar och soldater slåss med en ruta emellan: de ska slåss på riktigt
 - [ ] Vikingar, soldater etc ska kunna korsa vatten om det behövs (långsamma i vatten). Vikingar flydde när en mur byggdes i stället för att attackera muren eller gå runt. Folk på en bro som revs dog
