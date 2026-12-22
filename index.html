@@ -5,6 +5,35 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <title>Krona &amp; Borg</title>
 <link rel="stylesheet" href="style.css">
+<script>
+  // Efter en ny publicering kan webbläsaren ha kvar några gamla filer och blanda dem med nya, och då
+  // kraschar spelet. Här jämförs filernas datum med serverns. Är någon gammal hämtas allt på nytt och
+  // sidan laddas om en gång. Koden ligger här i sidan för att den inte ska kunna komma ur fas själv.
+  document.addEventListener('readystatechange', async () => {
+    if (document.readyState !== 'interactive' || !location.protocol.startsWith('http')) return;
+    const page = location.href.split('#')[0];
+    const dateOf = async (url, options) => Date.parse((await fetch(url, options)).headers.get('last-modified'));
+    const onServer = url => dateOf(url, { method: 'HEAD', cache: 'no-store' });
+    try {
+      const published = await onServer(page);
+      if (!published) return;
+      const files = [...document.querySelectorAll('script[src], link[rel="stylesheet"]')]
+        .map(el => el.src || el.href).filter(url => url.startsWith(location.origin));
+      const isOld = async url => {
+        const used = await dateOf(url, { cache: 'force-cache' });
+        return used !== published && used !== await onServer(url);
+      };
+      const old = Date.parse(document.lastModified) !== published || (await Promise.all(files.map(isOld))).includes(true);
+      if (!old) return;
+      await Promise.all([page, ...files].map(url => fetch(url, { cache: 'reload' })));
+      // Ladda aldrig om mitt i ett spel, och högst en gång per publicering
+      const started = document.getElementById('startOverlay').style.display === 'none';
+      if (started || sessionStorage.getItem('reloadedFor') === String(published)) return;
+      sessionStorage.setItem('reloadedFor', published);
+      location.reload();
+    } catch (e) { /* Utan nät eller lagring: spela vidare med filerna som finns */ }
+  });
+</script>
 </head>
 <body>
 
