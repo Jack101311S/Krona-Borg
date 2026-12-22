@@ -50,8 +50,9 @@ const tileGap = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 const unitAt = (x, y) => (state.units || []).find(u => u.x === x && u.y === y);
 const enemyAt = (x, y) => state.enemies.find(e => e.x === x && e.y === y);
 
+// Soldater får stå och vada i grunt vatten. Den som ska ställas på land kollar isWading också.
 function canStandOn(t) {
-  if (t.terrain === 'water' || t.terrain === 'mountain' || t.terrain === 'ironhill') return false;
+  if (blockedTerrain(t)) return false;
   if (t.building && t.building.type !== 'road') return false;
   return !unitAt(t.x, t.y) && !enemyAt(t.x, t.y);
 }
@@ -100,7 +101,7 @@ function findRoute(u, isGoal) {
       const nb = state.tiles[cur.t.y + dy]?.[cur.t.x + dx];
       if (!nb || !canStandOn(nb)) continue;
       if (dx && dy && !(open(state.tiles[cur.t.y][cur.t.x + dx]) && open(state.tiles[cur.t.y + dy][cur.t.x]))) continue;
-      const cost = cur.cost + (roadAt(nb) ? ROAD_COST : 1) * (dx && dy ? Math.SQRT2 : 1);
+      const cost = cur.cost + soldierCost(nb) * (dx && dy ? Math.SQRT2 : 1);
       if (best.has(nb) && best.get(nb) <= cost) continue;
       best.set(nb, cost);
       push({ t: nb, cost, prev: cur });
@@ -108,20 +109,23 @@ function findRoute(u, isGoal) {
   }
   return null;
 }
+const soldierCost = t => isWading(t) ? CONFIG.wadeSlow : roadAt(t) ? ROAD_COST : 1;
 const cost_stale = (best, n) => best.get(n.t) < n.cost;
 const findStep = (u, isGoal) => findRoute(u, isGoal)?.[0] || null;
 
 // Går rakt mot en punkt några rutor fram längs vägen, i valfri vinkel. Returnerar rutan man går till.
 function unitWalk(u, route) {
   const pts = [{ x: u.x, y: u.y }, ...route];
-  const to = smoothPath(pts, t => (t.x === u.x && t.y === u.y) || canStandOn(t), t => roadAt(t) ? ROAD_COST : 1, 3.5)[0];
-  const secs = lineCost(pts[0], to, t => roadAt(t) ? 0.5 : 1) / UNIT_DEFS[u.type].speed;
+  // Ett steg går helt på land eller helt i vatten, så att farten stämmer med underlaget
+  const wet = isWading(state.tiles[u.y][u.x]);
+  const to = smoothPath(pts, t => (t.x === u.x && t.y === u.y) || (canStandOn(t) && isWading(t) === wet), soldierCost, 3.5)[0];
+  const secs = lineCost(pts[0], to, t => isWading(t) ? CONFIG.wadeSlow : roadAt(t) ? 0.5 : 1) / UNIT_DEFS[u.type].speed;
   moveTo(u, to.x, to.y, secs);
   return state.tiles[to.y][to.x];
 }
 
 function findSpawnTile(from = state.castle) {
-  const open = state.tiles.flat().filter(canStandOn);
+  const open = state.tiles.flat().filter(t => canStandOn(t) && !isWading(t));
   open.sort((a, b) => Math.hypot(a.x - from.x, a.y - from.y) - Math.hypot(b.x - from.x, b.y - from.y));
   return open[0];
 }
@@ -458,7 +462,7 @@ function renderUnitPanel() {
 }
 
 function canWalkThrough(t) {
-  if (t.terrain === 'water' || t.terrain === 'mountain' || t.terrain === 'ironhill') return false;
+  if (blockedTerrain(t)) return false;
   if (t.building && t.building.type !== 'road') return false;
   return !enemyAt(t.x, t.y);
 }
@@ -474,13 +478,15 @@ function assignGroupDestinations(units, cx, cy) {
     return false;
   }
   const reserved = new Set();
+  // En trupp som skickas till land ska inte få platser ute i vattnet
+  const wetOk = isWading(state.tiles[cy][cx]);
   const candidates = [];
   const seen = new Set([`${cx},${cy}`]);
   const queue = [state.tiles[cy][cx]];
   while (queue.length && candidates.length < units.length * 4) {
     const t = queue.shift();
     const occupant = unitAt(t.x, t.y);
-    if (canWalkThrough(t) && (!occupant || selectedUnitIds.has(occupant.id))) {
+    if (canWalkThrough(t) && (wetOk || !isWading(t)) && (!occupant || selectedUnitIds.has(occupant.id))) {
       candidates.push(t);
     }
     for (const nb of neighbors(t.x, t.y)) {
@@ -668,26 +674,21 @@ function raidDaysText(turnsLeft) {
 }
 
 function getCoastalThreatTiles() {
-  const raidInfo = getNextRaidTurnInfo();
   const list = [];
-  // Förvarning: visa rutorna där nästa räd faktiskt landstiger
-  if (raidInfo.imminent && raidInfo.turnsLeft > 0) {
-    for (const [x, y] of pickRaidSpawnTiles(state.turn + raidInfo.turnsLeft)) {
-      list.push({ x, y, urgent: false });
-    }
-  }
+  // Förvarning: visa stränderna som skeppen är på väg mot
+  for (const ship of incomingShips()) list.push({ ...ship.land, urgent: false });
   for (const e of state.enemies) {
     if (e.hp > 0) list.push({ x: e.x, y: e.y, urgent: true });
   }
   return list;
 }
 
-// Antal steg till (sx, sy) från varje landruta. Vattnet ändras aldrig under ett spel.
+// Antal steg till (sx, sy) från varje ruta. Utan wade räknas bara land, med wade även grunt vatten.
 const walkCache = new WeakMap();
-function floodDistances(sx, sy) {
+function floodDistances(sx, sy, wade = false) {
   let cache = walkCache.get(state.tiles);
   if (!cache) walkCache.set(state.tiles, cache = new Map());
-  const key = `${sx},${sy}`;
+  const key = `${sx},${sy},${wade}`;
   if (cache.has(key)) return cache.get(key);
   const n = CONFIG.gridSize;
   const dist = Array.from({ length: n }, () => new Array(n).fill(Infinity));
@@ -696,7 +697,7 @@ function floodDistances(sx, sy) {
   for (let i = 0; i < queue.length; i++) {
     const [x, y] = queue[i];
     for (const nb of neighbors(x, y)) {
-      if (nb.terrain === 'water' || dist[nb.y][nb.x] !== Infinity) continue;
+      if ((wade ? isDeep(nb) : nb.terrain === 'water') || dist[nb.y][nb.x] !== Infinity) continue;
       dist[nb.y][nb.x] = dist[y][x] + 1;
       queue.push([nb.x, nb.y]);
     }
@@ -712,10 +713,10 @@ function castlePos() {
 
 function walkDistances() {
   const c = castlePos();
-  return floodDistances(c.x, c.y);
+  return floodDistances(c.x, c.y, true);
 }
 
-// Fiender går runt hus: bara vatten och byggnader (utom väg) stoppar
+// Fiender går runt hus och vadar i grunt vatten: bara djupt vatten och byggnader (utom väg) stoppar
 let raidWalkGen = 0;
 const raidFloodMemo = new Map();
 function bumpRaidWalk() {
@@ -724,7 +725,7 @@ function bumpRaidWalk() {
 }
 function raidPassable(x, y) {
   const t = state.tiles[y]?.[x];
-  if (!t || t.terrain === 'water') return false;
+  if (!t || isDeep(t)) return false;
   const b = t.building;
   return !b || b.type === 'road';
 }
@@ -735,8 +736,7 @@ function raidSteps(x, y) {
     const nx = x + dx, ny = y + dy;
     if (!raidPassable(nx, ny)) continue;
     if (dx && dy && !(raidPassable(x + dx, y) && raidPassable(x, y + dy))) continue;
-    const road = state.tiles[ny][nx].building ? ROAD_COST : 1;
-    out.push([nx, ny, road * (dx && dy ? Math.SQRT2 : 1)]);
+    out.push([nx, ny, soldierCost(state.tiles[ny][nx]) * (dx && dy ? Math.SQRT2 : 1)]);
   }
   return out;
 }
@@ -805,6 +805,7 @@ function enemyStepCandidates(x, y, who) {
       || Math.hypot(a.x - goal.x, a.y - goal.y) - Math.hypot(b.x - goal.x, b.y - goal.y))
     .map(nb => [nb.x, nb.y]);
 }
+const enemyWalkSeconds = (e, to) => CONFIG.enemyStepSeconds * lineCost(e, to, t => isWading(t) ? CONFIG.wadeSlow : 1);
 // Fienden går rakt mot en punkt några rutor fram i valfri vinkel, så länge det inte är dyrare än vägen
 function enemyRoute(e) {
   const goal = missionGoal(e);
@@ -818,8 +819,9 @@ function enemyRoute(e) {
     if (dist[nxt[1]][nxt[0]] < 1.5) break;
   }
   if (pts.length < 2) return null;
-  const to = smoothPath(pts, t => raidPassable(t.x, t.y), t => roadAt(t) ? ROAD_COST : 1, 3.5)[0];
-  return { x: to.x, y: to.y, secs: CONFIG.enemyStepSeconds * Math.hypot(to.x - e.x, to.y - e.y) };
+  const wet = isWading(state.tiles[e.y][e.x]);
+  const to = smoothPath(pts, t => raidPassable(t.x, t.y) && isWading(t) === wet, soldierCost, 3.5)[0];
+  return { x: to.x, y: to.y, secs: enemyWalkSeconds(e, to) };
 }
 function pickRaidTarget(mission, used) {
   const built = state.tiles.flat().filter(t => t.building && t.building.type !== 'part' && !t.building.build);
@@ -925,7 +927,7 @@ function raidHitBuilding(e, nx, ny, isTarget) {
   return true;
 }
 // Belägring: när målet inte går att nå runt husen räknas byggnader som passerbara men dyra.
-// Murar är billigast att bryta igenom (de står i vägen med flit), andra hus dyrare. Bara vatten stoppar.
+// Murar är billigast att bryta igenom (de står i vägen med flit), andra hus dyrare. Bara djupt vatten stoppar.
 const SIEGE_COST = { wall: 5, other: 9 };
 const siegeMemo = new Map();
 function siegeFlood(tx, ty) {
@@ -954,9 +956,9 @@ function siegeFlood(tx, ty) {
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const nx = x + dx, ny = y + dy;
         const t = state.tiles[ny]?.[nx];
-        if (!t || t.terrain === 'water') continue;
+        if (!t || isDeep(t)) continue;
         const bb = t.building;
-        const cost = !bb || bb.type === 'road' ? 1 : isWallType(bb.type) ? SIEGE_COST.wall : SIEGE_COST.other;
+        const cost = !bb || bb.type === 'road' ? (isWading(t) ? CONFIG.wadeSlow : 1) : isWallType(bb.type) ? SIEGE_COST.wall : SIEGE_COST.other;
         const nd = d + cost;
         if (nd >= dist[ny][nx]) continue;
         dist[ny][nx] = nd;
@@ -1002,47 +1004,6 @@ function canWalkToCenter(x, y) {
   return walkDistances()[y][x] !== Infinity;
 }
 
-const oceanCache = new WeakMap();
-function getOceanTiles() {
-  let ocean = oceanCache.get(state.tiles);
-  if (ocean) return ocean;
-  const n = CONFIG.gridSize;
-  ocean = Array.from({ length: n }, () => new Array(n).fill(false));
-  const queue = [];
-  for (let y = 0; y < n; y++) {
-    for (let x = 0; x < n; x++) {
-      if ((x === 0 || y === 0 || x === n - 1 || y === n - 1) && state.tiles[y][x].terrain === 'water') {
-        ocean[y][x] = true;
-        queue.push([x, y]);
-      }
-    }
-  }
-  for (let i = 0; i < queue.length; i++) {
-    const [x, y] = queue[i];
-    for (const nb of neighbors(x, y)) {
-      if (nb.terrain !== 'water' || ocean[nb.y][nb.x]) continue;
-      ocean[nb.y][nb.x] = true;
-      queue.push([nb.x, nb.y]);
-    }
-  }
-  oceanCache.set(state.tiles, ocean);
-  return ocean;
-}
-
-// Landstigningsplatser: tomma kustrutor på land vid öppet hav (inte insjöar) med en gångväg till borgen
-function getLandingTiles() {
-  const ocean = getOceanTiles();
-  const out = [];
-  for (const row of state.tiles) {
-    for (const t of row) {
-      if (t.terrain === 'water' || t.building || unitAt(t.x, t.y)) continue;
-      if (!neighbors(t.x, t.y).some(nb => ocean[nb.y][nb.x])) continue;
-      if (canWalkToCenter(t.x, t.y)) out.push([t.x, t.y]);
-    }
-  }
-  return out;
-}
-
 function raidWave(turn) {
   if (turn < CONFIG.raids.firstTurn) return 0;
   return Math.floor((turn - CONFIG.raids.firstTurn) / CONFIG.raids.intervalTurns);
@@ -1058,29 +1019,17 @@ function getRaidPower() {
   return CONFIG.raids.maxPower * raidGrowth();
 }
 
-// Väljer en egen ruta åt varje fiende så länge det finns lediga
-function pickRaidSpawnTiles(turn, count = getRaidSize(turn)) {
-  const landing = getLandingTiles();
-  if (!landing.length) return [];
-  const taken = new Set(state.enemies.map(e => `${e.x},${e.y}`));
-  const free = landing.filter(([x, y]) => !taken.has(`${x},${y}`));
-  if (!free.length) return landing.slice(0, count);
-  const seed = free[(turn * 11) % free.length];
-  free.sort((a, b) => {
-    const da = Math.abs(a[0] - seed[0]) + Math.abs(a[1] - seed[1]);
-    const db = Math.abs(b[0] - seed[0]) + Math.abs(b[1] - seed[1]);
-    return da - db || a[1] - b[1] || a[0] - b[0];
-  });
-  return free.slice(0, count);
-}
-
-// Flyttar fiender som sitter fast (t.ex. i vattnet i en äldre sparfil)
+// Flyttar fiender som sitter fast (t.ex. i djupt vatten i en äldre sparfil) till en strand
 function rescueStuckEnemies() {
-  const stuck = state.enemies.filter(e => state.tiles[e.y][e.x].terrain === 'water' || !canWalkToCenter(e.x, e.y));
+  const stuck = state.enemies.filter(e => isDeep(state.tiles[e.y][e.x]) || !canWalkToCenter(e.x, e.y));
   if (!stuck.length) return;
+  const beach = landingSpots().map(s => s.land);
   state.enemies = state.enemies.filter(e => !stuck.includes(e));
-  const spots = pickRaidSpawnTiles(state.turn, stuck.length);
-  spots.forEach(([x, y], i) => state.enemies.push({ ...stuck[i], x, y }));
+  stuck.forEach((e, i) => {
+    if (!beach.length) return;
+    const at = beach[i % beach.length];
+    state.enemies.push({ ...e, x: at.x, y: at.y, fx: at.x, fy: at.y, mt: 0, md: 0 });
+  });
 }
 
 function spawnEnemiesIfDue() {
@@ -1088,13 +1037,21 @@ function spawnEnemiesIfDue() {
   if (t < CONFIG.raids.firstTurn) return;
   if ((t - CONFIG.raids.firstTurn) % CONFIG.raids.intervalTurns !== 0) return;
 
-  const spots = pickRaidSpawnTiles(t);
+  // Skeppen har normalt setts redan. En sparfil från samma dag som räden får dem direkt vid stranden.
+  const ships = incomingShips().length ? incomingShips() : launchShips(t, 1);
+  const taken = new Set();
+  const spots = [];
+  for (const ship of ships) {
+    for (const tile of disembarkTiles(ship, taken)) spots.push([tile.x, tile.y, ship]);
+    ship.phase = 'ashore';
+    ship.t = 0;
+  }
   const wave = raidWave(t);
   const plan = raidMissionPlan(spots.length, wave);
   const used = new Set();
   const landed = [];
   const shared = new Map();
-  spots.forEach(([ex, ey], i) => {
+  spots.forEach(([ex, ey, ship], i) => {
     const wanted = plan[i];
     let packed = shared.get(wanted);
     if (!packed) {
@@ -1123,8 +1080,10 @@ function spawnEnemiesIfDue() {
       mission,
       tx: target.x,
       ty: target.y,
-      homeX: ex,
-      homeY: ey,
+      // Flykten går ut till skeppet
+      homeX: ship.water.x,
+      homeY: ship.water.y,
+      ship: ship.id,
       wave,
       wrecksLeft
     };
@@ -1134,7 +1093,7 @@ function spawnEnemiesIfDue() {
   });
   if (!spots.length) return;
   const kinds = [...new Set(landed.map(e => RAID_MISSION_NAME[e.mission]))].join(', ');
-  showToast(`${spots.length} fiender har landstigit: ${kinds}`);
+  showToast(`${spots.length} vikingar har landstigit: ${kinds}`);
   sound.alert();
 }
 
@@ -1247,6 +1206,8 @@ function updateEnemies(dt) {
     if (nearRaidTarget(e)) {
       if (e.mission === 'flee') {
         e.hp = 0;
+        e.gone = true; // flydde, stupade inte
+        boardShip(e);
         spawnFloatingText(e.x, e.y, 'Flyr', '#fdba74');
         continue;
       }
@@ -1272,8 +1233,8 @@ function updateEnemies(dt) {
       }
       if (siege) {
         if (e.moveCd <= 0) {
-          e.moveCd = CONFIG.enemyStepSeconds;
-          moveTo(e, siege.x, siege.y, CONFIG.enemyStepSeconds);
+          e.moveCd = enemyWalkSeconds(e, siege);
+          moveTo(e, siege.x, siege.y, e.moveCd);
         }
         continue;
       }
@@ -1288,7 +1249,7 @@ function updateEnemies(dt) {
       continue;
     }
     if (e.moveCd <= 0) {
-      const r = enemyRoute(e) || { x: next[0], y: next[1], secs: CONFIG.enemyStepSeconds };
+      const r = enemyRoute(e) || { x: next[0], y: next[1], secs: enemyWalkSeconds(e, { x: next[0], y: next[1] }) };
       e.moveCd = r.secs;
       moveTo(e, r.x, r.y, r.secs);
     }

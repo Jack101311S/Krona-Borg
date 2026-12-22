@@ -804,7 +804,7 @@ function openTileSheet(x, y) {
     const chopping = tile.chop;
     const sub = chopping
       ? `${chopStatus(tile)} · ${Math.floor(chopProgress(tile.chop) * 100)} %`
-      : tile.terrain === 'water' ? (isDeep(tile) ? 'Djupt vatten. Här går det inte att bygga.' : 'Grunt vatten. Lägg en väg här för att bygga en bro.')
+      : tile.terrain === 'water' ? (isDeep(tile) ? 'Djupt vatten. Här går det inte att bygga.' : 'Grunt vatten. Här går det att vada, men långsamt. Lägg en väg här för att bygga en bro.')
       : tile.terrain === 'bridge' ? 'Här går man över vattnet'
       : clearing ? withResIcons(clearing.note)
       : tile.terrain === 'grass' ? `${soilName(tile)} · Åker ger +${goods(soilBonus(tile))} vete per årstid`
@@ -933,8 +933,8 @@ function updateWarnBanner(econ) {
   const nEnemies = state.enemies.length;
   if (nEnemies > 0) {
     lines.push(nEnemies === 1 ? 'En viking anfaller' : 'Vikingarna anfaller');
-  } else if (raidInfo.turnsLeft <= 4) {
-    lines.push(`Vikingarna landstiger om ${raidDaysText(raidInfo.turnsLeft)}`);
+  } else if (raidInfo.turnsLeft <= CONFIG.raids.sightTurns) {
+    lines.push(`${incomingShips().length ? 'Vikingaskepp i sikte, de' : 'Vikingarna'} landstiger om ${raidDaysText(raidInfo.turnsLeft)}`);
   }
   const stock = (state.bread || 0) + (state.fish || 0) + (state.apples || 0) + (state.meat || 0);
   const extra = (state.fish || 0) + (state.apples || 0) + (state.meat || 0);

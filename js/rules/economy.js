@@ -738,15 +738,15 @@ function nearestTileWhere(x, y, ok, maxR = 10) {
   }
   return null;
 }
-// Rivs en bro hoppar alla som står på den i land i stället för att drunkna eller fastna i vattnet
+// Rivs en bro hoppar alla som står på den i land i stället för att hamna i vattnet
 function evacuateTile(x, y) {
   for (const o of [...(state.units || []), ...(state.enemies || [])]) {
     if (o.x !== x || o.y !== y) continue;
-    const to = nearestTileWhere(x, y, canStandOn);
+    const to = nearestTileWhere(x, y, t => canStandOn(t) && !isWading(t));
     if (!to) continue;
     Object.assign(o, { x: to.x, y: to.y, fx: to.x, fy: to.y, mt: 0, md: 0 });
   }
-  const dry = t => t.terrain !== 'water' && !blockedTerrain(t) && (!t.building || t.building.type === 'road');
+  const dry = t => !isWading(t) && !blockedTerrain(t) && (!t.building || t.building.type === 'road');
   for (const v of villagers) {
     const onIt = Math.floor(v.gx) === x && Math.floor(v.gy) === y;
     // Den som var på väg över bron väljer en ny väg
@@ -795,6 +795,8 @@ function isDeep(t, s = state) {
   }
   return !shallow.has(t);
 }
+// Den som står här vadar. En bro under bygge räknas också som vatten.
+const isWading = t => t?.terrain === 'water';
 const BRIDGE_COST = { wood: 3 };
 const STONE_BRIDGE_COST = { gold: 1, stone: 3 };
 const isRoadBuild = id => id === 'road' || id === 'stoneroad';
@@ -1133,7 +1135,7 @@ function findVacateTile(ox, oy) {
       const k = `${nb.x},${nb.y}`;
       if (seen.has(k)) continue;
       seen.add(k);
-      if (canStandOn(nb)) return nb;
+      if (canStandOn(nb) && !isWading(nb)) return nb;
       if (nb.terrain !== 'water' && nb.terrain !== 'mountain' && nb.terrain !== 'ironhill') queue.push(nb);
     }
   }
@@ -1445,6 +1447,7 @@ function finishBuilding(t) {
   if (t.terrain === 'water') {
     t.terrain = 'bridge';
     walkCache.delete(state.tiles); // nu går det att gå här
+    bumpRaidWalk();
   }
   recalcPop(state);
   rebuildVillagers(state);

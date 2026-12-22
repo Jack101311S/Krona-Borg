@@ -17,14 +17,15 @@
 - [x] Inga hårdkodade värden i det som visas för användaren (till exempel lagerstorlek): koppla till de faktiska värdena så att man bara ändrar på ett ställe
 - [x] Vikingar flydde när en mur byggdes i stället för att attackera muren eller gå runt
 - [x] Folk på en bro som revs dog
+- [x] Vikingar, soldater och invånare kan vada i grunt vatten, långsamt
+- [x] Vikingarna kommer in med skepp
 
 ## Gränssnitt och byggplacering
 - [ ] Gör borgen mer pampig
 - [ ] Nytt sätt att rita fler byggnader
 
 ## Strid och fiender
-- [ ] Vikingar, soldater etc ska kunna korsa vatten om det behövs (långsamma i vatten)
-- [ ] Vikingarna ska komma in med skepp
+- [ ] Riktig modell för vikingaskeppen (en enkel ligger i js/view3d/ships.js)
 
 ## Resurser och transport
 - [ ] Gör om hur resurser hanteras och transporteras. Producenter flyttar inte varor. Ett sågverk har max kapacitet på trä, och någon hämtar det: de som jobbar i borgen, på lagret, eller invånare/byggare som ska bygga med trä
