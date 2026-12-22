@@ -25,7 +25,7 @@ const FIRE_RISK = { bakery: 0.003, bigbakery: 0.004, smithy: 0.004, charcoal: 0.
 const FIRE_SEASON = { spring: 1, summer: 1.9, autumn: 0.8, winter: 0.4 };
 // Hur lätt huset tar eld. Det som inte står här räknas som vanligt trähus (1). 0 brinner aldrig.
 const FLAMMABLE = {
-  road: 0, wall: 0, woodwall: 0.3, square: 0, rider: 0, guardian: 0, castle: 0, tower: 0, well: 0, quarry: 0, ironmine: 0, park: 0, part: 0,
+  road: 0, moat: 0, gate: 0, wall: 0, woodwall: 0.3, square: 0, rider: 0, guardian: 0, castle: 0, tower: 0, well: 0, quarry: 0, ironmine: 0, park: 0, part: 0,
   church: 0.2, cathedral: 0.15, treasury: 0.2, barracks: 0.4, bathhouse: 0.4, saltcellar: 0.3, townhouse: 0.7, manor: 0.6, tavern: 0.8
 };
 const flammable = b => b && !b.build ? FLAMMABLE[b.type] ?? 1 : 0;

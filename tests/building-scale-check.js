@@ -11,7 +11,7 @@ const SRC = path.resolve(process.env.INDEX_HTML || path.join(__dirname, '..', 'i
 const THREE_DIR = process.env.THREE_DIR || '';
 const shotIdx = process.argv.indexOf('--shot');
 const shot = shotIdx >= 0 ? process.argv[shotIdx + 1] : null;
-const SKIP = new Set(['part', 'road', 'stoneroad', 'castle', 'woodwall', 'wall']);
+const SKIP = new Set(['part', 'road', 'stoneroad', 'castle', 'woodwall', 'wall', 'gate', 'moat']);
 const EPS = 0.02;
 
 (async () => {

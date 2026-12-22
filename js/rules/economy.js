@@ -81,7 +81,7 @@ function getBuildingTileEffect(x, y, overrideLevel = null, s = state) {
     if (bonus) synergi.push(`+${goods(bonus)} vete från ${soilName(tile).toLowerCase()}`);
     let mills = 0, water = 0;
     for (const nb of adj) {
-      if (nb.terrain === 'water') { bonus += PROD.farm.waterBonus; water++; }
+      if (nb.terrain === 'water' && !nb.moat) { bonus += PROD.farm.waterBonus; water++; }
       if (nb.building && !nb.building.build && nb.building.type === 'mill') { bonus += PROD.farm.millBonus; mills++; }
     }
     const wellN = wellsCovering(listWells(s), x, y);
@@ -115,6 +115,13 @@ function getBuildingTileEffect(x, y, overrideLevel = null, s = state) {
     const meat = Math.round(PROD.pasture.meat * lvlMult * harvestOf('meat', season) * scaleMult);
     const feed = PROD.pasture.wheat * lvlMult * scale;
     lines.push(`Fåren äter ${goods(feed)} vete/årstid · +${goods(meat)} kött/årstid (${season.name}) · +${perSeason(PROD.pasture.happy * scale)} glädje`);
+  } else if (b.type === 'cowpasture') {
+    const meat = Math.round(PROD.cowpasture.meat * lvlMult * harvestOf('meat', season) * scaleMult);
+    lines.push(`Korna äter ${goods(PROD.cowpasture.wheat * lvlMult * scale)} vete/årstid · +${goods(PROD.cowpasture.hides * lvlMult * scaleMult)} hudar och +${goods(meat)} kött/årstid (${season.name})`);
+  } else if (b.type === 'tannery') {
+    const homes = auraHomeStats(s, x, y, b);
+    lines.push(`-${goods(PROD.tannery.hides * lvlMult * scale)} hudar −${goods(PROD.tannery.wood * lvlMult * scale)} trä → +${goods(PROD.tannery.leather * lvlMult * scaleMult)} läder/årstid`);
+    lines.push(`Lukten ger ${perSeason(HAPPY_AURA.tannery * lvlMult * scale)} glädje inom ${auraRangeOf(b).toFixed(1)} rutor (${homes.reached} bostäder)`);
   } else if (b.type === 'well') {
     const homes = auraHomeStats(s, x, y, b);
     const farms = auraFarmCount(s, x, y, b);
@@ -191,11 +198,14 @@ function getBuildingTileEffect(x, y, overrideLevel = null, s = state) {
     lines.push(`${dmg} pilskada · Räckvidd ${range} rutor · Underhåll ${goods(TOWER_STATS.upkeep)} guld/årstid`);
   } else if (b.type === 'wall') {
     lines.push(`Skyddsmur med ${maxHp} HP`);
+  } else if (b.type === 'gate') {
+    lines.push(`Port med ${maxHp} HP`);
+    lines.push(s.enemies?.length ? 'Gallret är nere, bara ditt folk släpps igenom' : 'Öppen, gallret fälls när vikingar har landstigit');
   } else if (b.type === 'woodwall') {
     lines.push(`Trämur med ${maxHp} HP · kan byggas om till stenmur`);
   } else if (b.type === 'road') {
     let conn = 0;
-    for (const nb of adj) if (nb.building && (nb.building.type === 'road' || nb.building.type === 'castle')) conn++;
+    for (const nb of adj) if (nb.building && (isPassage(nb.building.type) || nb.building.type === 'castle')) conn++;
     lines.push(getRoadLinked(s).has(`${x},${y}`) ? 'Leder till borgen' : 'Leder inte till borgen än');
     if (lvl > 1) lines.push('Folk går snabbare och vägen tål mer');
   }
@@ -278,6 +288,7 @@ function computeEconomy(s = state) {
   let charcoalInc = 0, charcoalUsed = 0;
   let toolsInc = 0, toolsUsed = 0;
   let weaponsInc = 0, armorInc = 0;
+  let hidesInc = 0, hidesUsed = 0, leatherInc = 0;
   let toolWork = false;
   let woodUsed = 0;
   // === KRONA-JARN END: ECON_LISTS ===
@@ -310,7 +321,7 @@ function computeEconomy(s = state) {
       } else if (b.type === 'farm') {
         let bonus = soilBonus(t);
         for (const nb of adj) {
-          if (nb.terrain === 'water') bonus += PROD.farm.waterBonus;
+          if (nb.terrain === 'water' && !nb.moat) bonus += PROD.farm.waterBonus;
           if (nb.building && !nb.building.build && nb.building.type === 'mill') bonus += PROD.farm.millBonus;
         }
         bonus += wellsCovering(wells, x, y) * PROD.farm.wellBonus;
@@ -356,6 +367,17 @@ function computeEconomy(s = state) {
         meatInc += gives;
         happyDelta += PROD.pasture.happy * scale * run;
         addYield(x, y, gives, 'kött', '#fda4af');
+      } else if (b.type === 'cowpasture') {
+        // Som fåren: korna äter även när ingen har hämtat det de ger
+        const feed = PROD.cowpasture.wheat * lvlMult * scale;
+        const hides = PROD.cowpasture.hides * lvlMult * scaleMult;
+        const meat = Math.round(PROD.cowpasture.meat * lvlMult * harvestOf('meat', season) * scaleMult);
+        const run = flow(b, { wheat: feed }, { hides, meat }, true);
+        const gives = pileFull(b) ? 0 : run;
+        wheatUsed += feed * run;
+        hidesInc += hides * gives;
+        meatInc += meat * gives;
+        addYield(x, y, meat * gives, 'kött', '#fda4af');
       // === KRONA-MAT END: ECON_BUILDINGS ===
       } else if (b.type === 'lumber') {
         const wood = lumberSeasonWood(s, b, lvlMult, season, scaleMult);
@@ -378,6 +400,14 @@ function computeEconomy(s = state) {
         charcoalInc += charcoal * run;
         if (run) toolWork = true;
         addYield(x, y, charcoal * run, 'träkol', '#a8a29e');
+      } else if (b.type === 'tannery') {
+        const hides = PROD.tannery.hides * lvlMult * scale, wood = PROD.tannery.wood * lvlMult * scale;
+        const leather = PROD.tannery.leather * lvlMult * scaleMult;
+        const run = flow(b, { hides, wood }, { leather });
+        hidesUsed += hides * run;
+        woodUsed += wood * run;
+        leatherInc += leather * run;
+        addYield(x, y, leather * run, 'läder', '#d6a26a');
       } else if (b.type === 'ironmine') {
         const iron = Math.round(PROD.ironmine.iron * lvlMult * scaleMult * jarnToolMult(s, 'ironmine'));
         const run = flow(b, {}, { iron });
@@ -471,6 +501,9 @@ function computeEconomy(s = state) {
   woodUsed *= OUTPUT;
   ironUsed *= OUTPUT;
   charcoalUsed *= OUTPUT;
+  hidesInc *= OUTPUT;
+  hidesUsed *= OUTPUT;
+  leatherInc *= OUTPUT;
   // === KRONA-MAT END: ECON_SCALE ===
   if ((s.tools || 0) > 0 && toolWork) toolsUsed = 1 / CONFIG.seasonDays;
   yields.sort((a, b) => a.y - b.y || a.x - b.x);
@@ -572,6 +605,12 @@ function computeEconomy(s = state) {
     toolsNet: toolsInc - toolsUsed,
     weaponsInc,
     armorInc,
+    hidesInc,
+    hidesUsed,
+    hidesNet: hidesInc - hidesUsed,
+    leatherInc,
+    leatherUsed: usedAtHome.leather || 0,
+    leatherNet: leatherInc - (usedAtHome.leather || 0),
     happyDelta,
     happyTarget, healthTarget, rawHappy, rawHealth, heatShort, homeTargets,
     flows, castleUsed,
@@ -728,7 +767,7 @@ function evacuateTile(x, y) {
     if (!to) continue;
     Object.assign(o, { x: to.x, y: to.y, fx: to.x, fy: to.y, mt: 0, md: 0 });
   }
-  const dry = t => !isWading(t) && !blockedTerrain(t) && (!t.building || t.building.type === 'road');
+  const dry = t => !isWading(t) && !blockedTerrain(t) && (!t.building || isPassage(t.building.type));
   for (const v of villagers) {
     const onIt = Math.floor(v.gx) === x && Math.floor(v.gy) === y;
     // Den som var på väg över bron väljer en ny väg
@@ -760,7 +799,8 @@ function isDeep(t, s = state) {
   if (!shallow) {
     shallow = new Set();
     // Utgår från riktigt land, så att en bro inte gör vattnet bortom den grunt
-    let edge = s.tiles.flat().filter(l => l.terrain !== 'water' && l.terrain !== 'bridge');
+    // och räknar vallgraven som land, så att djupet i havet inte ändras när man gräver
+    let edge = s.tiles.flat().filter(l => l.moat || (l.terrain !== 'water' && l.terrain !== 'bridge'));
     for (let d = 0; d < SHALLOW_REACH; d++) {
       const next = [];
       for (const from of edge) {
@@ -779,6 +819,8 @@ function isDeep(t, s = state) {
 }
 // Den som står här vadar. En bro under bygge räknas också som vatten.
 const isWading = t => t?.terrain === 'water';
+// Hav, sjö eller flod. I vallgraven går det inte att fiska eller lägga till, och den vattnar inga åkrar.
+const isOpenWater = t => Boolean(t && !t.moat && (t.terrain === 'water' || t.terrain === 'bridge'));
 const BRIDGE_COST = { wood: 3 };
 const STONE_BRIDGE_COST = { gold: 1, stone: 3 };
 const isRoadBuild = id => id === 'road' || id === 'stoneroad';
@@ -806,7 +848,7 @@ function tooFarFromRoad(def, tile) {
     if (!row) continue;
     for (let dx = -rest; dx <= rest; dx++) {
       const b = row[tile.x + dx]?.building;
-      if (b && (b.type === 'road' || b.type === 'castle')) return false;
+      if (b && (isPassage(b.type) || b.type === 'castle')) return false;
     }
   }
   return true;
@@ -867,6 +909,8 @@ function canBuildOn(def, tile) {
   }
   if (tile?.chop) return false;
   if (def?.id === 'stoneroad' && isWoodRoad(tile) && !(state && enemyAt(tile.x, tile.y))) return true;
+  if (def?.id === 'gate' && canBecomeGate(tile) && !(state && enemyAt(tile.x, tile.y))) return true;
+  if (def?.id === 'moat' && tile.terrain !== 'grass') return false;
   if (isRoadBuild(def?.id) && state && tile.terrain === 'water') {
     // En bro måste börja vid land och byggs sedan ruta för ruta ut över vattnet
     return !tile.building && !isDeep(tile) && !enemyAt(tile.x, tile.y)
@@ -883,7 +927,7 @@ function canBuildOn(def, tile) {
       const t = state.tiles[y]?.[x];
       return t && !t.building && !t.chop && !BLOCKED_TERRAIN.includes(t.terrain) && !enemyAt(x, y);
     });
-    const waterOk = cells.some(([x, y]) => neighbors(x, y).some(nb => nb.terrain === 'water' || nb.terrain === 'bridge'));
+    const waterOk = cells.some(([x, y]) => neighbors(x, y).some(isOpenWater));
     return landOk && waterOk;
   }
   // === KRONA-STAD END: CAN_BUILD ===
@@ -898,7 +942,7 @@ function canBuildOn(def, tile) {
   if (def.id === 'quarry' && !hasTerrainNeighbor(tile.x, tile.y, 'mountain')) return false;
   if (def.id === 'lumber' && !hasTerrainInRange(tile.x, tile.y, 'forest')) return false;
   // === KRONA-MAT START: CAN_BUILD ===
-  if (def.id === 'fishery' && !neighbors(tile.x, tile.y).some(nb => nb.terrain === 'water' || nb.terrain === 'bridge')) return false;
+  if (def.id === 'fishery' && !neighbors(tile.x, tile.y).some(isOpenWater)) return false;
   // === KRONA-MAT END: CAN_BUILD ===
   // === KRONA-JARN START: CAN_BUILD ===
   if (def.id === 'ironmine' && !hasTerrainNeighbor(tile.x, tile.y, 'ironhill')) return false;
@@ -1079,7 +1123,7 @@ function clearTerrain(x, y) {
 }
 
 function canRotateType(type) {
-  return Boolean(type) && type !== 'road' && !isWallType(type) && type !== 'part';
+  return Boolean(type) && !isPassage(type) && !isWallType(type) && type !== 'moat' && type !== 'part';
 }
 
 function buildingYaw(rot) {
@@ -1138,13 +1182,53 @@ function vacateUnitsForBuild(x, y) {
   if (!u) return;
   const spot = findVacateTile(x, y);
   if (!spot) return;
-  const d = UNIT_DEFS[u.type];
-  moveTo(u, spot.x, spot.y, (spot.building ? 0.5 : 1) / d.speed);
+  moveTo(u, spot.x, spot.y, (spot.building ? 0.5 : 1) / unitSpeed(u));
 }
 
 function isWoodRoad(tile) {
   const b = tile?.building;
   return Boolean(b && b.type === 'road' && (b.level || 1) < 2 && !b.build);
+}
+// En färdig väg eller mur kan göras om till port
+function canBecomeGate(tile) {
+  const b = tile?.building;
+  if (!b || b.build || tile.terrain === 'water' || tile.terrain === 'bridge') return false;
+  return b.type === 'road' || isWallType(b.type);
+}
+// Åt vilket håll porten släpper igenom: 0 längs y, 1 längs x. Den ställer sig efter murarna och vägen runt den.
+function gateAxis(x, y) {
+  const at = (dx, dy) => state?.tiles[y + dy]?.[x + dx]?.building?.type;
+  const count = (dx, dy, ok) => [-1, 1].filter(k => ok(at(dx * k, dy * k))).length;
+  const wall = type => isWallType(type) || type === 'tower' || type === 'gate';
+  const road = type => type === 'road';
+  return 2 * (count(0, 1, wall) - count(1, 0, wall)) + count(1, 0, road) - count(0, 1, road) > 0 ? 1 : 0;
+}
+// Vallgrav: marken blir grunt vatten som går att vada i och bygga bro över, precis som en flod
+function digMoat(t) {
+  Object.assign(t, { building: null, terrain: 'water', river: true, moat: true });
+  walkCache.delete(state.tiles);
+  bumpRaidWalk();
+}
+const MOAT_FILL_COST = { gold: 1 };
+function fillMoat(x, y) {
+  const t = state.tiles[y]?.[x];
+  if (!t?.moat || t.terrain !== 'water' || t.building) return false;
+  if (!canAfford(MOAT_FILL_COST)) {
+    showToast('För lite guld');
+    return false;
+  }
+  payCost(MOAT_FILL_COST);
+  t.terrain = 'grass';
+  delete t.river;
+  delete t.moat;
+  walkCache.delete(state.tiles);
+  bumpRaidWalk();
+  if (simQuiet) return true;
+  spawnBurst(x, y, '#9a6a38', 14);
+  sound.build();
+  saveGame(true);
+  updateUI();
+  return true;
 }
 function placeBuilding(x, y, buildId) {
   const def = BUILD_DEFS[buildId];
@@ -1185,7 +1269,7 @@ function placeBuilding(x, y, buildId) {
     const facing = [[0, 1], [1, 0], [0, -1], [-1, 0]]; // åt vilket håll bryggan pekar vid vridning 0–3
     const wet = r => {
       const nb = state.tiles[y + facing[r][1]]?.[x + facing[r][0]];
-      return Boolean(nb && (nb.terrain === 'water' || nb.terrain === 'bridge'));
+      return isOpenWater(nb);
     };
     if (!wet(rot)) rot = [0, 1, 2, 3].find(wet) ?? rot;
   }
@@ -1199,9 +1283,10 @@ function placeBuilding(x, y, buildId) {
     }
   }
   // Soldater flyttar undan innan rutorna blir upptagna
-  if (!simQuiet) for (const [px, py] of cells) vacateUnitsForBuild(px, py);
+  if (!simQuiet && buildId !== 'gate') for (const [px, py] of cells) vacateUnitsForBuild(px, py);
   const src = payCost(cost, { x, y });
   bumpRaidWalk();
+  const was = tile.building; // porten kan ersätta en väg eller mur
   tile.building = {
     type: buildId,
     level: 1,
@@ -1226,6 +1311,7 @@ function placeBuilding(x, y, buildId) {
   for (const [px, py] of cells.slice(1)) state.tiles[py][px].building = { type: 'part', at: { x, y }, level: 1, hp: 1, maxHp: 1 };
   // Borgen står direkt, allt annat måste byggas
   if (buildId !== 'castle') tile.building.build = newConstruction(x, y, buildId, src);
+  if (was) tile.building.build.was = was;
 
   if (buildId === 'castle') {
     state.castle = { x, y };
@@ -1246,6 +1332,7 @@ function placeBuilding(x, y, buildId) {
   updateUI();
   showToast(buildId === 'castle'
     ? 'Borgen står. Skövla skog för trä, sedan åker och stuga.'
+    : buildId === 'moat' ? 'Vallgrav påbörjad. Invånare gräver.'
     : `${def.name} påbörjad. Invånare bär dit material.`);
   return true;
 }
@@ -1265,6 +1352,8 @@ const PROD = {
   fishery:   { fish: 4 },
   orchard:   { apples: 4 },
   pasture:   { meat: 2, wheat: 1.5, happy: 0.3 }, // fåren äter vete året om, hungriga får ger mindre kött
+  cowpasture: { meat: 2, hides: 1, wheat: 2.5 },
+  tannery:   { hides: 2, wood: 1, leather: 2 }, // två kohagar räcker till ett garveri
   lumber:    { wood: 4 },
   quarry:    { stone: 3 },
   charcoal:  { wood: 4, charcoal: 3 },
@@ -1283,13 +1372,13 @@ const yearOf = turn => Math.floor((turn - 1) / (CONFIG.seasonDays * CONFIG.seaso
 const STORE_CAP = {
   castle:    { gold: 150, wood: 120, stone: 120, wheat: 120, bread: 120,
     fish: 120, apples: 120, meat: 120, beer: 120,
-    iron: 120, charcoal: 120, tools: 120, weapons: 120, armor: 120
+    iron: 120, charcoal: 120, tools: 120, weapons: 120, armor: 120, hides: 120, leather: 120
   },
   treasury:  { gold: 900 },
-  warehouse: { wood: 180, stone: 180, iron: 180, charcoal: 180, tools: 180, weapons: 180, armor: 180 },
+  warehouse: { wood: 180, stone: 180, iron: 180, charcoal: 180, tools: 180, weapons: 180, armor: 180, hides: 180, leather: 180 },
   granary:   { wheat: 180, bread: 180, fish: 180, apples: 180, meat: 180, beer: 180 },
   // === NYA-BYGGNADER START: STORE_CAP ===
-  bigwarehouse: { wood: 480, stone: 480, iron: 480, charcoal: 480, tools: 480, weapons: 480, armor: 480 },
+  bigwarehouse: { wood: 480, stone: 480, iron: 480, charcoal: 480, tools: 480, weapons: 480, armor: 480, hides: 480, leather: 480 },
   biggranary:   { wheat: 480, bread: 480, fish: 480, apples: 480, meat: 480, beer: 480 },
   // Bevarande lager: det som ligger här surnar inte (se spoilFresh)
   smokehouse:   { fish: 90, apples: 90, meat: 90 },
@@ -1317,7 +1406,7 @@ function spoilFresh(s = state) {
 }
 const STORE_NAMES = { gold: 'guld', wood: 'trä', stone: 'sten', wheat: 'vete', bread: 'bröd',
   fish: 'fisk', apples: 'äpplen', meat: 'kött', beer: 'öl',
-  iron: 'järn', charcoal: 'träkol', tools: 'verktyg', weapons: 'vapen', armor: 'rustning'
+  iron: 'järn', charcoal: 'träkol', tools: 'verktyg', weapons: 'vapen', armor: 'rustning', hides: 'hudar', leather: 'läder'
 };
 const HUD_RES = [
   { id: 'Gold', key: 'gold', name: 'Guld', inspect: 'gold', icon: 'gold' },
@@ -1333,12 +1422,14 @@ const HUD_RES = [
   { id: 'Charcoal', key: 'charcoal', name: 'Träkol', inspect: 'charcoal', icon: 'charcoal' },
   { id: 'Tools', key: 'tools', name: 'Verktyg', inspect: 'tools', icon: 'tools' },
   { id: 'Weapons', key: 'weapons', name: 'Vapen', inspect: 'weapons', icon: 'weapons' },
-  { id: 'Armor', key: 'armor', name: 'Rustning', inspect: 'armor', icon: 'armor' }
+  { id: 'Armor', key: 'armor', name: 'Rustning', inspect: 'armor', icon: 'armor' },
+  { id: 'Hides', key: 'hides', name: 'Hudar', inspect: 'hides', icon: 'hides' },
+  { id: 'Leather', key: 'leather', name: 'Läder', inspect: 'leather', icon: 'leather' }
 ];
 // Samlingsrutor i toppraden: en ruta för all mat och en för utrustning
 const HUD_GROUPS = [
   { id: 'Food', key: 'food', name: 'Mat', icon: 'bread', members: ['bread', 'fish', 'apples', 'meat', 'beer'] },
-  { id: 'Gear', key: 'gear', name: 'Utrustning', icon: 'tools', members: ['tools', 'armor', 'weapons'] }
+  { id: 'Gear', key: 'gear', name: 'Utrustning', icon: 'tools', members: ['tools', 'armor', 'weapons', 'leather', 'hides'] }
 ];
 const hudGroupOf = key => HUD_GROUPS.find(g => g.members.includes(key));
 // Ordningen i toppraden: en vanlig resurs eller en samlingsruta
@@ -1357,7 +1448,9 @@ const RES_BLURB = {
   charcoal: 'Kolmilor gör träkol av trä. Smedjan tar träkol, och husen eldar med det.',
   tools: 'Smedjan gör verktyg. De ger mer produktion.',
   weapons: 'Smedjan gör vapen. Soldater blir starkare.',
-  armor: 'Smedjan gör rustning. Soldater tål mer.'
+  armor: 'Smedjan gör rustning. Soldater tål mer.',
+  hides: 'Kohagar ger hudar. Garveriet gör läder av dem.',
+  leather: 'Garveriet gör läder. Det blir skor åt invånarna, rustning och skor åt nya soldater och seldon åt Teamsterns hästar.'
 };
 function storeCap(key, s = state) {
   if (!s.castle) return Infinity;
@@ -1408,7 +1501,7 @@ function newConstruction(x, y, type, src = null) {
     n: state.buildCount,
     from: from.building.type,
     src: { x: from.x, y: from.y }, // därifrån bärs materialet
-    trips: small ? 1 : Math.max(1, Math.min(4, Math.ceil(heavy / 8))),
+    trips: type === 'moat' ? 0 : small ? 1 : Math.max(1, Math.min(4, Math.ceil(heavy / 8))),
     delivered: 0,
     work,
     workLeft: work,
@@ -1435,8 +1528,10 @@ function buildSites(s = state) {
   return s.tiles.flat().filter(t => t.building?.build && !isRuin(t.building)).sort((a, b) => a.building.build.n - b.building.build.n);
 }
 function finishBuilding(t) {
+  const type = t.building.type;
   delete t.building.build;
-  if (t.terrain === 'water') {
+  if (type === 'moat') digMoat(t);
+  else if (t.terrain === 'water') {
     t.terrain = 'bridge';
     walkCache.delete(state.tiles); // nu går det att gå här
     bumpRaidWalk();
@@ -1445,7 +1540,7 @@ function finishBuilding(t) {
   rebuildVillagers(state);
   if (simQuiet) return;
   spawnBurst(t.x, t.y, '#4ade80', 16);
-  const doneName = t.building.type === 'road' && t.building.level > 1 ? 'Stenväg' : BUILD_DEFS[t.building.type].name;
+  const doneName = type === 'road' && t.building.level > 1 ? 'Stenväg' : BUILD_DEFS[type].name;
   spawnFloatingText(t.x, t.y, `${doneName} klar`, '#86efac');
   sound.build();
   saveGame(true);
@@ -1482,6 +1577,7 @@ const JOBS = { castle: 2, warehouse: 2, bigwarehouse: 4, granary: 2, biggranary:
   lumber: 2, quarry: 2, lodge: 2, charcoal: 2, ironmine: 2, smithy: 2,
   treasury: 1, market: 2, bigmarket: 4, tavern: 1, brewery: 2, church: 1, cathedral: 2, infirmary: 2, firehouse: 3, bathhouse: 1, harbor: 2,
   teamster: 2, stable: 1,
+  cowpasture: 2, tannery: 2,
   tower: 1 };
 const CARRIER_TYPES = ['castle', 'warehouse', 'bigwarehouse', 'granary', 'biggranary'];
 const JOB_GROUP_DEFS = [
@@ -1494,12 +1590,14 @@ const JOB_GROUP_DEFS = [
   { id: 'fishery', name: 'Fiske', icon: 'fishery', types: ['fishery'] },
   { id: 'orchard', name: 'Äpplen', icon: 'orchard', types: ['orchard'] },
   { id: 'pasture', name: 'Får', icon: 'pasture', types: ['pasture'] },
+  { id: 'cowpasture', name: 'Kor', icon: 'cowpasture', types: ['cowpasture'] },
   { id: 'stable', name: 'Stall', icon: 'stable', types: ['stable'] },
   { id: 'wood', name: 'Virke', icon: 'lumber', types: ['lumber'], extra: 'chop' },
   { id: 'quarry', name: 'Sten', icon: 'quarry', types: ['quarry'] },
   { id: 'charcoal', name: 'Kolmila', icon: 'charcoal', types: ['charcoal'] },
   { id: 'ironmine', name: 'Järn', icon: 'ironmine', types: ['ironmine'] },
   { id: 'smithy', name: 'Smedja', icon: 'smithy', types: ['smithy'] },
+  { id: 'tannery', name: 'Garveri', icon: 'tannery', types: ['tannery'] },
   { id: 'treasury', name: 'Skatt', icon: 'treasury', types: ['treasury'] },
   { id: 'market', name: 'Marknad', icon: 'market', types: ['market', 'bigmarket'] },
   { id: 'tavern', name: 'Värdshus', icon: 'tavern', types: ['tavern'] },
@@ -1519,7 +1617,7 @@ const WAGE_LEVELS = [
   { name: 'Hög', eff: 1.3, cost: 0.54, happy: 0.8 }
 ];
 const SOLDIER_WAGE_MULT = 3; // soldater är yrkesmän och kostar mer
-const WAGE_GROUPS = new Set(['farm', 'mill', 'bakery', 'fishery', 'orchard', 'pasture', 'wood', 'quarry', 'ironmine', 'smithy', 'tower']);
+const WAGE_GROUPS = new Set(['farm', 'mill', 'bakery', 'fishery', 'orchard', 'pasture', 'wood', 'quarry', 'ironmine', 'smithy', 'cowpasture', 'tannery', 'tower']);
 const WAGE_DEFAULT = { tower: 1, soldier: 1 };
 function wageLevel(s, id) {
   const v = s.wages && s.wages[id];
@@ -1810,12 +1908,13 @@ function jobOverview() {
 function getRoadLinked(s = state) {
   const linked = new Set();
   if (!s.castle) return linked;
-  const queue = [s.tiles[s.castle.y][s.castle.x]];
+  // Alla borgens rutor räknas, inte bara hörnrutan
+  const queue = footprint(s.castle.x, s.castle.y, 'castle', s.tiles[s.castle.y][s.castle.x].building?.rot).map(([x, y]) => s.tiles[y][x]);
   const seen = new Set(queue);
   for (let i = 0; i < queue.length; i++) {
     for (const nb of neighbors(queue[i].x, queue[i].y)) {
       linked.add(`${nb.x},${nb.y}`);
-      if (nb.building && nb.building.type === 'road' && !nb.building.build && !seen.has(nb)) {
+      if (nb.building && isPassage(nb.building.type) && (!nb.building.build || nb.building.build.was?.type === 'road') && !seen.has(nb)) {
         seen.add(nb);
         queue.push(nb);
       }

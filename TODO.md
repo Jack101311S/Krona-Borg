@@ -29,6 +29,7 @@
 
 ## Strid och fiender
 - [x] Riktig modell för vikingaskeppen, och nytt fiskeläge med samma byggdelar
+- [x] Tjockare stenmur som tål mer, och stadsport som vägen går igenom men som stänger ute vikingar
 
 ## Resurser och transport
 - [x] Ny byggnad: Teamster (transport av varor mellan ställen)
@@ -54,11 +55,11 @@
 - [ ] Större, mer stadslikt sjukhus
 - [x] Två statyer: Ryttarkungen och Väktaren
 - [ ] Minnessten
-- [ ] Garveri och kohage: läderkläder som skor, rustning och sadlar (gemensamt namn). Behövs för soldater (skor och rustning) och hästar. Skor gör att invånarna går snabbare
+- [x] Garveri och kohage: läderkläder som skor, rustning och sadlar (gemensamt namn). Behövs för soldater (skor och rustning) och hästar. Skor gör att invånarna går snabbare
 - [ ] Fler hustyper med olika skatt, pris och plats (rika ger mer skatt men kostar mer och har färre platser, stort slumhus ger lite skatt)
 
 ## Terräng
-- [ ] Vallgrav (namnet inte bestämt): gör en gräsruta till grunt vatten (inte djupt hav)
+- [x] Vallgrav: gör en gräsruta till grunt vatten (inte djupt hav), går att fylla igen
 
 ## Nya features
 - [x] Bränder

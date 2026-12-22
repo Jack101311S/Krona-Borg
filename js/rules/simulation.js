@@ -274,7 +274,7 @@ function loadGame() {
     if (state.meat == null) state.meat = 0;
     if (state.health == null) state.health = 80;
     if (state.beer == null) state.beer = 0;
-    for (const key of ['iron', 'charcoal', 'tools', 'weapons', 'armor']) {
+    for (const key of ['iron', 'charcoal', 'tools', 'weapons', 'armor', 'hides', 'leather']) {
       if (state[key] == null) state[key] = 0;
     }
     state.taxRate = normalizeTax(state.taxRate);
@@ -283,6 +283,14 @@ function loadGame() {
     if (!state.wages || typeof state.wages !== 'object') state.wages = {};
     for (const row of state.tiles) {
       for (const tt of row) {
+        // Stenmuren tål mer än förr. Murar i äldre sparfiler följer med och är lika hela som de var.
+        if (tt.building?.type === 'wall' && tt.building.maxHp > 0) {
+          const max = Math.round(BUILD_DEFS.wall.maxHp * (1 + ((tt.building.level || 1) - 1) * 0.35));
+          if (tt.building.maxHp < max) {
+            tt.building.hp = Math.round(tt.building.hp * max / tt.building.maxHp);
+            tt.building.maxHp = max;
+          }
+        }
         if (tt.building?.type === 'smithy' && !tt.building.craft) tt.building.craft = 'tools';
         if (tt.building?.type === 'lumber' && !tt.building.lumberMode) tt.building.lumberMode = 'cycle';
       }

@@ -44,6 +44,12 @@ const PILE_DRAW = {
       for (let i = 0; i < n + 1; i++) ball(g, 0.028, light, Math.cos(i * 2.1) * 0.13 * s, 0.02, Math.sin(i * 2.1) * 0.13 * s);
     };
   },
+  // Hopvikta hudar eller läder, lager på lager
+  folds(colors) {
+    return (g, n) => {
+      for (let i = 0; i < n * 2; i++) box(g, 0.2 - (i % 2) * 0.02, 0.022, 0.15 - (i % 3) * 0.012, colors[i % colors.length], ((i * 3) % 4 - 1.5) * 0.006, i * 0.023, 0).rotation.y = ((i * 5) % 7 - 3) * 0.05;
+    };
+  },
   crates(g, n) {
     PILE_SPOTS.slice(0, n).forEach(([x, y, z]) => {
       box(g, 0.1, 0.075, 0.1, '#92653a', x, y, z);
@@ -55,7 +61,8 @@ const PILE_LOOK = {
   wood: PILE_DRAW.wood, stone: PILE_DRAW.stone, wheat: PILE_DRAW.sacks('#e0bd62'),
   bread: PILE_DRAW.baskets('#e0a043'), apples: PILE_DRAW.baskets('#dc2626'), fish: PILE_DRAW.baskets('#9fb4c8'), meat: PILE_DRAW.baskets('#c46a5a'),
   beer: PILE_DRAW.barrels, charcoal: PILE_DRAW.heap('#2a211c', '#4a3a30'), iron: PILE_DRAW.heap('#8b4a2b', '#b8693f'),
-  tools: PILE_DRAW.crates, weapons: PILE_DRAW.crates, armor: PILE_DRAW.crates
+  tools: PILE_DRAW.crates, weapons: PILE_DRAW.crates, armor: PILE_DRAW.crates,
+  hides: PILE_DRAW.folds(['#e3cba2', '#b5743f', '#f0e6d0', '#5a3a28']), leather: PILE_DRAW.folds(['#8c5130', '#a8683c', '#74401f'])
 };
 
 const syncPiles = (() => {

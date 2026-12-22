@@ -36,6 +36,10 @@ function svgIcon(name, size = 20) {
     tools: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M8 4l2 2-6 6-2-2 6-6Z" fill="#94a3b8" stroke="#1e293b" stroke-width="1.5"/><path d="M14 8l8 8-3 3-8-8" fill="#b45309" stroke="#7c2d12" stroke-width="1.6" stroke-linejoin="round"/></svg>`,
     weapons: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M20 3l-1 5-9 9-3-3 9-9 4-2Z" fill="#e2e8f0" stroke="#1e293b" stroke-width="1.6" stroke-linejoin="round"/><path d="M4 13l7 7" stroke="#b45309" stroke-width="2.4" stroke-linecap="round"/></svg>`,
     armor: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M12 3l8 3v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6l8-3Z" fill="#94a3b8" stroke="#1e293b" stroke-width="1.7"/><path d="M12 7v10M8 11h8" stroke="#e2e8f0" stroke-width="1.5"/></svg>`,
+    cowpasture: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M6.500 8C3.500 8 2 6 2.500 3.500 4 5 5.500 5.500 8 5.800M17.500 8c3 0 4.500-2 4-4.500C20 5 18.500 5.500 16 5.800" fill="#f5ecd6" stroke="#3b2415" stroke-width="1.4" stroke-linejoin="round"/><path d="M7 6.500c3-1.500 7-1.500 10 0l-1 8.500H8L7 6.500Z" fill="#8f4526" stroke="#3b2415" stroke-width="1.6" stroke-linejoin="round"/><rect x="7" y="14" width="10" height="7" rx="3.300" fill="#e3b7a4" stroke="#3b2415" stroke-width="1.6"/><circle cx="9.500" cy="10.500" r="1" fill="#15100c"/><circle cx="14.500" cy="10.500" r="1" fill="#15100c"/><circle cx="10.300" cy="17.500" r=".9" fill="#7a4a3a"/><circle cx="13.700" cy="17.500" r=".9" fill="#7a4a3a"/></svg>`,
+    tannery: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M3 21V3.500M21 21V3.500M1.500 5h21M1.500 19h21" stroke="#6b3f1d" stroke-width="2" stroke-linecap="round"/><path d="M10.500 6.500h3l.5 2 3.500-1 .5 2.500-2.500 1.500.3 2.500 2.200 1.500-1.500 2-2.500-1-2 1-2-1-2.500 1L6 15.500 8.200 14l.3-2.500L6 10l.5-2.500 3.500 1 .5-2Z" fill="#b5743f" stroke="#3b2415" stroke-width="1.4" stroke-linejoin="round"/></svg>`,
+    hides: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M10 2.500h4l.8 3L20 4l1 3.500-3.500 2.500.5 5 3 3-2.500 3-3.500-2-3 1.500-3-1.500-3.500 2L3 18l3-3 .5-5L3 7.500 4 4l5.200 1.500.8-3Z" fill="#e3cba2" stroke="#3b2415" stroke-width="1.6" stroke-linejoin="round"/></svg>`,
+    leather: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M10 2.500h4l.8 3L20 4l1 3.500-3.500 2.500.5 5 3 3-2.500 3-3.500-2-3 1.500-3-1.500-3.500 2L3 18l3-3 .5-5L3 7.500 4 4l5.200 1.500.8-3Z" fill="#a35f33" stroke="#3b2415" stroke-width="1.6" stroke-linejoin="round"/></svg>`,
     // === KRONA-JARN END: SVG ===
     road: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="3" fill="#b45309" stroke="#78350f" stroke-width="1.8"/><path d="M12 6v4M12 14v4" stroke="#fde68a" stroke-width="2.2" stroke-linecap="round"/></svg>`,
     stoneroad: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="3" fill="#94a3b8" stroke="#1e293b" stroke-width="1.8"/><path d="M12 6v4M12 14v4" stroke="#f8fafc" stroke-width="2.2" stroke-linecap="round"/></svg>`,
@@ -69,6 +73,8 @@ function svgIcon(name, size = 20) {
     beer: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M7 8h8v10a3 3 0 0 1-3 3H10a3 3 0 0 1-3-3V8Z" fill="#d97706" stroke="#78350f" stroke-width="1.7"/><path d="M15 10h2.6a2.2 2.2 0 0 1 0 4.4H15" stroke="#d97706" stroke-width="1.8"/><path d="M8 6.2c.6-1.4 2-2.2 4-2.2s3.4.8 4 2.2" stroke="#fde68a" stroke-width="1.6" stroke-linecap="round"/></svg>`,
     // === KRONA-STAD END: SVG ===
     wall: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M4 20V8h4v3h3V8h2v3h3V8h4v12H4Z" fill="#94a3b8" stroke="#1e293b" stroke-width="1.8" stroke-linejoin="round"/></svg>`,
+    gate: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M3 21V8h2V5l1.500-2L8 5v3h8V5l1.500-2L19 5v3h2v13H3Z" fill="#cbd5e1" stroke="#1e293b" stroke-width="1.700" stroke-linejoin="round"/><path d="M8 21v-6a4 4 0 0 1 8 0v6H8Z" fill="#5a3418" stroke="#1e293b" stroke-width="1.500"/><path d="M10.700 12v9M13.300 12v9M8 17h8" stroke="#cbd5e1" stroke-width="1.200"/></svg>`,
+    moat: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M2 6h5v13H2zM17 6h5v13h-5z" fill="#94a3b8" stroke="#1e293b" stroke-width="1.700"/><path d="M7 11h10v8H7z" fill="#46a8e0" stroke="#1e293b" stroke-width="1.700"/><path d="M9 14c1-1 2 1 3 0s2 1 3 0" stroke="#e0f2fe" stroke-width="1.500" stroke-linecap="round"/></svg>`,
     tower: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><rect x="7" y="7" width="10" height="13" fill="#cbd5e1" stroke="#1e293b" stroke-width="1.8"/><path d="M6 7V4h3v2h2V4h2v2h2V4h3v3H6Z" fill="#94a3b8" stroke="#1e293b" stroke-width="1.5"/><rect x="10.5" y="10" width="3" height="5" rx="1.5" fill="#0f172a"/></svg>`,
     castle: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><rect x="4" y="9" width="16" height="11" fill="#e2e8f0" stroke="#334155" stroke-width="1.8"/><path d="M3 9V5h3v2h3V5h2v2h2V5h3v2h3V5h2v4H3Z" fill="#cbd5e1" stroke="#334155" stroke-width="1.6"/><path d="M10 20v-5a2 2 0 0 1 4 0v5" fill="#78350f"/></svg>`,
     save: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M5 4h11l3 3v13H5V4Z" fill="#38bdf8" stroke="#0c4a6e" stroke-width="1.8"/><rect x="8" y="4" width="7" height="5" fill="#e0f2fe"/><rect x="8" y="13" width="8" height="5" fill="#0f172a"/></svg>`,
@@ -334,7 +340,7 @@ function closeAllDrawers() {
 
 const RES_NAMES = { gold: 'guld', wood: 'trä', stone: 'sten', wheat: 'vete', bread: 'bröd',
   fish: 'fisk', apples: 'äpplen', meat: 'kött', beer: 'öl',
-  iron: 'järn', charcoal: 'träkol', tools: 'verktyg', weapons: 'vapen', armor: 'rustning'
+  iron: 'järn', charcoal: 'träkol', tools: 'verktyg', weapons: 'vapen', armor: 'rustning', hides: 'hudar', leather: 'läder'
 };
 const RES_KEYS = { guld: 'gold', trä: 'wood', sten: 'stone', vete: 'wheat', bröd: 'bread', öl: 'beer',
   järn: 'iron', träkol: 'charcoal', verktyg: 'tools', vapen: 'weapons', rustning: 'armor'
@@ -512,6 +518,7 @@ function demolishBuilding(x, y) {
   if (!isRuin(b) && !isBurning(b)) for (const key of ['gold', 'wood', 'stone']) addGoods(key, Math.floor((def.cost[key] || 0) * 0.5), tile);
   salvageGoods(b, tile);
   removeBuildingAt(x, y);
+  if (b.build?.was) tile.building = b.build.was; // avbryts porten står vägen eller muren kvar
   recalcPop(state);
   rebuildVillagers(state);
   spawnBurst(x, y, '#94a3b8', 14);
@@ -647,7 +654,7 @@ function joyColorRgb(v) {
 function joyCss(v) {
   return 'rgb(' + joyColorRgb(v).map(c => Math.round(c * 255)).join(',') + ')';
 }
-const SERVICE_NAMES = { church: 'Kyrka', tavern: 'Värdshus', bathhouse: 'Badhus', food: 'Maten i skafferiet', fuel: 'Värmen i huset', beer: 'Öl i skafferiet', bakery: 'Bageri', bigbakery: 'Stort bageri', manor: 'Herrgård', cathedral: 'Domkyrka', park: 'Park', square: 'Torg', rider: 'Ryttarkungen', guardian: 'Väktaren' };
+const SERVICE_NAMES = { church: 'Kyrka', tavern: 'Värdshus', bathhouse: 'Badhus', food: 'Maten i skafferiet', fuel: 'Värmen i huset', beer: 'Öl i skafferiet', bakery: 'Bageri', bigbakery: 'Stort bageri', tannery: 'Lukt från garveriet', manor: 'Herrgård', cathedral: 'Domkyrka', park: 'Park', square: 'Torg', rider: 'Ryttarkungen', guardian: 'Väktaren' };
 // Husrutan: husets glädje, vad som höjer och sänker den, samt de boende och deras hälsa
 function houseFolkHtml(b) {
   const B = CONFIG.balance;
@@ -826,6 +833,7 @@ function openTileSheet(x, y) {
     const chopping = tile.chop;
     const sub = chopping
       ? `${chopStatus(tile)} · ${Math.floor(chopProgress(tile.chop) * 100)} %`
+      : tile.moat && tile.terrain === 'water' ? 'Den som vadar här går långsamt. Lägg en väg här för att bygga en bro.'
       : tile.terrain === 'water' ? (isDeep(tile) ? 'Djupt vatten. Här går det inte att bygga.' : 'Grunt vatten. Här går det att vada, men långsamt. Lägg en väg här för att bygga en bro.')
       : tile.terrain === 'bridge' ? 'Här går man över vattnet'
       : clearing ? withResIcons(clearing.note)
@@ -836,12 +844,13 @@ function openTileSheet(x, y) {
         <div class="sheet-title-wrap">
           <div class="b-icon-box">${svgIcon(chopping || tile.terrain === 'forest' ? 'wood' : tile.terrain === 'ironhill' ? 'iron' : tile.terrain === 'mountain' ? 'stone' : 'road', 22)}</div>
           <div>
-            <div class="sheet-title">${chopping ? 'Skog' : (terrainNames[tile.terrain] || 'Mark')} · ruta (${x + 1}, ${y + 1})</div>
+            <div class="sheet-title">${chopping ? 'Skog' : tile.moat && tile.terrain === 'water' ? 'Vallgrav' : (terrainNames[tile.terrain] || 'Mark')} · ruta (${x + 1}, ${y + 1})</div>
             <div class="sheet-sub">${sub}</div>
           </div>
         </div>
         <button type="button" class="close-x" id="sheetCloseBtn">&times;</button>
       </div>
+      ${tile.moat && tile.terrain === 'water' ? `<div class="action-row"><button type="button" class="act-btn warn" id="sheetFill" ${canAfford(MOAT_FILL_COST) ? '' : 'disabled'}>${withResIcons(`Fyll igen (${MOAT_FILL_COST.gold} guld)`)}</button></div>` : ''}
       ${tile.terrain === 'water' || tile.terrain === 'bridge' || chopping ? '' : `<div class="action-row">
         ${clearing
           ? `<button type="button" class="act-btn primary" id="sheetClear" ${tooPoor ? 'disabled' : ''}>${withResIcons(clearing.button)}</button>`
@@ -852,6 +861,9 @@ function openTileSheet(x, y) {
     document.getElementById('sheetCloseBtn').addEventListener('click', closeAllDrawers);
     document.getElementById('sheetClear')?.addEventListener('click', () => {
       if (clearTerrain(x, y)) closeAllDrawers();
+    });
+    document.getElementById('sheetFill')?.addEventListener('click', () => {
+      if (fillMoat(x, y)) closeAllDrawers();
     });
     document.getElementById('sheetOpenBuild')?.addEventListener('click', () => {
       closeAllDrawers();
@@ -1328,6 +1340,7 @@ function handleTap(pt) {
           : isRoadBuild(def.id) && tile.terrain === 'water' ? 'Börja bron vid land'
           : tile.terrain === 'water' || tile.terrain === 'bridge' ? 'Det går inte att bygga på vatten'
           : MINE_TYPES.includes(def.id) && hillFull(tile.x, tile.y) ? `Berget har redan ${MINES_PER_HILL} gruvor runt sig`
+          : def.id === 'moat' ? 'Vallgraven grävs på gräs'
           : def.id === 'quarry' ? 'Stenbrottet måste stå intill ett berg'
           : def.id === 'ironmine' ? 'Järngruvan måste stå intill ett järnberg'
           : def.id === 'lumber' ? `Sågverket måste stå inom ${CONFIG.lumberRange} rutor från en skog`

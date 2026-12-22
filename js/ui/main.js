@@ -30,7 +30,7 @@ function playLook(radius = 8) {
     `år ${yearOf(state.turn)} ${econ.season.name}${state.defeat ? ' FÖRLUST:' + state.defeat : ''}`,
     `guld ${Math.floor(state.gold)} (${sign(perSeason(econ.goldNet))}) vete ${Math.floor(state.wheat)} (${sign(perSeason(econ.wheatNet))}) bröd ${Math.floor(state.bread)} (${sign(perSeason(econ.breadNet))}) trä ${Math.floor(state.wood)} (${sign(perSeason(econ.woodNet ?? econ.woodInc))}) sten ${Math.floor(state.stone)} (${sign(perSeason(econ.stoneInc))})`,
     `fisk ${Math.floor(state.fish || 0)} (${sign(perSeason(econ.fishNet || 0))}) äpplen ${Math.floor(state.apples || 0)} (${sign(perSeason(econ.applesNet || 0))}) kött ${Math.floor(state.meat || 0)} (${sign(perSeason(econ.meatNet || 0))}) öl ${Math.floor(state.beer || 0)} (${sign(perSeason(econ.beerNet || 0))})`,
-    `järn ${Math.floor(state.iron || 0)} träkol ${Math.floor(state.charcoal || 0)} verktyg ${Math.floor(state.tools || 0)} vapen ${Math.floor(state.weapons || 0)} rustning ${Math.floor(state.armor || 0)}`,
+    `järn ${Math.floor(state.iron || 0)} träkol ${Math.floor(state.charcoal || 0)} verktyg ${Math.floor(state.tools || 0)} vapen ${Math.floor(state.weapons || 0)} rustning ${Math.floor(state.armor || 0)} hudar ${Math.floor(state.hides || 0)} läder ${Math.floor(state.leather || 0)}`,
     `folk ${state.pop}/${cap || '–'} glädje ${Math.round(state.happiness)} hälsa ${Math.round(state.health == null ? 80 : state.health)} skatt ${taxInfo(state.taxRate).pct}% lediga ${getWorkforce().free} soldater ${state.units.length} fiender ${state.enemies.length}`,
     state.castle ? `borg ${state.castle.x},${state.castle.y} · räd om ${raidDaysText(raid.turnsLeft)}` : 'ingen borg, bygg castle X Y på gräs'
   ];
@@ -105,12 +105,12 @@ function playDo(line) {
   if (op === 'hjälp' || op === 'help') {
     return [
       'se | nytt | årstid N (spola fram) | vänta N (steg om 15 s)',
-      'bygg TYP X Y | reparera X Y | riv X Y | rot X Y | skövla X Y',
+      'bygg TYP X Y | reparera X Y | riv X Y | rot X Y | skövla X Y | fyll X Y (vallgrav)',
       'värva sword|archer | bjud | skatt 0–50',
       'arbetare X Y N | tak virke 5 | upp X Y | ner X Y | upp bygge|åker|virke|vakt',
       'handel vete|bröd|trä|sten|öl köp|lasta|sälj | fest X Y',
       'läge N near|all | vakta N X Y | gå N X Y',
-      'TYP: castle farm mill bakery bigbakery fishery orchard pasture well house lumber quarry market bigmarket tavern brewery church cathedral park square rider guardian infirmary firehouse bathhouse harbor charcoal ironmine smithy granary biggranary smokehouse saltcellar warehouse bigwarehouse teamster stable road stoneroad woodwall wall tower',
+      'TYP: castle farm mill bakery bigbakery fishery orchard pasture cowpasture tannery well house lumber quarry market bigmarket tavern brewery church cathedral park square rider guardian infirmary firehouse bathhouse harbor charcoal ironmine smithy granary biggranary smokehouse saltcellar warehouse bigwarehouse teamster stable road stoneroad woodwall wall gate moat tower',
       'uppgradera X Y (Teamster) | smedja X Y tools|weapons|armor | sågverk X Y plantera|fäll'
     ].join('\n');
   }
@@ -177,6 +177,8 @@ function playDo(line) {
       else state.taxRate = normalizeTax(mapped);
     } else if (op === 'skövla' || op === 'spräng' || op === 'clear') {
       out = clearTerrain(Number(parts[1]), Number(parts[2])) ? 'ok' : 'gick inte';
+    } else if (op === 'fyll' || op === 'fill') {
+      out = fillMoat(Number(parts[1]), Number(parts[2])) ? 'ok' : 'gick inte';
     } else if (op === 'arbetare' || op === 'wanted') {
       const x = Number(parts[1]), y = Number(parts[2]), n = Number(parts[3]);
       const b = state.tiles[y]?.[x]?.building;
@@ -233,7 +235,7 @@ function playDo(line) {
       const u = state.units[Number(parts[1]) - 1];
       const x = Number(parts[2]), y = Number(parts[3]);
       if (!u) out = 'ingen soldat med det numret';
-      else moveTo(u, x, y, Math.hypot(x - u.x, y - u.y) / (UNIT_DEFS[u.type].speed || 1));
+      else moveTo(u, x, y, Math.hypot(x - u.x, y - u.y) / unitSpeed(u));
     } else if (op === 'årstid' || op === 'season' || op === 'vänta' || op === 'wait' || op === 'step') {
       const asSeasons = op === 'årstid' || op === 'season';
       const n = Math.max(1, Math.min(asSeasons ? 8 : 30, Number(parts[1]) || 1)) * (asSeasons ? CONFIG.seasonDays : 1);
@@ -260,7 +262,7 @@ function handleStartNew(dev = false) {
   state = createNewState();
   if (dev === true) {
     state.dev = true;
-    for (const key of ['gold', 'wheat', 'bread', 'wood', 'stone', 'beer', 'iron', 'charcoal', 'tools', 'weapons', 'armor', 'fish', 'apples', 'meat']) {
+    for (const key of ['gold', 'wheat', 'bread', 'wood', 'stone', 'beer', 'iron', 'charcoal', 'tools', 'weapons', 'armor', 'hides', 'leather', 'fish', 'apples', 'meat']) {
       state[key] = 999999;
     }
     state.health = 100;

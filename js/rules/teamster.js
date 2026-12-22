@@ -27,9 +27,11 @@ const horsesIn = b => b.herd?.horse || 0;
 const hasFeed = b => (b.in?.wheat || 0) > 0.01 || (b.in?.apples || 0) > 0.01;
 const feedCaps = b => {
   const places = b.type === 'stable' || horsesIn(b) ? HERD_CAP[b.type] : 0;
-  return places ? { wheat: HORSE_CRIB.wheat * places, apples: HORSE_CRIB.apples * places } : {};
+  const caps = places ? { wheat: HORSE_CRIB.wheat * places, apples: HORSE_CRIB.apples * places } : {};
+  if (places && b.type === 'teamster') caps.leather = HARNESS_LEATHER;
+  return caps;
 };
-const rigSpeed = v => v.rig === 'wagon' ? WAGON_SPEED : 1;
+const rigSpeed = v => v.rig === 'wagon' ? (v.harness ? HARNESS_SPEED : WAGON_SPEED) : 1;
 
 // ---------- Hästarna ----------
 // Vad hästarna äter per dag före OUTPUT. Finns bara det ena fodret äter de mer av det.
@@ -212,6 +214,7 @@ function nextTeamErrand(v, inside) {
   const horse = planHorse(v, work);
   if (horse && startTrip(v, horse)) return;
   v.rig = rigFor(v, b);
+  v.harness = hasHarness(b);
   const trip = planFetch(v, work, 'in', feedCaps(b), 0.5) || planTeam(v, rigLoad(v.rig));
   if (trip && startTrip(v, trip)) return;
   v.rig = null;
@@ -254,7 +257,9 @@ function herdRows(b, row, list) {
     if ((b.gear || 0) < 2) return;
     const n = horsesIn(b);
     row(`Hästar: ${n} av ${HERD_CAP.teamster}`, n ? '' : 'Väntar på en häst från stallet. Tills dess används släpkärrorna.', n && !hasFeed(b) ? 'Hästarna är hungriga och orkar inte dra.' : '');
-    if (n) row('Foder', list(b.in) || 'Slut');
+    const { leather, ...feed } = b.in || {};
+    if (n) row('Foder', list(feed) || 'Slut');
+    if (n) row('Seldon', hasHarness(b) ? 'Seldon av läder. Vagnarna går fortare.' : 'Inga än. Med läder från ett garveri går vagnarna fortare.');
     return;
   }
   const missing = Object.keys(HORSE_FEED).filter(key => (b.in?.[key] || 0) < 0.01).map(key => STORE_NAMES[key]);

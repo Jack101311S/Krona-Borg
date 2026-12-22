@@ -772,6 +772,8 @@ function createNewState() {
     tools: 0,
     weapons: 0,
     armor: 0,
+    hides: 0,
+    leather: 0,
     // === KRONA-JARN END: STATE_RES ===
     happiness: CONFIG.startResources.happiness,
     // === KRONA-MAT START: NEW_STATE ===
