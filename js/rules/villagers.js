@@ -127,8 +127,8 @@ function syncVillagers(s = state) {
 // ---- Fri gång: vägen jämnas ut till raka sträckor i valfri vinkel, men vägar föredras starkt ----
 const ROAD_COST = 0.3;
 const WALK_DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
-const roadAt = t => t?.building?.type === 'road';
-const blockedTerrain = t => !t || t.terrain === 'water' || t.terrain === 'mountain' || t.terrain === 'ironhill';
+const roadAt = t => t?.building?.type === 'road' && t.terrain !== 'water';
+const blockedTerrain = t => !t || isDeep(t) || t.terrain === 'mountain' || t.terrain === 'ironhill';
 
 // Är den raka linjen mellan rutornas mitt fri? Kollar även strax vid sidan så ingen glider genom ett hörn.
 function lineClear(a, b, passable) {
@@ -172,9 +172,9 @@ function smoothPath(pts, passable, costAt, maxLen = Infinity) {
   }
   return out;
 }
-const walkTileCost = t => !t ? 1 : roadAt(t) ? ROAD_COST : t.building ? 2 : t.terrain === 'forest' ? 1.6 : 1;
+const walkTileCost = t => !t ? 1 : isWading(t) ? CONFIG.wadeSlow : roadAt(t) ? ROAD_COST : t.building ? 2 : t.terrain === 'forest' ? 1.6 : 1;
 
-// Kortaste gångvägen runt vatten och berg, helst längs vägar
+// Kortaste gångvägen runt djupt vatten och berg, helst längs vägar
 function walkPath(from, to) {
   const start = state.tiles[from.y]?.[from.x];
   const goal = state.tiles[to.y]?.[to.x];
@@ -362,8 +362,8 @@ function stepAlongPath(v, dt) {
   const dx = target.x - v.gx, dy = target.y - v.gy;
   const dist = Math.hypot(dx, dy);
   const tile = state.tiles[Math.floor(v.gy)]?.[Math.floor(v.gx)];
-  const road = tile?.building?.type === 'road' ? tile.building : null;
-  const step = v.speed * (road ? (road.level > 1 ? 2.2 : 1.6) : 1) * (isPro(v) ? 1.6 : 1) * dt;
+  const road = roadAt(tile) ? tile.building : null;
+  const step = v.speed * (isWading(tile) ? 1 / CONFIG.wadeSlow : road ? (road.level > 1 ? 2.2 : 1.6) : 1) * (isPro(v) ? 1.6 : 1) * dt;
   if (Math.abs(dx - dy) > 0.05) v.facing = dx - dy < 0 ? -1 : 1;
   if (dist > step) {
     v.gx += dx / dist * step;

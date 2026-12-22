@@ -348,6 +348,7 @@ function render(dt) {
   syncMarks(threats, t);
   syncPiles();
   syncFigures();
+  syncShips(t);
   for (const entry of buildings.values()) animateBuildings(entry.group, t, dt);
   waves(t);
   renderer.render(scene, camera);

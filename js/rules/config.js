@@ -50,6 +50,7 @@ const CONFIG = {
   // Realtid, i sekunder vid normal hastighet
   daySeconds: 15,      // ett räknesteg; seasonDays steg = en årstid, fyra årstider = ett år
   enemyStepSeconds: 3.4, // en fiende går en ruta
+  wadeSlow: 3,         // så många gånger längre tid tar det att vada en ruta än att gå på mark
   strikeSeconds: 2,    // tid mellan två hugg eller skott
   // === BALANS START: CONFIG ===
   // Rattarna för hur svårt spelet är. Glädje och hälsa dras varje dag mot ett mål som räknas ut av
@@ -81,7 +82,12 @@ const CONFIG = {
     baseSize: 3,         // antal vikingar i en räd mot en nästan tom by
     maxSize: 20,         // tak för antalet, så spelet klarar av dem
     maxPower: 10,        // tak för styrkan (nivå 10 = 174 hälsa och 37 skada per viking)
-    fullPop: 3000        // vid så här många invånare nås båda taken
+    fullPop: 3000,       // vid så här många invånare nås båda taken
+    sightTurns: 4,       // så många dagar före landstigningen syns skeppen
+    shipCrew: 7,         // högst så många vikingar per skepp
+    maxShips: 3,
+    shipGap: 3,          // minsta avstånd mellan två skepp på stranden (rutor)
+    shipSpeed: 1.6       // rutor per sekund när skeppen seglar hem
   }
 };
 

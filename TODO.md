@@ -20,14 +20,15 @@
 - [x] Marknader ger ingen glädje av sig själva utan har varor som hushållen hämtar gratis
 - [x] Vikingar flydde när en mur byggdes i stället för att attackera muren eller gå runt
 - [x] Folk på en bro som revs dog
+- [x] Vikingar, soldater och invånare kan vada i grunt vatten, långsamt
+- [x] Vikingarna kommer in med skepp
 
 ## Gränssnitt och byggplacering
 - [ ] Gör borgen mer pampig
 - [ ] Nytt sätt att rita fler byggnader
 
 ## Strid och fiender
-- [ ] Vikingar, soldater etc ska kunna korsa vatten om det behövs (långsamma i vatten)
-- [ ] Vikingarna ska komma in med skepp
+- [x] Riktig modell för vikingaskeppen, och nytt fiskeläge med samma byggdelar
 
 ## Resurser och transport
 - [ ] Ny byggnad: Teamster (transport av varor mellan ställen)

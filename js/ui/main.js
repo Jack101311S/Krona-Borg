@@ -13,6 +13,7 @@ function playAdvanceDay() {
     updateTowers(step);
     updateUnits(step);
     updateEnemies(step);
+    updateShips(step);
     if (!state.defeat) updateMigration(step);
   }
   if (!state.defeat) endDay();
@@ -67,6 +68,10 @@ function playLook(radius = 8) {
     lines.push('fiender ' + state.enemies.map(e =>
       `${RAID_MISSION_NAME[e.mission] || e.mission || 'räd'} ${e.x},${e.y} hp${Math.ceil(e.hp)} → ${e.tx},${e.ty}`
     ).join('; '));
+  }
+  if (state.ships?.length) {
+    const phases = { in: 'på väg in', ashore: 'vid stranden', out: 'seglar bort', sink: 'sjunker' };
+    lines.push('skepp ' + state.ships.map(s => `${phases[s.phase]} ${s.land.x},${s.land.y} besättning ${s.phase === 'in' ? s.crew : s.aboard}`).join('; '));
   }
   const cx = state.castle ? state.castle.x : Math.floor(CONFIG.gridSize / 2);
   const cy = state.castle ? state.castle.y : Math.floor(CONFIG.gridSize / 2);

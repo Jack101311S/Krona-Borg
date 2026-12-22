@@ -800,6 +800,7 @@ const { syncFigures, selectRing, people } = (() => {
       stride: old ? old.stride : 0,
       move: old ? old.move : null,
       last: old?.last,
+      sink: old?.sink,
       cur: old?.cur
     });
     rec.g.scale.setScalar(size);
@@ -807,6 +808,7 @@ const { syncFigures, selectRing, people } = (() => {
     return rec;
   }
 
+  const WADE_SINK = 0.43; // vattenytan ligger så långt under marken att det här når midjan
   // Flyttar figuren och räknar fram steg och riktning ur hur långt den kommit
   function travel(rec, gx, gy, walking, size) {
     const x = W(gx), z = W(gy);
@@ -825,6 +827,9 @@ const { syncFigures, selectRing, people } = (() => {
     const want = walking ? 1 : 0;
     rec.move = rec.move === null ? want : mix(rec.move, want, 1 - Math.exp(-11 * dt));
     rec.g.position.set(x, TOP + 0.03, z);
+    // Den som vadar sjunker ner till midjan. Glider mjukt mellan strand och vatten.
+    const deep = isWading(state.tiles[Math.floor(gy)]?.[Math.floor(gx)]) ? WADE_SINK : 0;
+    rec.sink = rec.sink == null ? deep : mix(rec.sink, deep, 1 - Math.exp(-7 * dt));
   }
 
   const aim = (rec, dx, dy) => { if (dx || dy) rec.goal = Math.atan2(dx, dy); };
@@ -843,7 +848,7 @@ const { syncFigures, selectRing, people } = (() => {
     }
     const c = rec.cur;
     rec.g.rotation.y = rec.yaw;
-    rec.g.position.y = TOP + 0.03 + c.bob * size;
+    rec.g.position.y = TOP + 0.03 - rec.sink + c.bob * size;
     rec.upper.rotation.set(c.lean, c.twist, c.roll);
     rec.head.rotation.set(c.headX, c.headY, 0);
     rec.armR.rotation.set(c.aRx, 0, c.aRz);
@@ -994,7 +999,7 @@ const { syncFigures, selectRing, people } = (() => {
     }
     squadHeading.set(u, heading);
     if (selectedUnitIds.has(u.id) || (liveBoxUnitIds && liveBoxUnitIds.has(u.id))) {
-      placeSelectRing(W(at.x + 0.5), W(at.y + 0.5));
+      placeSelectRing(W(at.x + 0.5), W(at.y + 0.5), isWading(state.tiles[Math.floor(at.y + 0.5)]?.[Math.floor(at.x + 0.5)]) ? WADE_SINK : 0);
     }
   }
 
@@ -1081,7 +1086,7 @@ const { syncFigures, selectRing, people } = (() => {
   const selectRingGeo = new THREE.TorusGeometry(0.2, 0.025, 6, 24).rotateX(Math.PI / 2);
   const selectRings = [];
   let selectRingCount = 0;
-  function placeSelectRing(x, z) {
+  function placeSelectRing(x, z, sink = 0) {
     let ring = selectRings[selectRingCount];
     if (!ring) {
       ring = new THREE.Mesh(selectRingGeo, frameMat);
@@ -1089,7 +1094,7 @@ const { syncFigures, selectRing, people } = (() => {
       selectRings.push(ring);
     }
     ring.visible = true;
-    ring.position.set(x, TOP + 0.1, z);
+    ring.position.set(x, TOP + 0.1 - sink * 0.85, z);
     selectRingCount++;
   }
 
@@ -1115,7 +1120,7 @@ const { syncFigures, selectRing, people } = (() => {
       if (seen.has(o)) continue;
       people.delete(o);
       // Bara den som stupat i strid faller; vid nytt eller laddat spel försvinner alla direkt
-      if (sameGame && o.hp <= 0) startDying(rec);
+      if (sameGame && o.hp <= 0 && !o.gone) startDying(rec);
       else scene.remove(rec.g);
     }
     updateDying();

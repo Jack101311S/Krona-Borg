@@ -142,6 +142,7 @@ function simulate(dt) {
   updateTowers(dt);
   updateUnits(dt);
   updateEnemies(dt);
+  updateShips(dt);
   if (!state.defeat) updateMigration(dt);
   state.dayTime = (state.dayTime || 0) + dt;
   if (state.dayTime >= CONFIG.daySeconds && !state.defeat) {
@@ -247,6 +248,7 @@ function loadGame() {
     state = parsed;
     CONFIG.gridSize = state.tiles.length;
     state.enemies = state.enemies || [];
+    state.ships = state.ships || [];
     for (const row of state.tiles) {
       for (const t of row) {
         if (t.terrain === 'fertile') { t.terrain = 'grass'; t.soil = 2; }
