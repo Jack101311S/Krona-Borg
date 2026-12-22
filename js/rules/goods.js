@@ -24,8 +24,8 @@ const IN_CAP = {
 };
 const MARKET_CAP = { bread: 60, fish: 20, apples: 20, meat: 20, beer: 15, wood: 20, charcoal: 20 };
 // Så många vanliga marknader eller bagerier motsvarar byggnaden. En ny storlek läggs till här.
-const MARKET_SIZE = { market: 1 };
-const BAKERY_SIZE = { bakery: 1 };
+const MARKET_SIZE = { market: 1, bigmarket: 3 };
+const BAKERY_SIZE = { bakery: 1, bigbakery: 2 };
 for (const [type, n] of Object.entries(BAKERY_SIZE)) {
   OUT_CAP[type] = OUT_CAP.bakery * n;
   IN_CAP[type] = { wheat: IN_CAP.bakery.wheat * n };

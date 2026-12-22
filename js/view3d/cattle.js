@@ -114,7 +114,7 @@ function bootSign(p, x, y, z) {
 }
 
 /* ---------- Byggnader ---------- */
-// Där korna står. Herdarna går intill dem (se WORK_SPOTS).
+// Där korna står
 const COW_SPOTS = [[0.42, 0.02], [-0.02, 0.5], [0.3, 0.56]];
 
 // Kohage 2×2: öppen betesmark med gärdsgård, liten timmerladugård i hörnet, höhäck och höstack
@@ -234,12 +234,13 @@ MODELS.tannery = g => {
 Object.assign(HEIGHT, { cowpasture: 0.7, tannery: 1.12 });
 Object.assign(BUILD_LOOK, { cowpasture: { ownGround: true }, tannery: { h: 1.12, fill: 0.95, pad: '#b9a07a' } });
 
-// Herdarna går intill korna, garvarna står vid karen
+// Herdarna står på fria platser intill korna: [x, z, vilken ko de ser på]
+const HERDER_SPOTS = [[0.4, -0.2, 0], [0.7, 0.15, 0], [0.2, 0.2, 0], [-0.08, 0.27, 1], [-0.1, 0.76, 1], [0.32, 0.8, 2], [0.56, 0.5, 2]];
 WORK_SPOTS.cowpasture = rnd => {
-  const [cx, cz] = COW_SPOTS[Math.floor(rnd() * COW_SPOTS.length)], a = rnd() * Math.PI * 2;
-  const keep = v => Math.max(-0.75, Math.min(0.75, v));
-  return { x: keep(cx + Math.cos(a) * 0.24), z: keep(cz + Math.sin(a) * 0.24), ax: cx, az: cz };
+  const [x, z, i] = HERDER_SPOTS[Math.floor(rnd() * HERDER_SPOTS.length)];
+  return { x, z, ax: COW_SPOTS[i][0], az: COW_SPOTS[i][1] };
 };
+// Garvarna står vid karen
 WORK_SPOTS.tannery = rnd => {
   const at = [[0.46, 0.4, 0.46, 0.1], [0.12, 0.12, 0.3, 0.2], [0.78, 0.17, 0.79, -0.05]];
   const [x, z, ax, az] = at[Math.floor(rnd() * at.length)];
