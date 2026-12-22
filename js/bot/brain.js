@@ -11,13 +11,13 @@
    ============================================================================ */
 // BALANS: nivåerna skiljer bara i hur fort och hur hårt datorn spelar, aldrig i reglerna.
 const BOT_LEVELS = {
-  easy:   { name: 'Lugn', think: 9, sites: 2, maxPop: 60, tax: 15, festDays: 12, guard: 4, army: 12, share: 0.16, boomTurn: 90, probeTurn: 75, siegeTurn: 125, restTurns: 26 },
-  normal: { name: 'Listig', think: 5, sites: 4, maxPop: 110, tax: 25, festDays: 5, guard: 5, army: 26, share: 0.24, boomTurn: 82, probeTurn: 54, siegeTurn: 88, restTurns: 16 },
-  hard:   { name: 'Skoningslös', think: 3, sites: 7, maxPop: 170, tax: 40, festDays: 2, guard: 6, army: 42, share: 0.32, boomTurn: 74, probeTurn: 43, siegeTurn: 62, restTurns: 9 }
+  easy:   { name: 'Lugn', think: 9, sites: 2, maxPop: 60, tax: 15, festDays: 12, guard: 4, army: 12, share: 0.16, boomTurn: 90, probeTurn: 75, siegeTurn: 125, restTurns: 26, probes: true },
+  normal: { name: 'Listig', think: 5, sites: 4, maxPop: 110, tax: 25, festDays: 5, guard: 5, army: 26, share: 0.24, boomTurn: 82, probeTurn: 54, siegeTurn: 88, restTurns: 16, probes: true },
+  hard:   { name: 'Skoningslös', think: 3, sites: 7, maxPop: 170, tax: 40, festDays: 2, guard: 6, army: 42, share: 0.32, boomTurn: 86, probeTurn: 43, siegeTurn: 62, restTurns: 9, probes: false }
 };
 const BOT_REACH = 24;          // så långt från borgen letar den byggplatser (rutor)
 const BOT_KEEP = 2;            // rutorna närmast borgen hålls fria för torn och soldater
-const BOT_CREW = { probe: 7, least: 6 };
+const BOT_CREW = { probe: 7, least: 6, siege: 13 };
 const WHEAT_PER_FARM = 36;     // ungefärlig skörd per åker och år, med kvarn intill
 const PEOPLE_PER_FARM = 7.5;   // så många mättar brödet från en åker
 const BOT_SEASONAL = ['farm', 'mill', 'orchard'];
@@ -142,18 +142,12 @@ function botSpot(type) {
   return far && { road: far };
 }
 
-// Ligger det för långt bort läggs en väg dit först. Svarar med de rutor som saknas.
+// Ligger det för långt bort läggs en vägstump i närheten först: byggnader får ligga BUILD_RANGE rutor från en väg.
+// En hel väg dit skulle ta byggarna i veckor.
 function botRoadTo(t) {
-  const c = botCastle();
-  const path = walkPath(c, t) || [];
-  const out = [];
-  for (const p of path) {
-    if (botKeepRing(p) < 1) continue;
-    if (Math.abs(p.x - t.x) + Math.abs(p.y - t.y) < BUILD_RANGE - 2) break;
-    if (p.terrain === 'forest') { startChop(p.x, p.y); continue; }
-    if (botFree(p)) out.push(p);
-  }
-  return out;
+  const near = (walkPath(botCastle(), t) || []).filter(p => Math.abs(p.x - t.x) + Math.abs(p.y - t.y) < BUILD_RANGE - 2);
+  const spot = near.find(p => p.terrain !== 'forest' && botFree(p));
+  return spot ? [spot] : [];
 }
 
 /* --- Arbete och skatt --- */
@@ -161,29 +155,34 @@ const botCount = type => state.tiles.flat().filter(t => t.building?.type === typ
 const botDone = type => state.tiles.flat().filter(t => t.building?.type === type && !t.building.build).length;
 const botStock = key => (state[key] || 0) + goodsOutside(key).piles;
 
+// Först växer byn, sedan rustas det. En stor by kan börja tidigare.
+const botBooming = () => state.turn < botLevel().boomTurn && state.pop < botLevel().maxPop * 0.5;
+
 function botRunWork() {
   const autumn = CONFIG.seasons[state.seasonIdx].id === 'autumn';
   const order = ['bakery', 'treasury', 'ironmine', 'smithy', 'charcoal', 'harbor', 'market', 'fishery', 'quarry', 'wood', 'tower', 'church', 'infirmary', 'firehouse', 'tavern', 'brewery'];
   const poor = state.wood < 25;
-const mines = state.pop >= 16 ? ['ironmine', 'smithy', 'charcoal'] : [];
-  // En liten by bygger hus före vapen: det är folket som ger allt annat
-  const first = [...(autumn ? BOT_SEASONAL : []), 'treasury', 'bakery', 'carry', ...(state.pop >= 34 ? mines : []), ...(poor ? ['wood', 'build'] : ['build', 'wood']), ...(state.stone < 20 ? ['quarry'] : []), ...mines];
+  const mines = state.pop >= 16 ? ['ironmine', 'smithy', 'charcoal'] : [];
+  // Hus före vapen i en liten by: det är folket som ger allt annat
+  const first = [...(state.stone < 15 && state.pop >= 18 ? ['quarry'] : []), ...(autumn ? BOT_SEASONAL : []), 'treasury', 'bakery', 'carry', ...(state.pop >= 20 ? ['harbor'] : []), ...(state.pop >= 34 ? mines : []), ...(poor ? ['wood', 'build'] : ['build', 'wood']), ...mines];
   state.jobOrder = [...new Set([...first, ...order])];
   ensureJobOrder(state);
   // Folk som inte behövs på åkrarna eller i ett fullt förråd gör något annat i stället
   const max = {};
   if (!autumn) for (const id of BOT_SEASONAL) max[id] = 0;
   if (botStock('wheat') < 5) max.bakery = 0;
-  if (state.bread > state.pop * 6) max.bakery = 0;
-  if (state.stone > 100) max.quarry = 0;
+  if (state.bread > state.pop * 3) max.bakery = state.bread > state.pop * 5 ? 0 : Math.ceil(state.pop / 14);
+  max.quarry = state.stone > 100 ? 0 : Math.max(2, Math.ceil(state.pop * 0.06));
   if (state.wood > 150) max.wood = 0;
-  if (state.iron > 60) max.ironmine = 0;
-  if (state.charcoal > 60) max.charcoal = 0;
-  if (state.weapons > 20) max.smithy = 0;
+  // Medan byn växer får gruvan och smedjan bara några man och vapnen läggs på hög, sedan mer när det rustas
+  const share = part => botBooming() ? Math.ceil(state.pop * part / 3) : Math.ceil(state.pop * part);
+  max.ironmine = state.iron > 60 ? 0 : share(0.1);
+  max.smithy = state.weapons > 20 ? 0 : share(0.065);
+  max.charcoal = state.charcoal > 60 ? 0 : share(0.055);
   if (state.pop < 12) max.carry = 1;
-  max.wood ??= Math.max(2, Math.ceil(state.pop * 0.25));
+  max.wood ??= Math.max(2, Math.ceil(state.pop * (state.pop < 30 ? 0.25 : 0.16)));
   // Bygget får inte ta allt folk
-  max.build = Math.max(3, Math.ceil(state.pop * 0.28));
+  max.build = Math.max(3, Math.ceil(state.pop * (state.pop < 30 ? 0.28 : 0.2)));
   state.jobMax = max;
   // Vapen först. Finns det några i förråd görs rustning, så att soldaterna tål mer.
   const craft = state.weapons >= 4 && state.armor < 6 ? 'armor' : 'weapons';
@@ -253,22 +252,20 @@ function botWants() {
   homes(5);
   if (room >= 2) fest();
   want('quarry', 1);
+  if (P >= 18) want('harbor', 1); // guldet köper virke och sten så fort hamnen står
   want('farm', farms);
   want('mill', Math.ceil(farms / 4));
   want('bakery', Math.ceil(farms / 4.5));
   homes(6 + P * 0.12);
   want('fishery', 1);
   if (P >= 10) { want('ironmine', 1); want('charcoal', 1); want('smithy', 1); want('barracks', 1); want('well', 1); }
-  // Några man hemma först, sedan hamnen: utan den går det varken att handla eller anfalla
-  if (soldierCount() < 4) botArmyWants(wants, L);
-  if (P >= 14) want('harbor', 1);
-  if (soldierCount() >= 4) botArmyWants(wants, L);
+  botArmyWants(wants, L);
   want('granary', Math.ceil(Math.max(0, farms * WHEAT_PER_FARM - 100) / 180));
   if (P >= 16) { want('warehouse', 1); want('lumber', 2); }
-  if (P >= 24) { want('orchard', 1); want('tower', 2); want('ironmine', 2); want('charcoal', 2); want('smithy', 2); }
+  if (P >= 22) { want('ironmine', 2); want('orchard', 1); want('tower', 2); want('charcoal', 2); want('smithy', 2); }
   if (P >= 30) want('firehouse', 1);
-  if (P >= 34) { want('quarry', 2); want('lodge', 1); want('fishery', 2); want('church', 1); want('tower', 4); want('well', 2); }
-  if (P >= 50) { want('infirmary', Math.round(P / 60)); want('lumber', 3); want('tower', 7); want('orchard', 2); }
+  if (P >= 34) { want('quarry', 2); want('ironmine', 3); want('lodge', 1); want('fishery', 2); want('church', 1); want('tower', 4); want('well', 2); }
+  if (P >= 50) { want('ironmine', 4); want('infirmary', Math.round(P / 60)); want('lumber', 3); want('tower', 7); want('orchard', 2); }
   if (P >= 80) { want('church', 2); want('firehouse', 2); want('lumber', 4); }
   if (state.gold > 60 && state.happiness < 80) fest();
   return wants;
@@ -278,9 +275,11 @@ function botArmyWants(wants, L) {
   if (!botDone('barracks')) return;
   // Först växer byn med en liten vakt medan vapnen läggs på hög, sedan rustas det på allvar
   const share = Math.min(L.army, Math.floor(state.pop * L.share));
-  const target = state.turn < L.boomTurn && state.pop < 70 ? Math.min(L.guard, share) : share;
+  const target = botBooming() ? Math.min(L.guard, share) : share;
   // Mest svärd: pilar studsar mot rustning, och det är rustade soldater som kommer från en motståndare
-  for (let i = soldierCount(); i < target && i < soldierCount() + 3; i++) wants.push(i % 8 === 7 ? 'archer' : 'sword');
+  // Utan vapen i förråd sparas inget guld till soldater: då behövs det hellre till hamn och gruvor
+  const armed = Math.min(3, Math.floor(state.weapons));
+  for (let i = soldierCount(); i < target && i < soldierCount() + armed; i++) wants.push(i % 8 === 7 ? 'archer' : 'sword');
 }
 
 // En soldat tas från bygget eller skogen om ingen är ledig
@@ -394,7 +393,7 @@ function botLearnReport(result) {
   const sent = result.home + result.dead;
   const lost = result.dead / Math.max(1, sent);
   const was = foe.size;
-  if (lost >= 0.99) foe.size = Math.max(was * 1.25, sent * 1.5);
+  if (lost >= 0.99) foe.size = Math.max(was * 1.2, sent * 0.7);
   else foe.size = Math.max(1, sent * (0.25 + lost * 1.1));
   foe.seen = state.turn;
   // Gick det lätt slår den till igen snart, annars bygger den upp sig först
@@ -404,7 +403,8 @@ function botLearnReport(result) {
 // Motståndarens soldater som har varit här: de som stupade försvarar inte sin egen borg längre
 function botLearnVisit(sent, survived) {
   const foe = botFoe();
-  foe.size = Math.max(1, Math.max(foe.size, sent) - (sent - survived));
+  // De som stupade här fattas där hemma, men några vaktar alltid borgen
+  foe.size = Math.max(5, foe.size - (sent - survived) * 0.4);
   if (survived < sent / 2) botMind().nextRaid = Math.min(botMind().nextRaid ?? Infinity, state.turn + 2);
 }
 
@@ -415,20 +415,23 @@ function botRaid() {
   const foe = botFoe();
   if (state.turn > foe.seen) foe.size += 0.06; // motståndaren bygger också upp sig
   if (state.turn < Math.max(L.probeTurn, mind.nextRaid || 0)) return;
-  if (awayRaids().length || state.enemies.length || state.rivalRaids?.length || !finishedHarbors().length) return;
+  if (awayRaids().length > 1 || state.enemies.length || state.rivalRaids?.length || !finishedHarbors().length) return;
   // Vikingarna får inte komma till ett tomt hem
   const vikings = getNextRaidTurnInfo().turnsLeft;
   const home = vikings < 14 ? Math.max(L.guard, getRaidSize(state.turn)) : L.guard;
   const fit = state.units.filter(u => u.hp > unitMaxHp(u) * 0.55).sort((a, b) => b.hp - a.hp);
   const ready = Math.min(RIVAL.maxUnits, Math.min(fit.length, state.units.length - home));
   if (ready < BOT_CREW.least) return;
+  // Den som försvarar har övertaget: utan rustning krävs ungefär dubbelt så många
+  const edge = 2 - 0.6 * fit.filter(u => u.armored).length / Math.max(1, fit.length);
   let mission, size;
-  if (!foe.seen) { mission = 'loot'; size = Math.min(ready, BOT_CREW.probe); }
-  else if (state.turn >= L.siegeTurn && ready >= Math.min(RIVAL.maxUnits, foe.size * 1.35 + 3)) { mission = 'castle'; size = ready; }
-  else if (ready >= foe.size * 0.9) {
+  if (state.turn >= L.siegeTurn && (foe.seen || !L.probes) && ready >= Math.min(RIVAL.maxUnits, Math.max(BOT_CREW.siege, foe.size * edge + 2))) { mission = 'castle'; size = ready; }
+  else if (awayRaids().length || (!foe.seen && !L.probes)) return; // en mindre räd åt gången, men borgen stormas så fort styrkan räcker
+  else if (!foe.seen) { mission = 'loot'; size = Math.min(ready, BOT_CREW.probe); }
+  else if (ready >= foe.size * 1.2 + 2) {
     const kinds = ['burn', 'loot', 'kidnap'];
     mission = kinds[(mind.raids || 0) % kinds.length];
-    size = Math.min(ready, Math.ceil(foe.size * 1.2 + 3));
+    size = Math.min(ready, Math.ceil(foe.size * 1.4 + 3));
   } else return;
   const letter = sendRivalRaid(fit.slice(0, size).map(u => u.id), mission, mind.name);
   if (!letter) return;

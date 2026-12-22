@@ -5,7 +5,7 @@ const BOT_ROOM = 'dator-';
 const BOT_FOES = {
   easy:   { label: 'Lugn', foe: 'Fogden Ulf', text: 'anfaller sent' },
   normal: { label: 'Listig', foe: 'Jarl Orm', text: 'slår till när du är svag' },
-  hard:   { label: 'Skoningslös', foe: 'Drottning Sigrid', text: 'stormar tidigt' }
+  hard:   { label: 'Skoningslös', foe: 'Drottning Sigrid', text: 'stormar din borg' }
 };
 const BOT_SAVE_SECONDS = 20;
 const botSaveKey = `${CONFIG.matchSaveKey}_dator`;
