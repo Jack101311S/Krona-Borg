@@ -100,6 +100,7 @@ function endDay() {
     if (names.length && !simQuiet) showToast(`Surnat: ${names.join(', ')}. Bygg rökbod eller saltkällare.`);
   }
   // === NYA-BYGGNADER END: SPOIL ===
+  startFires();
   spawnEnemiesIfDue();
   if (!simQuiet) {
     sound.turn();
@@ -139,6 +140,7 @@ const isRunning = () => Boolean(state && state.castle && !state.defeat && !pause
 // Ett litet tidssteg i spelet
 function simulate(dt) {
   updateVillagers(dt);
+  updateFires(dt);
   flowResources(dt);
   updateTowers(dt);
   updateUnits(dt);

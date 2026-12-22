@@ -185,6 +185,8 @@ function getBuildingTileEffect(x, y, overrideLevel = null, s = state) {
   } else if (b.type === 'infirmary') {
     const hp = 1.4 * lvlMult * scale;
     lines.push(`+${perSeason(hp)} hälsa/årstid · färre dödsfall`);
+  } else if (b.type === 'firehouse') {
+    lines.push(`Rycker ut inom ${FIRE.brigadeRange} rutor · färre bränder inom ${FIRE.guardRange} rutor`);
   } else if (b.type === 'harbor') {
     lines.push(`Köp och sälj varor · hamnens lager ${harborTotal(s)} av ${harborCap(s)}`);
     const cells = footprint(x, y, 'harbor', b.rot);
@@ -710,24 +712,29 @@ function anchorOf(x, y) {
   const b = state?.tiles[y]?.[x]?.building;
   return b?.type === 'part' ? { x: b.at.x, y: b.at.y } : { x, y };
 }
+// De boende flyttar till andra bostäder med plats, annars flyttar de ut. Ger hur många som lämnade riket.
+function rehouseFolk(b) {
+  if (!b.folk?.length) return 0;
+  const homes = homeListOf(state);
+  let left = 0;
+  for (const r of b.folk) {
+    const to = bestHomeWithRoom(state, homes);
+    if (to) to.b.folk.push(r);
+    else left++;
+  }
+  b.folk = [];
+  syncPop(state, homes);
+  if (!homes.length) state.pop = 0;
+  trimUnits(state);
+  rebuildVillagers(state);
+  return left;
+}
 function removeBuildingAt(x, y) {
   const b = state.tiles[y][x].building;
   if (!b) return;
   for (const [px, py] of footprint(x, y, b.type, b.rot)) state.tiles[py][px].building = null;
   rescueStock(b, { x, y });
-  // De boende flyttar till andra bostäder med plats, annars flyttar de ut
-  if (b.folk && b.folk.length) {
-    const homes = homeListOf(state);
-    for (const r of b.folk) {
-      const to = bestHomeWithRoom(state, homes);
-      if (to) to.b.folk.push(r);
-    }
-    b.folk = [];
-    syncPop(state, homes);
-    if (!homes.length) state.pop = 0;
-    trimUnits(state);
-    rebuildVillagers(state);
-  }
+  rehouseFolk(b);
   bumpRaidWalk();
   // Rivs vägen på en bro försvinner bron
   const t = state.tiles[y][x];
@@ -1502,7 +1509,7 @@ function newConstruction(x, y, type, src = null) {
   };
 }
 function ensureBuild(c) {
-  if (!c) return c;
+  if (!c || c.ruin) return c;
   if (c.trips == null) c.trips = 1;
   if (c.delivered == null) c.delivered = 0;
   if (c.work == null) c.work = 4;
@@ -1511,13 +1518,14 @@ function ensureBuild(c) {
   return c;
 }
 function buildProgress(c) {
+  if (c?.ruin) return 0;
   ensureBuild(c);
   const haul = c.trips ? c.delivered / c.trips : 1;
   const labor = c.work ? 1 - c.workLeft / c.work : 1;
   return Math.max(0, Math.min(1, haul * 0.65 + labor * 0.35));
 }
 function buildSites(s = state) {
-  return s.tiles.flat().filter(t => t.building?.build).sort((a, b) => a.building.build.n - b.building.build.n);
+  return s.tiles.flat().filter(t => t.building?.build && !isRuin(t.building)).sort((a, b) => a.building.build.n - b.building.build.n);
 }
 function finishBuilding(t) {
   const type = t.building.type;
@@ -1540,6 +1548,7 @@ function finishBuilding(t) {
   refreshOpenSheet();
 }
 function buildStatus(t) {
+  if (isRuin(t.building)) return 'Nedbrunnet';
   const c = ensureBuild(t.building.build);
   const spot = `build:${t.x},${t.y}`;
   const hands = villagers.filter(v => v.job === spot || v.job === `${spot},pro`);
@@ -1566,7 +1575,7 @@ const JOBS = { castle: 2, warehouse: 2, bigwarehouse: 4, granary: 2, biggranary:
   farm: 1, mill: 1, bakery: 3, bigbakery: 6,
   fishery: 2, orchard: 2, pasture: 2,
   lumber: 2, quarry: 2, lodge: 2, charcoal: 2, ironmine: 2, smithy: 2,
-  treasury: 1, market: 2, bigmarket: 4, tavern: 1, brewery: 2, church: 1, cathedral: 2, infirmary: 2, bathhouse: 1, harbor: 2,
+  treasury: 1, market: 2, bigmarket: 4, tavern: 1, brewery: 2, church: 1, cathedral: 2, infirmary: 2, firehouse: 3, bathhouse: 1, harbor: 2,
   teamster: 2, stable: 1,
   cowpasture: 2, tannery: 2,
   tower: 1 };
@@ -1595,6 +1604,7 @@ const JOB_GROUP_DEFS = [
   { id: 'brewery', name: 'Öl', icon: 'brewery', types: ['brewery'] },
   { id: 'church', name: 'Kyrka', icon: 'church', types: ['church', 'cathedral'] },
   { id: 'infirmary', name: 'Sjukstuga', icon: 'infirmary', types: ['infirmary'] },
+  { id: 'firehouse', name: 'Brandkår', icon: 'firehouse', types: ['firehouse'] },
   { id: 'bathhouse', name: 'Badhus', icon: 'bathhouse', types: ['bathhouse'] },
   { id: 'harbor', name: 'Hamn', icon: 'harbor', types: ['harbor'] },
   { id: 'tower', name: 'Vakt', icon: 'tower', types: ['tower'] }
@@ -1685,7 +1695,7 @@ function jobCap(b) {
 }
 function wantedWorkers(b) {
   const cap = jobCap(b);
-  if (!cap) return 0;
+  if (!cap || isBurning(b)) return 0; // ingen arbetar i ett brinnande hus
   const w = b.wanted;
   if (w == null) return cap;
   return Math.max(0, Math.min(cap, w | 0));

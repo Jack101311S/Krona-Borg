@@ -908,6 +908,11 @@ function raidHitBuilding(e, nx, ny, isTarget) {
   if (!b) return false;
   if (e.atkCd > 0) return true;
   e.atkCd = CONFIG.strikeSeconds;
+  // Den som är ute efter att bränna tänder eld på huset och springer. Stenhus och murar slås sönder i stället.
+  if (isTarget && e.mission === 'burn' && (isBurning(b) || igniteBuilding(hit.x, hit.y, FIRE.raidHeat))) {
+    startFlee(e);
+    return true;
+  }
   const dmg = enemyHit(e);
   b.hp -= dmg;
   spawnBurst(nx, ny, '#f87171', 8);
@@ -922,7 +927,7 @@ function raidHitBuilding(e, nx, ny, isTarget) {
   removeBuildingAt(hit.x, hit.y);
   recalcPop(state);
   rebuildVillagers(state);
-  showToast(`${name} brändes`);
+  showToast(isRuin(b) ? 'Rånarna röjde undan en ruin' : `${name} förstördes`);
   if (isTarget && e.mission === 'burn') startFlee(e);
   else if (!isTarget) e.wrecksLeft = Math.max(0, (e.wrecksLeft || 0) - 1);
   return true;

@@ -65,6 +65,7 @@ function animateBuildings(group, t, dt) {
   const own = group.position.x * 1.7 + group.position.z * 2.9;
   for (const m of a.movers) {
     if (m.kind === 'spin') m.mesh.rotation.z -= dt * (1.15 + Math.sin(t * 0.45 + own) * 0.4);
+    else if (m.kind === 'bell') m.mesh.rotation.x = fireAlarm ? Math.sin(t * 7) * 0.5 : 0; // klämtar när det brinner
     else if (m.kind === 'swing') m.mesh.rotation.x = Math.sin(t * 2.1 + own) * 0.22 + Math.sin(t * 3.7 + own) * 0.06;
     else if (m.kind === 'grate') {
       const goal = !u.cell || gateOpen(u.cell.gx, u.cell.gy) ? GRATE_OPEN : 1;
@@ -81,7 +82,8 @@ function animateBuildings(group, t, dt) {
     }
   }
   const s = group.scale.x, base = group.position;
-  a.smoke.forEach((source, n) => {
+  const alight = Boolean(u.cell && state.tiles[u.cell.gy]?.[u.cell.gx]?.building?.fire); // då ryker det från elden i stället (fire.js)
+  if (!alight) a.smoke.forEach((source, n) => {
     const at = sourceSpot(group, source);
     for (let i = 0; i < 4 && smokeUsed < SMOKE_MAX; i++) {
       const k = (t * 0.24 + i / 4 + own * 0.13 + n * 0.37) % 1;
@@ -863,12 +865,12 @@ function syncWorld() {
       if (!b || b.type === 'part') continue;
       const key = `${t.x},${t.y}`;
       const mask = buildMask(b.type, t.x, t.y, true);
-      const bsig = `${b.type}.${b.level}.${mask}.${b.build ? 'site' : ''}`;
+      const bsig = `${b.type}.${b.level}.${mask}.${isRuin(b) ? 'ruin' : b.build ? 'site' : ''}`;
       seen.add(key);
       let entry = buildings.get(key);
       if (entry && entry.sig === bsig) {
         entry.group.rotation.y = buildingYaw(b.rot);
-        if (b.build) {
+        if (b.build && !isRuin(b)) {
           entry.group.userData.rise = 0.12 + 0.88 * siteRise(b.build);
           applyBuildingScale(entry.group);
         }
@@ -887,7 +889,7 @@ function syncWorld() {
       group.userData.cell = { gx: t.x, gy: t.y };
       buildingGroup.add(group);
       let scaffold = null;
-      if (b.build) {
+      if (b.build && !isRuin(b)) {
         group.userData.rise = 0.12 + 0.88 * siteRise(b.build);
         applyBuildingScale(group);
         scaffold = makeScaffold(b.type);

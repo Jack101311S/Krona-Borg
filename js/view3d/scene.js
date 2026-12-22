@@ -90,17 +90,23 @@ function roof(p, w, h, d, color, x = 0, y = 0, z = 0) {
 /* ---------- Målarmaterialet ----------
    Allt detaljerat bakas ihop till en enda form med färg per hörn, så att varje
    hus bara kostar ett ritanrop. Attributet fx styr snö, lyssken, vaj och fladder. */
-const fxUniforms = { uTime: { value: 0 }, uSnow: { value: 0 }, uAutumn: { value: 0 } };
+// Eldsken: de starkaste bränderna lyser upp väggar och tak runt sig (xyz + styrka). Räknas per hörn, så det är billigt.
+const FIRE_LIGHTS = 4;
+const fxUniforms = { uTime: { value: 0 }, uSnow: { value: 0 }, uAutumn: { value: 0 },
+  uFires: { value: Array.from({ length: FIRE_LIGHTS }, () => new THREE.Vector4()) } };
 const paintMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
 paintMat.onBeforeCompile = shader => {
   shader.uniforms.uTime = fxUniforms.uTime;
   shader.uniforms.uSnow = fxUniforms.uSnow;
   shader.uniforms.uAutumn = fxUniforms.uAutumn;
+  shader.uniforms.uFires = fxUniforms.uFires;
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', `#include <common>
       attribute vec4 fx;
       uniform float uTime;
-      varying vec2 vFx;`)
+      uniform vec4 uFires[${FIRE_LIGHTS}];
+      varying vec2 vFx;
+      varying float vFire;`)
     .replace('#include <begin_vertex>', `#include <begin_vertex>
       #ifdef USE_INSTANCING
         vec2 kbAt = instanceMatrix[3].xz;
@@ -112,13 +118,29 @@ paintMat.onBeforeCompile = shader => {
       transformed.z += cos(uTime * 1.3 + kbPhase + position.x * 5.0) * fx.z * 0.6;
       transformed.z += sin(fx.w * 26.0 - uTime * 7.0 + kbPhase) * fx.w * 0.22;
       transformed.y += cos(fx.w * 19.0 - uTime * 5.0 + kbPhase) * fx.w * 0.07;
-      vFx = fx.xy;`);
+      vFx = fx.xy;
+      vFire = 0.0;
+      if (uFires[0].w > 0.0) {
+        #ifdef USE_INSTANCING
+          mat4 kbTo = modelMatrix * instanceMatrix;
+        #else
+          mat4 kbTo = modelMatrix;
+        #endif
+        vec3 kbPos = (kbTo * vec4(transformed, 1.0)).xyz;
+        vec3 kbNormal = normalize(mat3(kbTo) * normal);
+        for (int i = 0; i < ${FIRE_LIGHTS}; i++) {
+          vec3 kbRay = uFires[i].xyz - kbPos;
+          float kbFar = dot(kbRay, kbRay);
+          vFire += uFires[i].w * max(0.0, dot(kbNormal, kbRay / sqrt(kbFar + 0.01)) * 0.8 + 0.2) / (0.35 + kbFar * 1.1);
+        }
+      }`);
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <common>', `#include <common>
       uniform float uTime;
       uniform float uSnow;
       uniform float uAutumn;
-      varying vec2 vFx;`)
+      varying vec2 vFx;
+      varying float vFire;`)
     .replace('#include <color_fragment>', `#include <color_fragment>
       float kbGreen = diffuseColor.g - max(diffuseColor.r, diffuseColor.b);
       float kbLeaf = smoothstep(0.08, 0.2, kbGreen) * smoothstep(0.56, 0.66, diffuseColor.g);
@@ -126,7 +148,8 @@ paintMat.onBeforeCompile = shader => {
       diffuseColor.rgb = mix(diffuseColor.rgb, kbFall, kbLeaf * uAutumn);
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.80, 0.86, 0.93), clamp(vFx.x * uSnow + kbLeaf * uSnow * 0.45, 0.0, 1.0));`)
     .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-      totalEmissiveRadiance += diffuseColor.rgb * vFx.y * (0.55 + 0.12 * sin(uTime * 7.0 + vFx.y * 40.0) * sin(uTime * 2.3));`);
+      totalEmissiveRadiance += diffuseColor.rgb * vFx.y * (0.55 + 0.12 * sin(uTime * 7.0 + vFx.y * 40.0) * sin(uTime * 2.3));
+      totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.42, 0.12) * min(vFire, 2.2);`);
 };
 
 // Märker en del med effekter innan den bakas
