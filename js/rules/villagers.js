@@ -8,9 +8,9 @@ const FRESH_STORES = ['smokehouse', 'saltcellar'];
 const MAT_STORES = ['warehouse', 'bigwarehouse'];
 // kind är figurens sort. Den som har to går ärenden dit, med eller utan börda. Varor bärs enligt js/rules/goods.js.
 const VILLAGER_JOBS = {
-  farm: { kind: 0 }, mill: { kind: 5 }, bakery: { kind: 3 }, fishery: { kind: 0 }, orchard: { kind: 0 }, pasture: { kind: 0 },
+  farm: { kind: 0 }, mill: { kind: 5 }, bakery: { kind: 3 }, bigbakery: { kind: 3 }, fishery: { kind: 0 }, orchard: { kind: 0 }, pasture: { kind: 0 },
   lumber: { kind: 6 }, quarry: { kind: 7 }, charcoal: { kind: 6 }, ironmine: { kind: 7 }, smithy: { kind: 4 },
-  market: { kind: 3 }, stable: { kind: 0 }, brewery: { kind: 3 },
+  market: { kind: 3 }, bigmarket: { kind: 3 }, stable: { kind: 0 }, brewery: { kind: 3 },
   church: { kind: 3, to: ['castle'] },
   cathedral: { kind: 3, to: ['castle'] },
   infirmary: { kind: 3, to: ['castle'] },
@@ -303,6 +303,10 @@ function walkTo(v, tile, mode) {
       if (!villagers.some(o => o !== v && o.workKey === key && Math.hypot(o.workX - sx, o.workY - sy) < 0.22)) break;
     }
     Object.assign(v, { workAim: { x: cx, y: cy }, workKey: key, workX: spot.x, workY: spot.y });
+  } else if (mode === 'toVisit' && at?.type === 'square' && !at.build) {
+    // På torget ställer man sig någonstans på den fria ytan i mitten
+    const ang = Math.random() * Math.PI * 2, r = 0.15 + Math.random() * 0.3;
+    spot = { x: a.x + 1 + Math.cos(ang) * r, y: a.y + 1 + Math.sin(ang) * r };
   }
   v.path = path.map((t, i) => i === path.length - 1
     ? (spot ? { x: spot.x, y: spot.y }
@@ -356,11 +360,13 @@ function nextErrand(v, inside = false) {
   v.kind = Math.floor(v.phase * 10) % 2 ? 1 : 4;
   v.carry = null;
   const here = { x: v.gx, y: v.gy };
-  if (v.mode === 'atHome') walkTo(v, nearestBuilding(['tavern', 'market', 'castle'], here), 'toVisit');
+  // Finns det ett torg går folk dit ungefär varannan gång
+  const visits = Math.random() < 0.5 ? ['square', 'tavern', ['market', 'bigmarket'], 'castle'] : ['tavern', ['market', 'bigmarket'], 'castle'];
+  if (v.mode === 'atHome') walkTo(v, nearestBuilding(visits, here), 'toVisit');
   else walkTo(v, nearestBuilding(['house', 'townhouse', 'manor', 'castle'], here), 'toHome');
 }
 
-const INDOOR_WORK = new Set(['bakery', 'mill', 'brewery', 'tavern', 'church', 'cathedral', 'infirmary', 'bathhouse', 'smithy', 'lodge']);
+const INDOOR_WORK = new Set(['bakery', 'bigbakery', 'mill', 'brewery', 'tavern', 'church', 'cathedral', 'infirmary', 'bathhouse', 'smithy', 'lodge']);
 const ARRIVALS = { toPick: ['picked', 0.4], toDrop: ['dropped', 0.4], toWork: ['atWork', 5], deliver: ['delivered', 1], toHome: ['atHome', 6], toVisit: ['visiting', 4] };
 
 function stepAlongPath(v, dt) {

@@ -170,8 +170,8 @@ function getBuildingTileEffect(x, y, overrideLevel = null, s = state) {
     const h = HAPPY_AURA.cathedral * lvlMult * scale;
     const homes = auraHomeStats(s, x, y, b);
     lines.push(`+${perSeason(h)} glädje inom ${auraRangeOf(b).toFixed(1)} rutor (${homes.reached} bostäder)`);
-  } else if (b.type === 'park') {
-    const h = HAPPY_AURA.park * lvlMult;
+  } else if (['park', 'square', 'rider', 'guardian'].includes(b.type)) {
+    const h = HAPPY_AURA[b.type] * lvlMult;
     const homes = auraHomeStats(s, x, y, b);
     lines.push(`+${perSeason(h)} glädje inom ${auraRangeOf(b).toFixed(1)} rutor (${homes.reached} bostäder)`);
   // === NYA-BYGGNADER END: TILE_EFFECT_CULTURE ===
@@ -1468,10 +1468,10 @@ function buildStatus(t) {
 
 // ---------- Folk: varje yrke är en rad, inte varje hus ----------
 const JOBS = { castle: 2, warehouse: 2, bigwarehouse: 4, granary: 2, biggranary: 4, // bärare
-  farm: 1, mill: 1, bakery: 3,
+  farm: 1, mill: 1, bakery: 3, bigbakery: 6,
   fishery: 2, orchard: 2, pasture: 2,
   lumber: 2, quarry: 2, lodge: 2, charcoal: 2, ironmine: 2, smithy: 2,
-  treasury: 1, market: 2, tavern: 1, brewery: 2, church: 1, cathedral: 2, infirmary: 2, bathhouse: 1, harbor: 2,
+  treasury: 1, market: 2, bigmarket: 4, tavern: 1, brewery: 2, church: 1, cathedral: 2, infirmary: 2, bathhouse: 1, harbor: 2,
   teamster: 2, stable: 1,
   tower: 1 };
 const CARRIER_TYPES = ['castle', 'warehouse', 'bigwarehouse', 'granary', 'biggranary'];
@@ -1481,7 +1481,7 @@ const JOB_GROUP_DEFS = [
   { id: 'build', name: 'Bygge', icon: 'lodge', types: ['lodge'], extra: 'sites' },
   { id: 'farm', name: 'Åker', icon: 'farm', types: ['farm'] },
   { id: 'mill', name: 'Kvarn', icon: 'mill', types: ['mill'] },
-  { id: 'bakery', name: 'Bageri', icon: 'bakery', types: ['bakery'] },
+  { id: 'bakery', name: 'Bageri', icon: 'bakery', types: ['bakery', 'bigbakery'] },
   { id: 'fishery', name: 'Fiske', icon: 'fishery', types: ['fishery'] },
   { id: 'orchard', name: 'Äpplen', icon: 'orchard', types: ['orchard'] },
   { id: 'pasture', name: 'Får', icon: 'pasture', types: ['pasture'] },
@@ -1492,7 +1492,7 @@ const JOB_GROUP_DEFS = [
   { id: 'ironmine', name: 'Järn', icon: 'ironmine', types: ['ironmine'] },
   { id: 'smithy', name: 'Smedja', icon: 'smithy', types: ['smithy'] },
   { id: 'treasury', name: 'Skatt', icon: 'treasury', types: ['treasury'] },
-  { id: 'market', name: 'Torg', icon: 'market', types: ['market'] },
+  { id: 'market', name: 'Marknad', icon: 'market', types: ['market', 'bigmarket'] },
   { id: 'tavern', name: 'Värdshus', icon: 'tavern', types: ['tavern'] },
   { id: 'brewery', name: 'Öl', icon: 'brewery', types: ['brewery'] },
   { id: 'church', name: 'Kyrka', icon: 'church', types: ['church', 'cathedral'] },
