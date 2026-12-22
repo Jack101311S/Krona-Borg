@@ -61,7 +61,13 @@ const PILE_LOOK = {
 const syncPiles = (() => {
   const shown = new Map(); // "x,y" → { mesh, sig }
   // Bredvid dörren om huset har en, annars i det främre hörnet
+  // Fiskeläget har båt och korg på bryggan: där står fisken mitt emellan (mått i modellens koordinater)
+  const OWN_SPOT = { fishery: [-0.17, 0.27] };
   function spotOf(t, b) {
+    if (OWN_SPOT[b.type]) {
+      const [x, z] = OWN_SPOT[b.type], a = buildingYaw(b.rot);
+      return { x: t.x + 0.5 + x * Math.cos(a) + z * Math.sin(a), y: t.y + 0.5 - x * Math.sin(a) + z * Math.cos(a) };
+    }
     const door = doorSpot(t.x, t.y);
     const [w, h] = sizeOf(b.type, b.rot);
     const inside = (v, lo, size) => Math.max(lo + 0.16, Math.min(lo + size - 0.16, v));
@@ -98,7 +104,7 @@ const syncPiles = (() => {
       });
       const at = spotOf(t, b);
       rec.mesh.position.set(W(at.x), TOP + 0.02, W(at.y));
-      rec.mesh.scale.setScalar(1.3);
+      rec.mesh.scale.setScalar(b.type === 'fishery' ? 0.95 : 1.3);
       rec.mesh.rotation.y = buildingYaw(b.rot);
     }
     for (const [id, rec] of shown) {
