@@ -39,15 +39,17 @@ function landingSpots(sea = seaReach()) {
   return out;
 }
 
-const incomingShips = () => (state.ships || []).filter(s => s.phase === 'in');
+// Vikingarnas skepp på väg in. Skepp från en annan spelare har raid satt och sköts i rivals.js.
+const incomingShips = () => (state.ships || []).filter(s => s.phase === 'in' && !s.raid);
 
 // Skickar i väg skeppen till nästa räd. Platser och besättning bestäms här, så att varningen stämmer.
-function launchShips(turn, seconds) {
+// Med rival är det en annan spelares soldater ombord i stället för vikingar.
+function launchShips(turn, seconds, rival = null) {
   const r = CONFIG.raids;
   const sea = seaReach();
   const spots = landingSpots(sea);
   if (!spots.length) return [];
-  const size = getRaidSize(turn);
+  const size = rival ? rival.units.length : getRaidSize(turn);
   const count = Math.min(r.maxShips, Math.ceil(size / r.shipCrew));
   const first = spots[(turn * 11) % spots.length];
   const gap = (a, b) => Math.hypot(a.water.x - b.water.x, a.water.y - b.water.y);
@@ -63,7 +65,8 @@ function launchShips(turn, seconds) {
     // Stannar med fören mot strandkanten (skeppet är drygt 1,2 rutor från mitten till fören)
     path.push({ x: s.water.x + s.dx * 0.7, y: s.water.y + s.dy * 0.7 });
     return {
-      id: `s${turn}_${i}`,
+      id: rival ? `${rival.id}_s${i}` : `s${turn}_${i}`,
+      ...(rival && { raid: rival.id }),
       phase: 'in',
       path,
       t: 0,
@@ -127,6 +130,7 @@ function disembarkTiles(ship, taken) {
 function boardShip(e) {
   const ship = (state.ships || []).find(s => s.id === e.ship);
   if (ship) ship.aboard++;
+  boardRival(e);
 }
 
 let lastLaunchTry = null; // { tiles, turn }: söker bara landningsplats en gång per dag
@@ -142,6 +146,9 @@ function updateShips(dt) {
       sound.alert();
     }
   }
+  updateRivalRaids();
+  const landing = (state.rivalRaids || []).find(r => r.phase === 'sailing');
+  if (landing && !state.defeat && state.ships.filter(s => s.raid === landing.id).every(s => s.t >= s.secs)) landRivalRaid(landing);
   for (const ship of state.ships || []) {
     if (ship.phase === 'ashore') {
       if (state.enemies.some(e => e.ship === ship.id && e.hp > 0)) continue;

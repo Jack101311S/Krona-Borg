@@ -150,7 +150,7 @@ function recruitProblem(type) {
   if (!state.castle) return 'Placera borgen först';
   if (!finishedBarracks().length) return 'Bygg en kasern för att värva soldater';
   if (getWorkforce().free < 1) {
-    return state.pop - state.units.length > 0 ? 'Alla arbetar. Bygg ett hus så flyttar fler in.' : 'Inget ledigt folk';
+    return state.pop - soldierCount() > 0 ? 'Alla arbetar. Bygg ett hus så flyttar fler in.' : 'Inget ledigt folk';
   }
   return canAfford(UNIT_DEFS[type].cost) ? null : 'För lite resurser';
 }
@@ -191,11 +191,12 @@ const recruitHelp = () => `Varje soldat tar 1 ledig invånare och kostar ${goods
 
 function attackWith(u, e) {
   const d = UNIT_DEFS[u.type];
-  e.hp -= d.atk;
+  const dmg = Math.max(2, d.atk - (e.armor || 0)); // bara soldater från en annan spelare har rustning
+  e.hp -= dmg;
   u.cd = CONFIG.strikeSeconds / wageEff(state, 'soldier');
   if (d.range > 1) arrows.push({ sx: u.x + 0.5, sy: u.y + 0.5, tx: e.x + 0.5, ty: e.y + 0.5, t: 0 });
   spawnBurst(e.x, e.y, '#60a5fa', 8);
-  spawnFloatingText(e.x, e.y, `-${d.atk} HP`, '#93c5fd');
+  spawnFloatingText(e.x, e.y, `-${dmg} HP`, '#93c5fd');
 }
 
 const targetsFor = u => state.enemies.filter(e => e.hp > 0 && tileGap(u, e) <= UNIT_DEFS[u.type].range);
@@ -677,7 +678,7 @@ function raidDaysText(turnsLeft) {
 function getCoastalThreatTiles() {
   const list = [];
   // Förvarning: visa stränderna som skeppen är på väg mot
-  for (const ship of incomingShips()) list.push({ ...ship.land, urgent: false });
+  for (const ship of (state.ships || []).filter(s => s.phase === 'in')) list.push({ ...ship.land, urgent: false });
   for (const e of state.enemies) {
     if (e.hp > 0) list.push({ x: e.x, y: e.y, urgent: true });
   }
@@ -884,6 +885,7 @@ function raidSteal(e) {
     bread && `${bread} bröd`,
     stone && `${stone} sten`
   ].filter(Boolean);
+  if (e.raid) e.loot = { gold, wood, bread, stone };
   shiftAllJoy(state, -3);
   showToast(bits.length ? `Rånare stal ${bits.join(', ')}` : 'Rånarna fann tomma kistor');
   startFlee(e);
@@ -891,6 +893,7 @@ function raidSteal(e) {
 function raidKidnap(e) {
   if (state.pop > 0) {
     removeResident(state);
+    if (e.raid) e.captives = 1;
     trimUnits(state);
     shiftAllJoy(state, -10);
     recalcPop(state);
@@ -921,6 +924,7 @@ function raidHitBuilding(e, nx, ny, isTarget) {
   if (b.type === 'castle') {
     b.hp = 0;
     state.defeat = 'castle';
+    if (e.raid) state.felledBy = e.raid;
     return true;
   }
   const name = BUILD_DEFS[b.type].name;
@@ -1175,7 +1179,8 @@ function updateTowers(dt) {
 }
 
 // Fienders anfallsvärde gällde per tur; ett hugg är en del av det
-const enemyHit = e => Math.round(e.atk * 0.28);
+const ENEMY_HIT_SHARE = 0.28;
+const enemyHit = e => Math.round(e.atk * ENEMY_HIT_SHARE);
 
 function updateEnemies(dt) {
   for (const e of state.enemies) {
@@ -1211,9 +1216,9 @@ function updateEnemies(dt) {
 
     if (nearRaidTarget(e)) {
       if (e.mission === 'flee') {
+        boardShip(e); // före hp = 0: en annan spelares soldat seglar hem med den hälsa den har
         e.hp = 0;
         e.gone = true; // flydde, stupade inte
-        boardShip(e);
         spawnFloatingText(e.x, e.y, 'Flyr', '#fdba74');
         continue;
       }
