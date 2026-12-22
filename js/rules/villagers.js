@@ -303,6 +303,10 @@ function walkTo(v, tile, mode) {
       if (!villagers.some(o => o !== v && o.workKey === key && Math.hypot(o.workX - sx, o.workY - sy) < 0.22)) break;
     }
     Object.assign(v, { workAim: { x: cx, y: cy }, workKey: key, workX: spot.x, workY: spot.y });
+  } else if (mode === 'toVisit' && at?.type === 'square' && !at.build) {
+    // På torget ställer man sig någonstans på den fria ytan i mitten
+    const ang = Math.random() * Math.PI * 2, r = 0.15 + Math.random() * 0.3;
+    spot = { x: a.x + 1 + Math.cos(ang) * r, y: a.y + 1 + Math.sin(ang) * r };
   }
   v.path = path.map((t, i) => i === path.length - 1
     ? (spot ? { x: spot.x, y: spot.y }
@@ -346,7 +350,9 @@ function nextErrand(v, inside = false) {
   v.kind = Math.floor(v.phase * 10) % 2 ? 1 : 4;
   v.carry = null;
   const here = { x: v.gx, y: v.gy };
-  if (v.mode === 'atHome') walkTo(v, nearestBuilding(['tavern', 'market', 'castle'], here), 'toVisit');
+  // Finns det ett torg går folk dit ungefär varannan gång
+  const visits = Math.random() < 0.5 ? ['square', 'tavern', 'market', 'castle'] : ['tavern', 'market', 'castle'];
+  if (v.mode === 'atHome') walkTo(v, nearestBuilding(visits, here), 'toVisit');
   else walkTo(v, nearestBuilding(['house', 'townhouse', 'manor', 'castle'], here), 'toHome');
 }
 
@@ -846,7 +852,7 @@ function auraFarmCount(s, x, y, b) {
   return n;
 }
 function serviceAuraDeltas(s, wf) {
-  const sources = { church: [], tavern: [], bathhouse: [], bakery: [], manor: [], cathedral: [], park: [] };
+  const sources = { church: [], tavern: [], bathhouse: [], bakery: [], manor: [], cathedral: [], park: [], square: [], rider: [], guardian: [] };
   const homes = [];
   for (const row of s.tiles) {
     for (const t of row) {

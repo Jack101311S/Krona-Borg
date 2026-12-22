@@ -489,6 +489,42 @@ const BUILD_DEFS = {
     auraRange: 4
   },
   // === NYA-BYGGNADER END: BUILD_DEFS_PARK ===
+  // === TORG START: BUILD_DEFS_SQUARE ===
+  square: {
+    id: 'square',
+    cat: 'society',
+    name: 'Torg',
+    shortDesc: 'Öppen stenlagd plats där lediga invånare träffas. Höjer glädjen i bostäder inom räckvidd, dubbelt så mycket som en park. Tar 2×2 rutor.',
+    yieldText: 'glädje',
+    cost: { gold: 15, stone: 20 },
+    maxHp: 160,
+    popCap: 0,
+    size: [2, 2],
+    auraRange: 6
+  },
+  rider: {
+    id: 'rider',
+    cat: 'society',
+    name: 'Ryttarkungen',
+    shortDesc: 'Bronsstaty av kungen till häst. Höjer glädjen i bostäder inom räckvidd. Tar 1 ruta.',
+    yieldText: 'glädje',
+    cost: { gold: 35, stone: 10 },
+    maxHp: 120,
+    popCap: 0,
+    auraRange: 5
+  },
+  guardian: {
+    id: 'guardian',
+    cat: 'society',
+    name: 'Väktaren',
+    shortDesc: 'Stenstaty av en riddare på vakt. Höjer glädjen i bostäder inom räckvidd. Tar 1 ruta.',
+    yieldText: 'glädje',
+    cost: { gold: 15, stone: 15 },
+    maxHp: 140,
+    popCap: 0,
+    auraRange: 4
+  },
+  // === TORG END: BUILD_DEFS_SQUARE ===
   // === NYA-BYGGNADER START: BUILD_DEFS_WALL ===
   woodwall: {
     id: 'woodwall',
@@ -544,13 +580,13 @@ const BUILD_DEFS = {
     size: [2, 2]
   }
 };
-const HAPPY_AURA = { church: 2.2, tavern: 1.2, bathhouse: 1.6, bakery: 0.4, manor: 0.4, cathedral: 5.5, park: 0.6 };
+const HAPPY_AURA = { church: 2.2, tavern: 1.2, bathhouse: 1.6, bakery: 0.4, manor: 0.4, cathedral: 5.5, park: 0.6, square: 1.2, rider: 0.7, guardian: 0.5 };
 const HOME_TYPES = { house: 1, townhouse: 1, manor: 1, castle: 1 };
 
 // === BALANS START: UPKEEP_COSTS ===
 // Underhåll i guld per dag (före OUTPUT) för byggnader som har folk i tjänst. Torn och soldater har egna poster.
 const UPKEEP = { church: 2, cathedral: 5, infirmary: 5, bathhouse: 2, barracks: 3, harbor: 2, market: 2, treasury: 1, lodge: 2,
-  smithy: 2, brewery: 1, park: 1, saltcellar: 1 };
+  smithy: 2, brewery: 1, park: 1, square: 1, saltcellar: 1 };
 // === BALANS END: UPKEEP_COSTS ===
 
 // Trämur och stenmur är två slags mur: de kopplar ihop sig och stoppar fiender på samma sätt

@@ -166,8 +166,8 @@ function getBuildingTileEffect(x, y, overrideLevel = null, s = state) {
     const h = HAPPY_AURA.cathedral * lvlMult * scale;
     const homes = auraHomeStats(s, x, y, b);
     lines.push(`+${perSeason(h)} glädje inom ${auraRangeOf(b).toFixed(1)} rutor (${homes.reached} bostäder)`);
-  } else if (b.type === 'park') {
-    const h = HAPPY_AURA.park * lvlMult;
+  } else if (['park', 'square', 'rider', 'guardian'].includes(b.type)) {
+    const h = HAPPY_AURA[b.type] * lvlMult;
     const homes = auraHomeStats(s, x, y, b);
     lines.push(`+${perSeason(h)} glädje inom ${auraRangeOf(b).toFixed(1)} rutor (${homes.reached} bostäder)`);
   // === NYA-BYGGNADER END: TILE_EFFECT_CULTURE ===
@@ -1475,7 +1475,7 @@ const JOB_GROUP_DEFS = [
   { id: 'ironmine', name: 'Järn', icon: 'ironmine', types: ['ironmine'] },
   { id: 'smithy', name: 'Smedja', icon: 'smithy', types: ['smithy'] },
   { id: 'treasury', name: 'Skatt', icon: 'treasury', types: ['treasury'] },
-  { id: 'market', name: 'Torg', icon: 'market', types: ['market'] },
+  { id: 'market', name: 'Marknad', icon: 'market', types: ['market'] },
   { id: 'tavern', name: 'Värdshus', icon: 'tavern', types: ['tavern'] },
   { id: 'brewery', name: 'Öl', icon: 'brewery', types: ['brewery'] },
   { id: 'church', name: 'Kyrka', icon: 'church', types: ['church', 'cathedral'] },
