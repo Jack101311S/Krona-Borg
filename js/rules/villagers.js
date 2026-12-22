@@ -128,7 +128,7 @@ function syncVillagers(s = state) {
 // ---- Fri gång: vägen jämnas ut till raka sträckor i valfri vinkel, men vägar föredras starkt ----
 const ROAD_COST = 0.3;
 const WALK_DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
-const roadAt = t => t?.building?.type === 'road' && t.terrain !== 'water';
+const roadAt = t => isPassage(t?.building?.type) && t.terrain !== 'water';
 const blockedTerrain = t => !t || isDeep(t) || t.terrain === 'mountain' || t.terrain === 'ironhill';
 
 // Är den raka linjen mellan rutornas mitt fri? Kollar även strax vid sidan så ingen glider genom ett hörn.
@@ -173,7 +173,10 @@ function smoothPath(pts, passable, costAt, maxLen = Infinity) {
   }
   return out;
 }
-const walkTileCost = t => !t ? 1 : isWading(t) ? CONFIG.wadeSlow : roadAt(t) ? ROAD_COST : t.building ? 2 : t.terrain === 'forest' ? 1.6 : 1;
+// Invånarna tar porten eller går runt, men tar sig hellre igenom muren än blir instängda bakom den
+const WALL_CLIMB = 40;
+const wallAt = t => Boolean(t?.building && !t.building.build && isWallType(t.building.type));
+const walkTileCost = t => !t ? 1 : wallAt(t) ? WALL_CLIMB : isWading(t) ? CONFIG.wadeSlow : roadAt(t) ? ROAD_COST : t.building ? 2 : t.terrain === 'forest' ? 1.6 : 1;
 
 // Kortaste gångvägen runt djupt vatten och berg, helst längs vägar
 function walkPath(from, to) {
@@ -232,6 +235,8 @@ function walkPath(from, to) {
       const nb = state.tiles[cy + dy]?.[cx + dx];
       if (blockedTerrain(nb)) continue;
       if (dx && dy && (blockedTerrain(state.tiles[cy][cx + dx]) || blockedTerrain(state.tiles[cy + dy][cx]))) continue;
+      // Ingen genar genom ett murhörn, och genom porten går man rakt
+      if (dx && dy && (wallAt(state.tiles[cy][cx + dx]) || wallAt(state.tiles[cy + dy][cx]) || nb.building?.type === 'gate' || state.tiles[cy][cx].building?.type === 'gate')) continue;
       const step = walkTileCost(nb) * (dx && dy ? Math.SQRT2 : 1);
       const ni = idx(nb);
       const ng = gScore[curI] + step;
@@ -927,7 +932,7 @@ function getAdjacencyBonusText(buildId, x, y) {
     let mills = 0, water = 0;
     for (const nb of adj) {
       if (nb.building && !nb.building.build && nb.building.type === 'mill') mills++;
-      if (nb.terrain === 'water') water++;
+      if (nb.terrain === 'water' && !nb.moat) water++;
     }
     if (mills > 0) notes.push(`+${mills * PROD.farm.millBonus} vete intill väderkvarn`);
     if (water > 0) notes.push(`+${water * PROD.farm.waterBonus} vete intill vatten`);
@@ -945,7 +950,7 @@ function getAdjacencyBonusText(buildId, x, y) {
   // === KRONA-STAD START: ADJACENCY ===
   } else if (buildId === 'harbor') {
     const cells = footprint(x, y, 'harbor', pendingBuildRot);
-    const water = cells.some(([cx, cy]) => neighbors(cx, cy).some(nb => nb.terrain === 'water' || nb.terrain === 'bridge'));
+    const water = cells.some(([cx, cy]) => neighbors(cx, cy).some(isOpenWater));
     const sand = cells.some(([cx, cy]) => state.tiles[cy]?.[cx]?.terrain === 'sand')
       || cells.some(([cx, cy]) => neighbors(cx, cy).some(nb => nb.terrain === 'sand'));
     if (water) notes.push('Intill vatten');
@@ -953,11 +958,16 @@ function getAdjacencyBonusText(buildId, x, y) {
   // === KRONA-STAD END: ADJACENCY ===
   } else if (isWallType(buildId)) {
     let walls = 0;
-    for (const nb of adj) if (nb.building && (isWallType(nb.building.type) || nb.building.type === 'tower' || nb.building.type === 'castle')) walls++;
+    for (const nb of adj) if (nb.building && (isWallType(nb.building.type) || nb.building.type === 'gate' || nb.building.type === 'tower' || nb.building.type === 'castle')) walls++;
     if (walls > 0) notes.push(`Kopplar ihop med ${walls} mur/torn`);
+  } else if (buildId === 'gate') {
+    const walls = adj.filter(nb => nb.building && (isWallType(nb.building.type) || nb.building.type === 'tower')).length;
+    const roads = adj.filter(nb => nb.building?.type === 'road').length;
+    if (walls) notes.push(`Sluter till ${walls} mur/torn`);
+    if (roads) notes.push(`Ansluter till ${roads} väg`);
   } else if (buildId === 'road') {
     let roads = 0;
-    for (const nb of adj) if (nb.building && (nb.building.type === 'road' || nb.building.type === 'castle')) roads++;
+    for (const nb of adj) if (nb.building && (isPassage(nb.building.type) || nb.building.type === 'castle')) roads++;
     if (roads > 0) notes.push(`Ansluter till ${roads} väg/port`);
   } else if (buildId === 'ironmine') {
     notes.push(hasTerrainNeighbor(x, y, 'ironhill') ? 'Intill järnberg' : 'Måste stå intill järnberg');

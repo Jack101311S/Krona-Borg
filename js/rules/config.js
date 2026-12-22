@@ -589,7 +589,27 @@ const BUILD_DEFS = {
     shortDesc: 'Stenmur som kopplar ihop med grannmurar och stoppar fiender. Byggs även om från trämur.',
     get yieldText() { return `${this.maxHp} HP skydd`; },
     cost: { stone: 4 },
-    maxHp: 360,
+    maxHp: 540,
+    popCap: 0
+  },
+  gate: {
+    id: 'gate',
+    cat: 'defense',
+    name: 'Stadsport',
+    shortDesc: 'Vägen går rakt igenom muren. Gallret fälls när vikingar har landstigit, men ditt folk släpps alltid igenom. Kan byggas på en väg eller mur.',
+    get yieldText() { return `${this.maxHp} HP skydd`; },
+    cost: { gold: 5, wood: 5, stone: 10 },
+    maxHp: 420,
+    popCap: 0
+  },
+  moat: {
+    id: 'moat',
+    cat: 'defense',
+    name: 'Vallgrav',
+    shortDesc: 'Grävs på gräs och blir grunt vatten. Den som vadar över går mycket långsammare. Lägg en väg över för att bygga en bro.',
+    get yieldText() { return `${CONFIG.wadeSlow} gånger långsammare`; },
+    cost: { gold: 2 },
+    maxHp: 60,
     popCap: 0
   },
   tower: {
@@ -636,3 +656,5 @@ const UPKEEP = { church: 2, cathedral: 5, infirmary: 5, bathhouse: 2, barracks: 
 
 // Trämur och stenmur är två slags mur: de kopplar ihop sig och stoppar fiender på samma sätt
 const isWallType = type => type === 'wall' || type === 'woodwall';
+// Här går det egna folket igenom. Vikingar släpps bara fram på vägen, porten måste de slå sönder.
+const isPassage = type => type === 'road' || type === 'gate';

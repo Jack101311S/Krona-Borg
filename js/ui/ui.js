@@ -68,6 +68,8 @@ function svgIcon(name, size = 20) {
     beer: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M7 8h8v10a3 3 0 0 1-3 3H10a3 3 0 0 1-3-3V8Z" fill="#d97706" stroke="#78350f" stroke-width="1.7"/><path d="M15 10h2.6a2.2 2.2 0 0 1 0 4.4H15" stroke="#d97706" stroke-width="1.8"/><path d="M8 6.2c.6-1.4 2-2.2 4-2.2s3.4.8 4 2.2" stroke="#fde68a" stroke-width="1.6" stroke-linecap="round"/></svg>`,
     // === KRONA-STAD END: SVG ===
     wall: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M4 20V8h4v3h3V8h2v3h3V8h4v12H4Z" fill="#94a3b8" stroke="#1e293b" stroke-width="1.8" stroke-linejoin="round"/></svg>`,
+    gate: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M3 21V8h2V5l1.500-2L8 5v3h8V5l1.500-2L19 5v3h2v13H3Z" fill="#cbd5e1" stroke="#1e293b" stroke-width="1.700" stroke-linejoin="round"/><path d="M8 21v-6a4 4 0 0 1 8 0v6H8Z" fill="#5a3418" stroke="#1e293b" stroke-width="1.500"/><path d="M10.700 12v9M13.300 12v9M8 17h8" stroke="#cbd5e1" stroke-width="1.200"/></svg>`,
+    moat: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M2 6h5v13H2zM17 6h5v13h-5z" fill="#94a3b8" stroke="#1e293b" stroke-width="1.700"/><path d="M7 11h10v8H7z" fill="#46a8e0" stroke="#1e293b" stroke-width="1.700"/><path d="M9 14c1-1 2 1 3 0s2 1 3 0" stroke="#e0f2fe" stroke-width="1.500" stroke-linecap="round"/></svg>`,
     tower: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><rect x="7" y="7" width="10" height="13" fill="#cbd5e1" stroke="#1e293b" stroke-width="1.8"/><path d="M6 7V4h3v2h2V4h2v2h2V4h3v3H6Z" fill="#94a3b8" stroke="#1e293b" stroke-width="1.5"/><rect x="10.5" y="10" width="3" height="5" rx="1.5" fill="#0f172a"/></svg>`,
     castle: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><rect x="4" y="9" width="16" height="11" fill="#e2e8f0" stroke="#334155" stroke-width="1.8"/><path d="M3 9V5h3v2h3V5h2v2h2V5h3v2h3V5h2v4H3Z" fill="#cbd5e1" stroke="#334155" stroke-width="1.6"/><path d="M10 20v-5a2 2 0 0 1 4 0v5" fill="#78350f"/></svg>`,
     save: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M5 4h11l3 3v13H5V4Z" fill="#38bdf8" stroke="#0c4a6e" stroke-width="1.8"/><rect x="8" y="4" width="7" height="5" fill="#e0f2fe"/><rect x="8" y="13" width="8" height="5" fill="#0f172a"/></svg>`,
@@ -508,6 +510,7 @@ function demolishBuilding(x, y) {
   addGoods('stone', Math.floor((def.cost.stone || 0) * 0.5), tile);
   salvageGoods(b, tile);
   removeBuildingAt(x, y);
+  if (b.build?.was) tile.building = b.build.was; // avbryts porten står vägen eller muren kvar
   recalcPop(state);
   rebuildVillagers(state);
   spawnBurst(x, y, '#94a3b8', 14);
@@ -822,6 +825,7 @@ function openTileSheet(x, y) {
     const chopping = tile.chop;
     const sub = chopping
       ? `${chopStatus(tile)} · ${Math.floor(chopProgress(tile.chop) * 100)} %`
+      : tile.moat && tile.terrain === 'water' ? 'Den som vadar här går långsamt. Lägg en väg här för att bygga en bro.'
       : tile.terrain === 'water' ? (isDeep(tile) ? 'Djupt vatten. Här går det inte att bygga.' : 'Grunt vatten. Här går det att vada, men långsamt. Lägg en väg här för att bygga en bro.')
       : tile.terrain === 'bridge' ? 'Här går man över vattnet'
       : clearing ? withResIcons(clearing.note)
@@ -832,12 +836,13 @@ function openTileSheet(x, y) {
         <div class="sheet-title-wrap">
           <div class="b-icon-box">${svgIcon(chopping || tile.terrain === 'forest' ? 'wood' : tile.terrain === 'ironhill' ? 'iron' : tile.terrain === 'mountain' ? 'stone' : 'road', 22)}</div>
           <div>
-            <div class="sheet-title">${chopping ? 'Skog' : (terrainNames[tile.terrain] || 'Mark')} · ruta (${x + 1}, ${y + 1})</div>
+            <div class="sheet-title">${chopping ? 'Skog' : tile.moat && tile.terrain === 'water' ? 'Vallgrav' : (terrainNames[tile.terrain] || 'Mark')} · ruta (${x + 1}, ${y + 1})</div>
             <div class="sheet-sub">${sub}</div>
           </div>
         </div>
         <button type="button" class="close-x" id="sheetCloseBtn">&times;</button>
       </div>
+      ${tile.moat && tile.terrain === 'water' ? `<div class="action-row"><button type="button" class="act-btn warn" id="sheetFill" ${canAfford(MOAT_FILL_COST) ? '' : 'disabled'}>${withResIcons(`Fyll igen (${MOAT_FILL_COST.gold} guld)`)}</button></div>` : ''}
       ${tile.terrain === 'water' || tile.terrain === 'bridge' || chopping ? '' : `<div class="action-row">
         ${clearing
           ? `<button type="button" class="act-btn primary" id="sheetClear" ${tooPoor ? 'disabled' : ''}>${withResIcons(clearing.button)}</button>`
@@ -848,6 +853,9 @@ function openTileSheet(x, y) {
     document.getElementById('sheetCloseBtn').addEventListener('click', closeAllDrawers);
     document.getElementById('sheetClear')?.addEventListener('click', () => {
       if (clearTerrain(x, y)) closeAllDrawers();
+    });
+    document.getElementById('sheetFill')?.addEventListener('click', () => {
+      if (fillMoat(x, y)) closeAllDrawers();
     });
     document.getElementById('sheetOpenBuild')?.addEventListener('click', () => {
       closeAllDrawers();
@@ -1299,6 +1307,7 @@ function handleTap(pt) {
           : isRoadBuild(def.id) && tile.terrain === 'water' ? 'Börja bron vid land'
           : tile.terrain === 'water' || tile.terrain === 'bridge' ? 'Det går inte att bygga på vatten'
           : MINE_TYPES.includes(def.id) && hillFull(tile.x, tile.y) ? `Berget har redan ${MINES_PER_HILL} gruvor runt sig`
+          : def.id === 'moat' ? 'Vallgraven grävs på gräs'
           : def.id === 'quarry' ? 'Stenbrottet måste stå intill ett berg'
           : def.id === 'ironmine' ? 'Järngruvan måste stå intill ett järnberg'
           : def.id === 'lumber' ? `Sågverket måste stå inom ${CONFIG.lumberRange} rutor från en skog`

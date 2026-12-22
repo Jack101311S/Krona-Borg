@@ -102,12 +102,12 @@ function playDo(line) {
   if (op === 'hjälp' || op === 'help') {
     return [
       'se | nytt | årstid N (spola fram) | vänta N (steg om 15 s)',
-      'bygg TYP X Y | reparera X Y | riv X Y | rot X Y | skövla X Y',
+      'bygg TYP X Y | reparera X Y | riv X Y | rot X Y | skövla X Y | fyll X Y (vallgrav)',
       'värva sword|archer | bjud | skatt 0–50',
       'arbetare X Y N | tak virke 5 | upp X Y | ner X Y | upp bygge|åker|virke|vakt',
       'handel vete|bröd|trä|sten|öl köp|lasta|sälj | fest X Y',
       'läge N near|all | vakta N X Y | gå N X Y',
-      'TYP: castle farm mill bakery bigbakery fishery orchard pasture well house lumber quarry market bigmarket tavern brewery church cathedral park square rider guardian infirmary bathhouse harbor charcoal ironmine smithy granary biggranary smokehouse saltcellar warehouse bigwarehouse teamster stable road stoneroad woodwall wall tower',
+      'TYP: castle farm mill bakery bigbakery fishery orchard pasture well house lumber quarry market bigmarket tavern brewery church cathedral park square rider guardian infirmary bathhouse harbor charcoal ironmine smithy granary biggranary smokehouse saltcellar warehouse bigwarehouse teamster stable road stoneroad woodwall wall gate moat tower',
       'uppgradera X Y (Teamster) | smedja X Y tools|weapons|armor | sågverk X Y plantera|fäll'
     ].join('\n');
   }
@@ -172,6 +172,8 @@ function playDo(line) {
       else state.taxRate = normalizeTax(mapped);
     } else if (op === 'skövla' || op === 'spräng' || op === 'clear') {
       out = clearTerrain(Number(parts[1]), Number(parts[2])) ? 'ok' : 'gick inte';
+    } else if (op === 'fyll' || op === 'fill') {
+      out = fillMoat(Number(parts[1]), Number(parts[2])) ? 'ok' : 'gick inte';
     } else if (op === 'arbetare' || op === 'wanted') {
       const x = Number(parts[1]), y = Number(parts[2]), n = Number(parts[3]);
       const b = state.tiles[y]?.[x]?.building;
