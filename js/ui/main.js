@@ -107,8 +107,8 @@ function playDo(line) {
       'arbetare X Y N | tak virke 5 | upp X Y | ner X Y | upp bygge|åker|virke|vakt',
       'handel vete|bröd|trä|sten|öl köp|lasta|sälj | fest X Y',
       'läge N near|all | vakta N X Y | gå N X Y',
-      'TYP: castle farm mill bakery fishery orchard pasture well house lumber quarry market tavern brewery church cathedral park infirmary bathhouse harbor charcoal ironmine smithy granary biggranary smokehouse saltcellar warehouse bigwarehouse road stoneroad woodwall wall tower',
-      'smedja X Y tools|weapons|armor | sågverk X Y plantera|fäll'
+      'TYP: castle farm mill bakery bigbakery fishery orchard pasture well house lumber quarry market bigmarket tavern brewery church cathedral park square rider guardian infirmary bathhouse harbor charcoal ironmine smithy granary biggranary smokehouse saltcellar warehouse bigwarehouse teamster stable road stoneroad woodwall wall tower',
+      'uppgradera X Y (Teamster) | smedja X Y tools|weapons|armor | sågverk X Y plantera|fäll'
     ].join('\n');
   }
   if (op === 'nytt' || op === 'new') {
@@ -208,6 +208,8 @@ function playDo(line) {
       if (!good || !dir) out = 'handel vete|bröd|trä|sten|öl köp|lasta|sälj';
       else if (state[good] == null && !['wheat', 'bread', 'wood', 'stone'].includes(good)) out = 'varan finns inte';
       else if (!trade(good, dir)) out = tradeProblem() || 'gick inte att handla';
+    } else if (op === 'uppgradera' || op === 'upgrade') {
+      if (!buyGear(Number(parts[1]), Number(parts[2]))) out = 'gick inte att uppgradera';
     } else if (op === 'fest') {
       const x = Number(parts[1]), y = Number(parts[2]);
       if (!holdFest(x, y)) out = festProblem(x, y) || 'gick inte';

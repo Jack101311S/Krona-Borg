@@ -112,7 +112,8 @@ function endDay() {
 function flowResources(dt) {
   const econ = computeEconomy(state);
   flowPlaces(dt, econ);
-  // Guld, slitage på verktyg och det borgens folk äter går direkt ur lagret. Allt annat bärs.
+  feedHerds(dt);
+  // Guld, slitage på verktyg och det borgens folk äter dras direkt, borgens lager först. Allt annat bärs.
   const rates = { gold: econ.goldNet, tools: -econ.toolsUsed };
   for (const [key, n] of Object.entries(econ.castleUsed)) rates[key] = (rates[key] || 0) - n;
   state.acc = state.acc || {};

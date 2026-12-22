@@ -8,9 +8,9 @@ const FRESH_STORES = ['smokehouse', 'saltcellar'];
 const MAT_STORES = ['warehouse', 'bigwarehouse'];
 // kind är figurens sort. Den som har to går ärenden dit, med eller utan börda. Varor bärs enligt js/rules/goods.js.
 const VILLAGER_JOBS = {
-  farm: { kind: 0 }, mill: { kind: 5 }, bakery: { kind: 3 }, fishery: { kind: 0 }, orchard: { kind: 0 }, pasture: { kind: 0 },
+  farm: { kind: 0 }, mill: { kind: 5 }, bakery: { kind: 3 }, bigbakery: { kind: 3 }, fishery: { kind: 0 }, orchard: { kind: 0 }, pasture: { kind: 0 },
   lumber: { kind: 6 }, quarry: { kind: 7 }, charcoal: { kind: 6 }, ironmine: { kind: 7 }, smithy: { kind: 4 },
-  market: { kind: 3 }, brewery: { kind: 3 },
+  market: { kind: 3 }, bigmarket: { kind: 3 }, stable: { kind: 0 }, brewery: { kind: 3 },
   church: { kind: 3, to: ['castle'] },
   cathedral: { kind: 3, to: ['castle'] },
   infirmary: { kind: 3, to: ['castle'] },
@@ -61,7 +61,7 @@ function villagerJobSlots(s, wf) {
           ];
           if (woodJobs.length) slots.push(woodJobs[proN++ % woodJobs.length]);
           else slots.push(`${t.x},${t.y}`);
-        } else slots.push(`${group.extra === 'carry' ? 'haul:' : ''}${t.x},${t.y}`);
+        } else slots.push(`${group.extra === 'carry' ? 'haul:' : group.id === 'team' ? 'team:' : ''}${t.x},${t.y}`);
       }
     }
     if (group.extra === 'chop') {
@@ -121,7 +121,7 @@ function syncVillagers(s = state) {
     const v = villagers[vi];
     const job = next[vi];
     if (job !== v.job) giveUpTrip(v);
-    if (job !== v.job) Object.assign(v, { job, mode: 'new', path: [], carry: null, wait: Math.random() });
+    if (job !== v.job) Object.assign(v, { job, mode: 'new', path: [], carry: null, rig: null, wait: Math.random() });
   }
 }
 
@@ -303,6 +303,10 @@ function walkTo(v, tile, mode) {
       if (!villagers.some(o => o !== v && o.workKey === key && Math.hypot(o.workX - sx, o.workY - sy) < 0.22)) break;
     }
     Object.assign(v, { workAim: { x: cx, y: cy }, workKey: key, workX: spot.x, workY: spot.y });
+  } else if (mode === 'toVisit' && at?.type === 'square' && !at.build) {
+    // På torget ställer man sig någonstans på den fria ytan i mitten
+    const ang = Math.random() * Math.PI * 2, r = 0.15 + Math.random() * 0.3;
+    spot = { x: a.x + 1 + Math.cos(ang) * r, y: a.y + 1 + Math.sin(ang) * r };
   }
   v.path = path.map((t, i) => i === path.length - 1
     ? (spot ? { x: spot.x, y: spot.y }
@@ -310,15 +314,25 @@ function walkTo(v, tile, mode) {
     : { x: t.x + 0.5 + v.ox, y: t.y + 0.5 + v.oy });
   // Hem, på besök och med leverans går man in genom dörren och väntar inne, och det gör de som arbetar inomhus
   // (bageri, kvarn, krog, kyrka och så vidare). Utomhusarbetare står kvar och arbetar.
-  v.enterNext = Boolean(!spot && door && (mode === 'toHome' || mode === 'toVisit' || mode === 'deliver' || mode === 'toDrop'
+  // Den som drar en kärra stannar utanför.
+  v.enterNext = Boolean(!spot && door && !v.rig && (mode === 'toHome' || mode === 'toVisit' || mode === 'deliver' || mode === 'toDrop'
     || (mode === 'toWork' && INDOOR_WORK.has(at?.type))));
   if (v.enterNext) v.path.push({ x: door.inX, y: door.inY });
+  // Vagnen stannar en bit innan, så att hästen inte går in i väggen
+  if (v.rig === 'wagon') {
+    const end = v.path[v.path.length - 1], from = v.path[v.path.length - 2] || { x: v.gx, y: v.gy };
+    const len = Math.hypot(end.x - from.x, end.y - from.y);
+    const cut = len ? Math.min(0.55, len * 0.8) / len : 0;
+    end.x += (from.x - end.x) * cut;
+    end.y += (from.y - end.y) * cut;
+  }
   v.mode = mode;
 }
 
 // Vad invånaren gör härnäst när hen är framme och har väntat klart
 function nextErrand(v, inside = false) {
   if (v.job?.startsWith('haul:')) return nextHaulErrand(v, inside);
+  if (v.job?.startsWith('team:')) return nextTeamErrand(v, inside);
   if (v.job?.startsWith('home:')) return nextHomeErrand(v, inside);
   if (v.job) {
     const [x, y] = v.job.split(',').map(Number);
@@ -346,11 +360,13 @@ function nextErrand(v, inside = false) {
   v.kind = Math.floor(v.phase * 10) % 2 ? 1 : 4;
   v.carry = null;
   const here = { x: v.gx, y: v.gy };
-  if (v.mode === 'atHome') walkTo(v, nearestBuilding(['tavern', 'market', 'castle'], here), 'toVisit');
+  // Finns det ett torg går folk dit ungefär varannan gång
+  const visits = Math.random() < 0.5 ? ['square', 'tavern', ['market', 'bigmarket'], 'castle'] : ['tavern', ['market', 'bigmarket'], 'castle'];
+  if (v.mode === 'atHome') walkTo(v, nearestBuilding(visits, here), 'toVisit');
   else walkTo(v, nearestBuilding(['house', 'townhouse', 'manor', 'castle'], here), 'toHome');
 }
 
-const INDOOR_WORK = new Set(['bakery', 'mill', 'brewery', 'tavern', 'church', 'cathedral', 'infirmary', 'bathhouse', 'smithy', 'lodge']);
+const INDOOR_WORK = new Set(['bakery', 'bigbakery', 'mill', 'brewery', 'tavern', 'church', 'cathedral', 'infirmary', 'bathhouse', 'smithy', 'lodge']);
 const ARRIVALS = { toPick: ['picked', 0.4], toDrop: ['dropped', 0.4], toWork: ['atWork', 5], deliver: ['delivered', 1], toHome: ['atHome', 6], toVisit: ['visiting', 4] };
 
 function stepAlongPath(v, dt) {
@@ -364,7 +380,7 @@ function stepAlongPath(v, dt) {
   const dist = Math.hypot(dx, dy);
   const tile = state.tiles[Math.floor(v.gy)]?.[Math.floor(v.gx)];
   const road = roadAt(tile) ? tile.building : null;
-  const step = v.speed * (isWading(tile) ? 1 / CONFIG.wadeSlow : road ? (road.level > 1 ? 2.2 : 1.6) : 1) * (isPro(v) ? 1.6 : 1) * dt;
+  const step = v.speed * (isWading(tile) ? 1 / CONFIG.wadeSlow : road ? (road.level > 1 ? 2.2 : 1.6) : 1) * (isPro(v) ? 1.6 : 1) * rigSpeed(v) * dt;
   if (Math.abs(dx - dy) > 0.05) v.facing = dx - dy < 0 ? -1 : 1;
   if (dist > step) {
     v.gx += dx / dist * step;
@@ -586,6 +602,7 @@ function updateVillagers(dt) {
   jobTimer += dt;
   goodsTick++;
   goodsClock += dt;
+  settleStores();
   if (jobTimer >= 1) { jobTimer = 0; syncVillagers(); }
   for (const v of villagers) {
     if (updateDouser(v, dt)) continue; // släcker en brand
@@ -629,7 +646,7 @@ function updateVillagers(dt) {
     if (c.delivered >= c.trips && c.workLeft <= 0) finishBuilding(t);
   }
   for (const t of chopSites()) {
-    if (t.chop.done) finishChop(t);
+    if (t.chop?.done) finishChop(t); // ett fällt träd kan fylla traven och avmarkera de andra
   }
   updateSprouts(dt);
 }
@@ -847,7 +864,7 @@ function auraFarmCount(s, x, y, b) {
   return n;
 }
 function serviceAuraDeltas(s, wf) {
-  const sources = { church: [], tavern: [], bathhouse: [], bakery: [], manor: [], cathedral: [], park: [] };
+  const sources = Object.fromEntries(Object.keys(HAPPY_AURA).map(type => [type, []]));
   const homes = [];
   for (const row of s.tiles) {
     for (const t of row) {

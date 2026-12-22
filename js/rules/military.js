@@ -843,7 +843,7 @@ function pickRaidTarget(mission, used) {
     return { x: homes[0].x, y: homes[0].y, keep: 'kidnap' };
   }
   if (mission === 'burn') {
-    const rank = { warehouse: 0, granary: 1, mill: 2, bakery: 3, lumber: 4, harbor: 5, smithy: 6, tavern: 7, farm: 8, house: 9 };
+    const rank = { warehouse: 0, granary: 1, mill: 2, bakery: 3, bigbakery: 3, lumber: 4, harbor: 5, smithy: 6, tavern: 7, farm: 8, house: 9 };
     const cands = built.filter(t =>
       t.building.type !== 'castle' && t.building.type !== 'road' && !isWallType(t.building.type) && unused(t));
     cands.sort((a, b) => (rank[a.building.type] ?? 20) - (rank[b.building.type] ?? 20));
@@ -870,7 +870,7 @@ function raidSteal(e) {
   const wave = e.wave || 0;
   const take = (key, n) => {
     const got = Math.min(Math.floor(state[key] || 0), n);
-    if (got > 0) addGoods(key, -got);
+    if (got > 0) addGoods(key, -got, e);
     return got;
   };
   const gold = take('gold', 8 + wave * 6);
