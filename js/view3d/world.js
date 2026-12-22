@@ -65,6 +65,7 @@ function animateBuildings(group, t, dt) {
   const own = group.position.x * 1.7 + group.position.z * 2.9;
   for (const m of a.movers) {
     if (m.kind === 'spin') m.mesh.rotation.z -= dt * (1.15 + Math.sin(t * 0.45 + own) * 0.4);
+    else if (m.kind === 'bell') m.mesh.rotation.x = fireAlarm ? Math.sin(t * 7) * 0.5 : 0; // klämtar när det brinner
     else if (m.kind === 'swing') m.mesh.rotation.x = Math.sin(t * 2.1 + own) * 0.22 + Math.sin(t * 3.7 + own) * 0.06;
     else if (m.kind === 'saw') m.mesh.position.y = m.y + Math.sin(t * 6 + own) * 0.038 * Math.min(1, Math.max(0, Math.sin(t * 0.7 + own) * 3 + 1.5));
     else {
@@ -856,12 +857,12 @@ function syncWorld() {
       if (!b || b.type === 'part') continue;
       const key = `${t.x},${t.y}`;
       const mask = b.type === 'road' || isWallType(b.type) ? linkMask(b.type, t.x, t.y) : 0;
-      const bsig = `${b.type}.${b.level}.${mask}.${b.build ? 'site' : ''}`;
+      const bsig = `${b.type}.${b.level}.${mask}.${isRuin(b) ? 'ruin' : b.build ? 'site' : ''}`;
       seen.add(key);
       let entry = buildings.get(key);
       if (entry && entry.sig === bsig) {
         entry.group.rotation.y = buildingYaw(b.rot);
-        if (b.build) {
+        if (b.build && !isRuin(b)) {
           entry.group.userData.rise = 0.12 + 0.88 * siteRise(b.build);
           applyBuildingScale(entry.group);
         }
@@ -880,7 +881,7 @@ function syncWorld() {
       group.userData.cell = { gx: t.x, gy: t.y };
       buildingGroup.add(group);
       let scaffold = null;
-      if (b.build) {
+      if (b.build && !isRuin(b)) {
         group.userData.rise = 0.12 + 0.88 * siteRise(b.build);
         applyBuildingScale(group);
         scaffold = makeScaffold(b.type);

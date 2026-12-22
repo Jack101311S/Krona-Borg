@@ -63,6 +63,7 @@ function svgIcon(name, size = 20) {
     brewery: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><rect x="4" y="8" width="16" height="12" rx="1.5" fill="#e8d5a8" stroke="#5a3418" stroke-width="1.7"/><path d="M4 12h16" stroke="#5a3418" stroke-width="1.5"/><path d="M3 8l9-4 9 4" fill="#c4553a" stroke="#7c2d12" stroke-width="1.6"/><ellipse cx="9" cy="16" rx="2.4" ry="3" fill="#b45309" stroke="#78350f" stroke-width="1.4"/><ellipse cx="15" cy="16" rx="2.4" ry="3" fill="#b45309" stroke="#78350f" stroke-width="1.4"/></svg>`,
     church: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M3 20V10l6-4 6 4v10H3Z" fill="#cbd5e1" stroke="#334155" stroke-width="1.7"/><rect x="15" y="4" width="6" height="16" fill="#94a3b8" stroke="#1e293b" stroke-width="1.6"/><path d="M14 4h8v3h-3V4h-2v3h-3V4Z" fill="#64748b" stroke="#1e293b" stroke-width="1.3"/><path d="M18 2v4M16 4h4" stroke="#fbbf24" stroke-width="1.8" stroke-linecap="round"/><path d="M7 20v-4h4v4" fill="#78350f"/></svg>`,
     infirmary: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M3 20V11l9-6 9 6v9H3Z" fill="#fef3c7" stroke="#78350f" stroke-width="1.7"/><path d="M3 11l9-6 9 6" fill="#c4553a" stroke="#7c2d12" stroke-width="1.6"/><path d="M12 13v6M9 16h6" stroke="#a12f25" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+    firehouse: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M5 8h14l-2 13H7L5 8Z" fill="#a8713d" stroke="#5a3418" stroke-width="1.7" stroke-linejoin="round"/><ellipse cx="12" cy="8" rx="7" ry="2" fill="#46a8e0" stroke="#5a3418" stroke-width="1.4"/><path d="M5.500 8C6 1 18 1 18.500 8" stroke="#4b5563" stroke-width="1.5"/><path d="M12 19c-2.400 0-3.600-1.500-3.600-3.300 0-2 2.100-2.700 2.400-4.700 2 .8 4.800 2.700 4.800 5C15.600 17.700 14.400 19 12 19Z" fill="#f97316" stroke="#b91c1c" stroke-width="1.1"/></svg>`,
     bathhouse: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M3 13h18v3a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5v-3Z" fill="#a8713d" stroke="#5a3418" stroke-width="1.7"/><ellipse cx="12" cy="13" rx="9" ry="2.4" fill="#46a8e0" stroke="#0c4a6e" stroke-width="1.4"/><path d="M8 9c-1.4-1.6 1.4-2.6 0-4.4M12 8.4c-1.4-1.6 1.4-2.6 0-4.4M16 9c-1.4-1.6 1.4-2.6 0-4.4" stroke="#5f9b86" stroke-width="1.7" stroke-linecap="round"/></svg>`,
     harbor: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M2 16h20" stroke="#78350f" stroke-width="2.2"/><path d="M4 16V9h8v7" fill="#d6b17a" stroke="#5a3418" stroke-width="1.6"/><path d="M4 9l4-3 4 3" fill="#c4553a" stroke="#7c2d12" stroke-width="1.5"/><path d="M14 8v8M14 8h6l-1.5 4H14" stroke="#475569" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 19c3-2 5 2 8 0s5 2 8 0 4 2 6 0" stroke="#0369a1" stroke-width="1.8" fill="none"/></svg>`,
     beer: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M7 8h8v10a3 3 0 0 1-3 3H10a3 3 0 0 1-3-3V8Z" fill="#d97706" stroke="#78350f" stroke-width="1.7"/><path d="M15 10h2.6a2.2 2.2 0 0 1 0 4.4H15" stroke="#d97706" stroke-width="1.8"/><path d="M8 6.2c.6-1.4 2-2.2 4-2.2s3.4.8 4 2.2" stroke="#fde68a" stroke-width="1.6" stroke-linecap="round"/></svg>`,
@@ -479,13 +480,18 @@ function upgradeCost(b) {
 function repairBuilding(x, y) {
   ({ x, y } = anchorOf(x, y));
   const b = state.tiles[y][x].building;
-  if (!b || b.hp >= b.maxHp) return;
+  if (!b || b.hp >= b.maxHp || b.build) return;
+  if (isBurning(b)) {
+    showToast('Elden måste släckas först');
+    return;
+  }
   const cost = { wood: 2, stone: 1 };
   if (!canAfford(cost)) {
     showToast('För lite resurser för reparation');
     return;
   }
   payCost(cost);
+  delete b.fire; // sot och hål i taket lagas
   b.hp = b.maxHp;
   spawnBurst(x, y, '#38bdf8', 12);
   spawnFloatingText(x, y, 'Reparerad!', '#7dd3fc');
@@ -502,10 +508,8 @@ function demolishBuilding(x, y) {
   const b = tile.building;
   if (!b || b.type === 'castle') return;
   const def = BUILD_DEFS[b.type];
-  // Man får tillbaka hälften när man river
-  addGoods('gold', Math.floor((def.cost.gold || 0) * 0.5), tile);
-  addGoods('wood', Math.floor((def.cost.wood || 0) * 0.5), tile);
-  addGoods('stone', Math.floor((def.cost.stone || 0) * 0.5), tile);
+  // Man får tillbaka hälften när man river, men inget för det som brinner eller redan brunnit ner
+  if (!isRuin(b) && !isBurning(b)) for (const key of ['gold', 'wood', 'stone']) addGoods(key, Math.floor((def.cost[key] || 0) * 0.5), tile);
   salvageGoods(b, tile);
   removeBuildingAt(x, y);
   recalcPop(state);
@@ -859,6 +863,30 @@ function openTileSheet(x, y) {
   }
 
   const def = BUILD_DEFS[b.type];
+  if (isRuin(b)) {
+    const cost = ruinCost(b.type);
+    modal.innerHTML = `
+      <div class="sheet-header">
+        <div class="sheet-title-wrap">
+          <div class="b-icon-box">${svgIcon(b.type, 24)}</div>
+          <div>
+            <div class="sheet-title">${def.name} har brunnit ner</div>
+            <div class="sheet-sub">Bygg upp för halva priset, eller riv.</div>
+          </div>
+        </div>
+        <button type="button" class="close-x" id="sheetCloseBtn">&times;</button>
+      </div>
+      <div class="action-row">
+        <button type="button" class="act-btn primary" id="rebuildBtn">${svgIcon('wrench', 15)} Bygg upp · ${withResIcons(Object.entries(cost).map(([key, n]) => `${n} ${STORE_NAMES[key] || 'guld'}`).join(' · '))}</button>
+        <button type="button" class="act-btn danger" id="demBtn">${svgIcon('trash', 15)} Riv</button>
+      </div>
+    `;
+    modal.classList.add('open');
+    document.getElementById('sheetCloseBtn').addEventListener('click', closeAllDrawers);
+    document.getElementById('rebuildBtn').addEventListener('click', () => { if (rebuildRuin(x, y)) openTileSheet(x, y); });
+    document.getElementById('demBtn').addEventListener('click', () => { demolishBuilding(x, y); closeAllDrawers(); });
+    return;
+  }
   if (b.build) {
     modal.innerHTML = `
       <div class="sheet-header">
@@ -893,6 +921,7 @@ function openTileSheet(x, y) {
       <button type="button" class="close-x" id="sheetCloseBtn">&times;</button>
     </div>
 
+    ${isBurning(b) ? `<div class="sheet-sub neg">${fireText(x, y)}</div>` : ''}
     ${JOBS[b.type] ? staffControls(x, y) : ''}
     ${b.type === 'harbor' ? tradeSection(tradeGoodIds()) : ''}
     ${MARKET_SIZE[b.type] ? festButton(x, y) : ''}
@@ -924,7 +953,7 @@ function openTileSheet(x, y) {
 
 
     <div class="action-row">
-      ${b.hp < b.maxHp ? `<button type="button" class="act-btn warn" id="repBtn">${svgIcon('wrench', 15)} Reparera</button>` : ''}
+      ${b.hp < b.maxHp && !isBurning(b) ? `<button type="button" class="act-btn warn" id="repBtn">${svgIcon('wrench', 15)} Reparera</button>` : ''}
       ${b.type !== 'castle' ? `<button type="button" class="act-btn danger" id="demBtn">${svgIcon('trash', 15)} Riv</button>` : ''}
     </div>
   `;

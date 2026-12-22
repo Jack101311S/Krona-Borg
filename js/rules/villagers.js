@@ -14,6 +14,7 @@ const VILLAGER_JOBS = {
   church: { kind: 3, to: ['castle'] },
   cathedral: { kind: 3, to: ['castle'] },
   infirmary: { kind: 3, to: ['castle'] },
+  firehouse: { kind: 4 },
   bathhouse: { kind: 3, to: ['castle'] },
   harbor: { kind: 1, to: ['castle'] },
   treasury: { kind: 3, to: ['castle'] },
@@ -401,7 +402,7 @@ function builderSite(v) {
   if (!v.job?.startsWith('build:')) return null;
   const [x, y] = v.job.slice(6).split(',').map(Number);
   const t = state.tiles[y]?.[x];
-  return t?.building?.build ? t : null;
+  return t?.building?.build && !isRuin(t.building) ? t : null;
 }
 
 function buildWalkTarget(site) {

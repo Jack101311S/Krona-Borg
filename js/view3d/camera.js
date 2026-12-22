@@ -155,6 +155,7 @@ function drawOverlay(dt, econ) {
       const b = t.building;
       if (!b || b.type === 'part') continue;
       const [fw, fh] = sizeOf(b.type, b.rot);
+      if (isRuin(b)) continue;
       if (b.build) {
         const at = project(t.x + fw / 2, t.y + fh / 2, 0.75);
         if (at) {
@@ -178,7 +179,7 @@ function drawOverlay(dt, econ) {
       const isIdle = idle.has(`${t.x},${t.y}`);
       const shortStaff = cap > 0 && got < cap && !CARRIER_TYPES.includes(b.type);
       // Full trave, tomt skafferi och kallt hus syns ovanför taket
-      const note = pileFull(b) ? 'Fullt' : b.hungry > 10 ? 'Ingen mat' : b.cold && b.folk?.length ? 'Fryser' : '';
+      const note = isBurning(b) ? 'Brinner!' : pileFull(b) ? 'Fullt' : b.hungry > 10 ? 'Ingen mat' : b.cold && b.folk?.length ? 'Fryser' : '';
       if (!isIdle && !shortStaff && !note && b.hp >= b.maxHp) continue;
       const p = project(t.x + fw / 2, t.y + fh / 2, HEIGHT[b.type]);
       if (!p) continue;

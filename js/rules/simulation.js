@@ -100,6 +100,7 @@ function endDay() {
     if (names.length && !simQuiet) showToast(`Surnat: ${names.join(', ')}. Bygg rökbod eller saltkällare.`);
   }
   // === NYA-BYGGNADER END: SPOIL ===
+  startFires();
   spawnEnemiesIfDue();
   if (!simQuiet) {
     sound.turn();

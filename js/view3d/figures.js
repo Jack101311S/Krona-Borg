@@ -70,7 +70,7 @@ const { syncFigures, selectRing, people } = (() => {
     if (role === 'archer') return { shirt: '#3b7a3f', sleeve: '#8a6a3f', pants: '#5a4630', boot: '#33261a' };
     if (role === 'enemy') return { shirt: '#4a1d1d', sleeve: '#3a2a22', pants: '#2f2924', boot: '#1c1713' };
     const pants = { v0: '#6b5234', v6: '#3f4a33', v7: '#4b4a46', v3: '#5a4a42', v5: '#6a6258', v1: '#35385c' }[role] || '#4a4038';
-    const own = { v6: '#a63d2f', v7: '#7b7468', v2: '#47608f', tavern: '#8c3b52' }[role] || shirt;
+    const own = { v6: '#a63d2f', v7: '#7b7468', v2: '#47608f', tavern: '#8c3b52', fireman: '#a8322a' }[role] || shirt;
     return { shirt: own, sleeve: own, pants, boot: '#3a2a1c' };
   }
 
@@ -150,6 +150,12 @@ const { syncFigures, selectRing, people } = (() => {
       parts.push(S(0.014, '#ffffff', 0.02, 0.05, 0.062, 1, 1, 0.3));
     } else if (role === 'v7') {
       apron(LEATHER, 0.085);
+    } else if (role === 'fireman') {
+      parts.push(
+        B(0.02, 0.15, 0.008, '#e3c04a', 0, 0.064, 0.053, -0.08, 0, 0.65),
+        C(0.048, 0.054, 0.016, 8, LEATHER, 0, 0.11, 0),
+        B(0.075, 0.012, 0.09, '#e3c04a', 0, 0.004, 0)
+      );
     } else if (role === 'v6') {
       parts.push(
         B(0.006, 0.09, 0.006, '#2b1d12', 0, 0.075, 0.052, -0.1),
@@ -246,6 +252,15 @@ const { syncFigures, selectRing, people } = (() => {
       parts.push(
         D(0.055, '#2f6b34', 0, y + 0.018, -0.004, 1, 0.8, 1),
         B(0.05, 0.008, 0.03, '#245427', 0, y + 0.03, 0.05, 0.12)
+      );
+    } else if (role === 'fireman') {
+      // Läderhjälm med kam och brett nackskydd
+      if (variant % 2) beard(hair);
+      parts.push(
+        D(0.056, '#7a2c1e', 0, y + 0.017, -0.004, 1, 1, 1),
+        C(0.062, 0.074, 0.01, 10, '#5b2117', 0, y + 0.018, -0.012, -0.12),
+        B(0.012, 0.022, 0.09, GOLD, 0, y + 0.07, -0.006),
+        B(0.026, 0.03, 0.008, GOLD, 0, y + 0.04, 0.047, -0.35)
       );
     } else if (role === 'v7') {
       beard(hair);
@@ -869,7 +884,7 @@ const { syncFigures, selectRing, people } = (() => {
   }
 
   // Teamsterns släpkärra, vagn och ledda häst följer den som går (v.rig, se js/rules/teamster.js)
-  const RIGS = { cart: () => makeHandcart(), wagon: coat => makeWagon(coat), lead: coat => makeHorse(coat) }; // ritas i stable.js, som laddas efteråt
+  const RIGS = { cart: () => makeHandcart(), wagon: coat => makeWagon(coat), lead: coat => makeHorse(coat), pump: () => makePump() }; // ritas i stable.js, som laddas efteråt
   const LEAD_BEHIND = 0.42; // så långt bakom ledaren går hästen
   const rigs = new Map(); // invånare → { kind, model, way, load }
   function dropRig(v) {
@@ -914,7 +929,7 @@ const { syncFigures, selectRing, people } = (() => {
     const atTavern = kind === 3 && jx !== null && state.tiles[jy]?.[jx]?.building?.type === 'tavern';
     // Plockare, fiskare och herdar har egna rörelser och redskap, resten följer sin sort
     const jobType = jx !== null ? state.tiles[jy]?.[jx]?.building?.type : null;
-    const role = atTavern ? 'tavern' : { orchard: 'picker', fishery: 'fisher', pasture: 'herder' }[jobType] || `v${kind}`;
+    const role = atTavern ? 'tavern' : { orchard: 'picker', fishery: 'fisher', pasture: 'herder', firehouse: 'fireman' }[jobType] || `v${kind}`;
     const variant = Math.floor(v.phase * 7) % 4;
     const rec = figureOf(v, { sig: `${role}.${variant}.${v.color}`, role, variant, shirt: v.color }, VILLAGER_SIZE);
     seen.add(v);
@@ -957,13 +972,18 @@ const { syncFigures, selectRing, people } = (() => {
       }
     }
     if (carry) carryPose(carry);
-    if (v.duty && !walking && v.workAim) {
+    if (v.duty && !walking && v.workAim && v.rig === 'pump') aim(rec, v.gx - v.workAim.x, v.gy - v.workAim.y); // sprutan står bakom, mot elden
+    else if (v.duty && !walking && v.workAim) {
       aim(rec, v.workAim.x - v.gx, v.workAim.y - v.gy);
       if (v.mode === 'fill') { bothHands(-0.9, 0.3); P.lean = 0.5; }
       else { const k = v.duty.phase === 'thrown' ? 1 : 0; bothHands(mix(-0.5, -1.9, k), 0.25); P.lean = mix(-0.2, 0.3, k); }
     }
     if (v.rig === 'cart') { P.aRx = P.aLx = 0.3; P.aRz = -0.12; P.aLz = 0.12; P.twist *= 0.3; P.lean += 0.12; }
     if (v.rig === 'lead') P.aRx = 0.55;
+    if (v.rig === 'pump') {
+      if (walking) { P.aRx = P.aLx = 0.3; P.twist *= 0.3; P.lean += 0.14; }
+      else if (v.duty?.shots > 0) { bothHands(-1.15 + Math.sin(time * 9) * 0.45, 0.2); P.lean = 0.12 + Math.sin(time * 9) * 0.12; }
+    }
 
     if (rec.tool) rec.tool.visible = showTool && !carry;
     const loadKind = carry || (working && role === 'picker' ? 'apples' : null); // plockaren har korgen med sig

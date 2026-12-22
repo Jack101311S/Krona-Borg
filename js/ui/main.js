@@ -14,6 +14,7 @@ function playAdvanceDay() {
     updateUnits(step);
     updateEnemies(step);
     updateShips(step);
+    updateFires(step);
     if (!state.defeat) updateMigration(step);
   }
   if (!state.defeat) endDay();
@@ -42,7 +43,9 @@ function playLook(radius = 8) {
       if (!t.building || t.building.type === 'part') continue;
       const b = t.building;
       let extra = `n${b.level}`;
-      if (b.build) extra += ` byggs ${Math.floor(buildProgress(b.build) * 100)}%`;
+      if (isRuin(b)) extra += ' RUIN';
+      else if (b.build) extra += ` byggs ${Math.floor(buildProgress(b.build) * 100)}%`;
+      if (isBurning(b)) extra += ` BRINNER ${Math.round(b.fire.heat * 100)}%`;
       if (t.terrain !== 'water') extra += ' jord' + soilGrade(t);
       if (!b.build && JOBS[b.type]) {
         const want = wantedWorkers(b);
@@ -107,7 +110,7 @@ function playDo(line) {
       'arbetare X Y N | tak virke 5 | upp X Y | ner X Y | upp bygge|åker|virke|vakt',
       'handel vete|bröd|trä|sten|öl köp|lasta|sälj | fest X Y',
       'läge N near|all | vakta N X Y | gå N X Y',
-      'TYP: castle farm mill bakery bigbakery fishery orchard pasture well house lumber quarry market bigmarket tavern brewery church cathedral park square rider guardian infirmary bathhouse harbor charcoal ironmine smithy granary biggranary smokehouse saltcellar warehouse bigwarehouse teamster stable road stoneroad woodwall wall tower',
+      'TYP: castle farm mill bakery bigbakery fishery orchard pasture well house lumber quarry market bigmarket tavern brewery church cathedral park square rider guardian infirmary firehouse bathhouse harbor charcoal ironmine smithy granary biggranary smokehouse saltcellar warehouse bigwarehouse teamster stable road stoneroad woodwall wall tower',
       'uppgradera X Y (Teamster) | smedja X Y tools|weapons|armor | sågverk X Y plantera|fäll'
     ].join('\n');
   }
@@ -149,8 +152,10 @@ function playDo(line) {
       const x = Number(parts[1]), y = Number(parts[2]);
       const b = state.tiles[y]?.[x]?.building;
       const hp = b && b.hp;
-      repairBuilding(x, y);
-      if (!b || b.hp === hp) out = 'gick inte att reparera';
+      const ruin = isRuin(b);
+      if (ruin) rebuildRuin(x, y);
+      else repairBuilding(x, y);
+      if (!b || (ruin ? isRuin(b) : b.hp === hp)) out = 'gick inte att reparera';
     } else if (op === 'riv' || op === 'demolish') {
       const x = Number(parts[1]), y = Number(parts[2]);
       const had = state.tiles[y]?.[x]?.building;

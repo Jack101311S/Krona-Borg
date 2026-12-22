@@ -41,7 +41,7 @@
 - [x] Stort bageri
 - [x] Stor marknad
 - [ ] Kyrkogård
-- [ ] Brandkår
+- [x] Brandkår
 - [ ] Skola
 - [x] Torg
 - [ ] Rådhus
@@ -61,7 +61,7 @@
 - [ ] Vallgrav (namnet inte bestämt): gör en gräsruta till grunt vatten (inte djupt hav)
 
 ## Nya features
-- [ ] Bränder
+- [x] Bränder
 - [ ] Skola och utbildade invånare
 - [ ] Invecklad politik: skatter, edicts och kontroll över invånarna
 - [ ] Varje invånare blir en egen person

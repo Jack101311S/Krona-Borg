@@ -474,6 +474,18 @@ const BUILD_DEFS = {
     popCap: 0,
     size: [2, 1]
   },
+  firehouse: {
+    id: 'firehouse',
+    cat: 'society',
+    name: 'Brandkår',
+    get shortDesc() { return `Brandmännen rycker ut med brandsprutan inom ${FIRE.brigadeRange} rutor och släcker mycket bättre än invånarna med sina hinkar. Färre bränder startar inom ${FIRE.guardRange} rutor. Tar 2 rutor.`; },
+    yieldText: 'släcker bränder',
+    cost: { gold: 30, wood: 15, stone: 10 },
+    maxHp: 180,
+    popCap: 0,
+    size: [2, 1],
+    auraRange: 8
+  },
   bathhouse: {
     id: 'bathhouse',
     cat: 'society',
@@ -630,7 +642,7 @@ const HOME_TYPES = { house: 1, townhouse: 1, manor: 1, castle: 1 };
 
 // === BALANS START: UPKEEP_COSTS ===
 // Underhåll i guld per dag (före OUTPUT) för byggnader som har folk i tjänst. Torn och soldater har egna poster.
-const UPKEEP = { church: 2, cathedral: 5, infirmary: 5, bathhouse: 2, barracks: 3, harbor: 2, market: 2, bigmarket: 5, treasury: 1, lodge: 2,
+const UPKEEP = { church: 2, cathedral: 5, infirmary: 5, firehouse: 3, bathhouse: 2, barracks: 3, harbor: 2, market: 2, bigmarket: 5, treasury: 1, lodge: 2,
   smithy: 2, brewery: 1, park: 1, square: 1, saltcellar: 1 };
 // === BALANS END: UPKEEP_COSTS ===
 
