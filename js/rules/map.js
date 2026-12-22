@@ -747,10 +747,9 @@ function generateMap(n, rng) {
 }
 
 
-function createNewState() {
+function createNewState(seed = Math.floor(Math.random() * 900000) + 10000) {
   CONFIG.gridSize = CONFIG.newMapSize;
   const n = CONFIG.gridSize;
-  const seed = Math.floor(Math.random() * 900000) + 10000;
   const rng = seededRandom(seed);
   const center = Math.floor(n / 2);
 

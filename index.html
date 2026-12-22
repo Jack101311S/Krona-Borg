@@ -11,6 +11,12 @@
 <canvas id="gameCanvas"></canvas>
 <!-- Resursrutor längst upp: guld, mat och material -->
 <header class="top-hud" id="topHud"></header>
+<!-- Syns bara i en match mot en annan spelare -->
+<button type="button" class="match-bar" id="matchBar" title="Skicka soldater">
+  <span class="match-foe" id="matchFoe"></span>
+  <span class="match-time" id="matchTime"></span>
+  <span class="match-note" id="matchNote"></span>
+</button>
 <div class="warn-banner" id="warnBanner" role="status"></div>
 <div class="joy-panel" id="joyPanel" role="status"></div>
 
@@ -120,11 +126,23 @@
     </p>
     <button type="button" class="start-btn main" id="startNewBtn">Nytt rike</button>
     <button type="button" class="start-btn sec" id="startLoadBtn" style="display:none;">Fortsätt sparat rike</button>
+    <button type="button" class="start-btn sec" id="startMatchBtn" style="display:none;">Spela mot någon</button>
     <button type="button" class="start-btn sec" id="startDevBtn">Developer mode (oändliga resurser)</button>
   </div>
 </div>
 
-<!-- Slutskärm vid förlust -->
+<!-- Kö och inbjudan till en match -->
+<div class="start-overlay" id="lobbyOverlay" style="display:none;">
+  <div class="start-card">
+    <h1 class="start-title lobby-title" id="lobbyTitle"></h1>
+    <p class="start-sub" id="lobbyText" role="status"></p>
+    <div class="lobby-link" id="lobbyLink"></div>
+    <div class="lobby-busy" id="lobbyBusy"></div>
+    <div class="lobby-buttons" id="lobbyButtons"></div>
+  </div>
+</div>
+
+<!-- Slutskärm -->
 <div class="start-overlay" id="endOverlay" style="display:none;">
   <div class="start-card">
     <div class="start-badge" id="endBadge"></div>
@@ -146,10 +164,14 @@
 <script src="js/rules/military.js"></script>
 <script src="js/rules/ships.js"></script>
 <script src="js/rules/rivals.js"></script>
+<script src="js/rules/match.js"></script>
 <script src="js/rules/fire.js"></script>
 <script src="js/rules/simulation.js"></script>
 <script src="js/ui/ui.js"></script>
 <script src="js/ui/main.js"></script>
+<script src="js/net/firebase-config.js"></script>
+<script src="js/net/match-net.js"></script>
+<script src="js/ui/match-ui.js"></script>
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",

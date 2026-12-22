@@ -1,0 +1,58 @@
+{
+  "rules": {
+    "lobby": {
+      "open": {
+        ".read": "auth != null",
+        ".write": "auth != null && (!data.exists() || !newData.exists() || data.child('uid').val() === auth.uid || data.child('at').val() < now - 60000)",
+        ".validate": "newData.child('uid').val() === auth.uid && newData.child('at').val() === now && newData.child('room').isString() && newData.child('room').val().length === 20",
+        "uid": {}, "at": {}, "room": {},
+        "$other": { ".validate": false }
+      }
+    },
+    "rooms": {
+      "$room": {
+        ".read": "auth != null && (!data.child('guest').exists() || data.child('host/uid').val() === auth.uid || data.child('guest/uid').val() === auth.uid)",
+        "host": {
+          ".write": "auth != null && !data.exists() && $room.length === 20",
+          ".validate": "newData.child('uid').val() === auth.uid && newData.child('name').isString() && newData.child('name').val().length <= 24"
+        },
+        "seed": {
+          ".write": "auth != null && !data.exists() && newData.parent().child('host/uid').val() === auth.uid",
+          ".validate": "newData.isNumber()"
+        },
+        "guest": {
+          ".write": "auth != null && !data.parent().child('start').exists() && ((!data.exists() && data.parent().child('host').exists() && data.parent().child('host/uid').val() !== auth.uid) || (data.child('uid').val() === auth.uid && !newData.exists()))",
+          ".validate": "newData.child('uid').val() === auth.uid && newData.child('name').isString() && newData.child('name').val().length <= 24"
+        },
+        "start": {
+          ".write": "auth != null && !data.exists() && data.parent().child('host/uid').val() === auth.uid && data.parent().child('guest').exists()",
+          ".validate": "newData.isNumber() && newData.val() > now - 5000 && newData.val() < now + 15000"
+        },
+        "online": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && (data.parent().parent().child('host/uid').val() === $uid || data.parent().parent().child('guest/uid').val() === $uid)",
+            ".validate": "newData.val() === true || newData.val() === now"
+          }
+        },
+        "letters": {
+          "$uid": {
+            "$letter": {
+              ".write": "auth != null && auth.uid === $uid && !data.exists() && root.child('rooms/' + $room + '/start').exists() && !root.child('rooms/' + $room + '/result').exists() && (root.child('rooms/' + $room + '/host/uid').val() === $uid || root.child('rooms/' + $room + '/guest/uid').val() === $uid)",
+              ".validate": "newData.isString() && newData.val().length < 6000"
+            }
+          }
+        },
+        "scores": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && !data.exists() && root.child('rooms/' + $room + '/start').val() < now - 2390000 && (root.child('rooms/' + $room + '/host/uid').val() === $uid || root.child('rooms/' + $room + '/guest/uid').val() === $uid)",
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 100000"
+          }
+        },
+        "result": {
+          ".write": "auth != null && !data.exists() && data.parent().child('start').exists() && (data.parent().child('host/uid').val() === auth.uid || data.parent().child('guest/uid').val() === auth.uid)",
+          ".validate": "(newData.child('loser').val() === newData.parent().child('host/uid').val() || newData.child('loser').val() === newData.parent().child('guest/uid').val()) && newData.child('reason').isString() && newData.child('reason').val().length < 20 && (newData.child('loser').val() === auth.uid || (newData.child('reason').val() === 'away' && newData.parent().child('online/' + newData.child('loser').val()).isNumber() && newData.parent().child('online/' + newData.child('loser').val()).val() < now - 120000))"
+        }
+      }
+    }
+  }
+}

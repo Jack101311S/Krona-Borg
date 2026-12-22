@@ -295,6 +295,7 @@ function handleStartLoad() {
 document.getElementById('startNewBtn').addEventListener('click', () => handleStartNew());
 document.getElementById('startDevBtn').addEventListener('click', () => handleStartNew(true));
 document.getElementById('endNewBtn').addEventListener('click', () => {
+  if (state.match) { location.reload(); return; }
   cancelBuildSelection();
   handleStartNew();
 });

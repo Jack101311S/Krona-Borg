@@ -39,6 +39,8 @@ const finishedHarbors = () => state.tiles.flat().filter(t => t.building?.type ==
 /* --- Den som anfaller --- */
 function rivalRaidProblem(units, mission) {
   if (!state.castle) return 'Placera borgen först';
+  const wait = matchRaidProblem();
+  if (wait) return wait;
   if (!RIVAL.missions.includes(mission)) return 'Välj vad soldaterna ska göra';
   if (!units.length) return 'Välj soldater att skicka';
   if (units.length > RIVAL.maxUnits) return `Skeppen rymmer högst ${RIVAL.maxUnits} soldater`;
