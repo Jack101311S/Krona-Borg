@@ -6,7 +6,7 @@
    ljus huggen sten, vitkalkat korsvirke och tjocka branta halmtak. */
 const smokeMat = new THREE.MeshLambertMaterial({ color: '#f1f5f9', emissive: '#4b5563', transparent: true, opacity: 0.7, depthWrite: false, flatShading: true });
 const WOOD = '#6b3f1d', WOOD_LIGHT = '#a8713d', STONE = '#cfd0c8', STONE_DARK = '#9b9f9c', STONE_LIGHT = '#e6e6dd', GLASS = '#ffd46b', IRON = '#3a3d44';
-const STONE_MID = '#bfc1ba', KEEP = '#dcdcd3', BEAM = '#8a5528', THATCH = '#e0b648', PLASTER = '#f2ecda', DARKGLASS = '#2f3140', RED = '#d33a2c', WATER = '#46a8e0';
+const STONE_MID = '#bfc1ba', KEEP = '#dcdcd3', BEAM = '#8a5528', THATCH = '#e0b648', PLASTER = '#f2ecda', DARKGLASS = '#2f3140', RED = '#d33a2c', WATER = '#46a8e0', SLATE = '#4f5b70', COPPER = '#5f9b86', GOLD = '#f2c14e';
 
 const tone = (color, light, hue = 0) => '#' + new THREE.Color(color).offsetHSL(hue, 0, light).getHexString();
 const _soilC = new THREE.Color();
@@ -392,6 +392,27 @@ function fishNet(p, x1, x2, z, top, drop) {
   for (let i = 0; i < 4; i++) ball(p, 0.013, '#d9803a', across((i + 0.5) / 4), hang((i + 0.5) / 4, 1), z + 0.022);
 }
 
+// Runt torn med spetsigt skiffertak. slits är vinklar där det sitter ett fönster (0 = mot +z).
+// Med hang växer tornet ut ur ett hörn i stället för att stå på marken.
+function roundTower(p, x, z, r, h, roofH, { y = 0, color = STONE, hang = false, slits = [], light = 0, seg = 12 } = {}) {
+  if (hang) {
+    cyl(p, r, r * 0.35, r * 1.3, tone(color, -0.06), x, y - r * 1.3, z, seg);
+    cyl(p, r, r, h, color, x, y, z, seg);
+  } else {
+    cyl(p, r, r * 1.07, h, color, x, y, z, seg);
+    cyl(p, r * 1.12, r * 1.16, 0.05, STONE_DARK, x, y, z, seg);
+    cyl(p, r * 1.05, r * 1.06, 0.022, STONE_DARK, x, y + h * 0.6, z, seg);
+  }
+  cyl(p, r * 1.2, r * 1.02, 0.05, tone(color, -0.05), x, y + h, z, seg);
+  tag(cyl(p, r * 1.36, r * 1.36, 0.014, tone(SLATE, -0.08), x, y + h + 0.045, z, seg), { snow: 0.9 });
+  tag(cone(p, r * 1.34, roofH, SLATE, x, y + h + 0.05, z, seg), { snow: 0.9 });
+  cone(p, 0.012, 0.06, GOLD, x, y + h + 0.03 + roofH, z, 5);
+  for (const a of slits) {
+    win(p, x + Math.sin(a) * r * 0.985, y + h * 0.72, z + Math.cos(a) * r * 0.985,
+      { w: 0.024, h: 0.075, ry: a, trim: STONE_DARK, glass: light ? GLASS : DARKGLASS, glow: light });
+  }
+}
+
 // Vilka grannar vägen eller muren kopplar till. Bitar: -x, +x, -y, +y
 function linkMask(type, gx, gy) {
   const kinds = type === 'road' ? ['road', 'castle', 'market', 'tavern'] : ['wall', 'woodwall', 'tower', 'castle'];
@@ -579,109 +600,89 @@ function woodArm(g, dx, dy, from) {
 // === NYA-BYGGNADER END: HELPERS ===
 
 const MODELS = {
-  // 2×2 kungaborg. England 1400-tal: porthus, ringmur och kärntorn. Nivå 2 kapell, nivå 3 stor sal.
+  // 2×2 kungaborg: ringmur med runda torn, porthus med vindbrygga och ett högt kärntorn. Nivå 2 kapell, nivå 3 stor sal.
   castle(g, anim, mask, variant = 0) {
     const lvl = Math.max(1, variant || 1);
-    const SLATE = '#59616e';
-    const KEEP2 = '#d4d6ce';
-    box(g, 1.98, 0.014, 1.98, '#c9b88f');
-    box(g, 1.92, 0.018, 1.92, '#b9a57a', 0, 0.002, 0);
-    const wallH = 0.4 + lvl * 0.07;
+    const F = 0.7, wallH = 0.36 + lvl * 0.05;
+    box(g, 1.98, 0.014, 1.98, '#b9a57a');
+    box(g, 1.24, 0.012, 1.24, '#a99a7c', 0, 0.01, 0);
+    for (let i = 0; i < 14; i++) box(g, 0.1, 0.006, 0.07, i % 2 ? '#c4b694' : '#978a6e', ((i * 37) % 11 - 5) * 0.1, 0.02, ((i * 53) % 7) * 0.055 + 0.22);
     const run = (x, z, w, d, seed) => {
       box(g, w, wallH, d, STONE_MID, x, 0, z);
-      box(g, w + 0.02, 0.032, d + 0.02, STONE, x, wallH * 0.58, z);
-      blocks(g, w, wallH - 0.02, d, 0, x, z, STONE_MID, 12 + lvl * 3, seed);
-      merlons(g, w + 0.05, d + 0.05, wallH, x, z, STONE, STONE_DARK);
+      box(g, w + 0.03, 0.05, d + 0.03, STONE_DARK, x, 0, z);
+      blocks(g, w, wallH - 0.06, d, 0.05, x, z, STONE_MID, 8, seed);
+      merlons(g, w + 0.03, d + 0.05, wallH, x, z, STONE, STONE_DARK);
     };
-    run(0, -0.66, 1.18, 0.15, 2);
-    run(-0.66, -0.06, 0.15, 1.05, 3);
-    run(0.66, -0.06, 0.15, 1.05, 4);
-    run(-0.34, 0.58, 0.42, 0.15, 5);
-    run(0.34, 0.58, 0.42, 0.15, 6);
-    const twH = 0.62 + lvl * 0.16;
-    for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
-      const tx = sx * 0.66, tz = sz * 0.62;
-      const h = twH + (sz < 0 ? 0.1 : 0);
-      squareTower(g, tx, tz, 0.3 + lvl * 0.015, h, STONE, 20 + sx + sz * 3);
-      win(g, tx, h * 0.36, tz + sz * 0.16, { w: 0.024, h: 0.09, trim: STONE_DARK });
-      win(g, tx + sx * 0.16, h * 0.36, tz, { w: 0.024, h: 0.09, ry: sx * Math.PI / 2, trim: STONE_DARK });
-      win(g, tx, h * 0.68, tz + sz * 0.16, { w: 0.045, h: 0.07, trim: STONE_DARK, glass: DARKGLASS });
-      win(g, tx + sx * 0.16, h * 0.68, tz, { w: 0.045, h: 0.07, ry: sx * Math.PI / 2, trim: STONE_DARK, glass: DARKGLASS });
-      if (lvl >= 2) banner(g, tx, h - 0.04, tz + sz * 0.17, RED);
+    run(0, -F, 1.1, 0.13, 2);
+    run(-F, 0, 0.13, 1.1, 3);
+    run(F, 0, 0.13, 1.1, 4);
+    run(-0.44, F, 0.3, 0.13, 5);
+    run(0.44, F, 0.3, 0.13, 6);
+    // Hörntorn, de bakre högre. De främre har fana där de bakre har fönster.
+    const cornerH = wallH + 0.2 + lvl * 0.07, light = lvl > 1 ? 0.5 : 0;
+    for (const sx of [-1, 1]) {
+      roundTower(g, sx * F, -F, 0.165, cornerH + 0.2, 0.38, { slits: [sx * Math.PI / 2, Math.PI], light });
+      roundTower(g, sx * F, F, 0.165, cornerH, 0.38, { slits: [sx * Math.PI / 2], light });
+      banner(g, sx * F, cornerH - 0.03, F + 0.175, RED);
     }
-    const kz = -0.22;
-    const keepW = 0.64 + lvl * 0.04;
-    const keepD = 0.54 + lvl * 0.03;
-    const keepH = 0.88 + lvl * 0.2;
-    box(g, keepW + 0.1, 0.07, keepD + 0.1, STONE_DARK, 0, 0, kz);
-    box(g, keepW, keepH, keepD, KEEP, 0, 0, kz);
-    box(g, keepW + 0.04, 0.035, keepD + 0.04, STONE, 0, keepH * 0.32, kz);
-    box(g, keepW + 0.04, 0.035, keepD + 0.04, STONE, 0, keepH * 0.64, kz);
-    blocks(g, keepW, keepH - 0.08, keepD, 0.08, 0, kz, KEEP, 18 + lvl * 5, 21);
+    // Porthus med vindbrygga
+    const gateH = wallH + 0.12;
+    box(g, 0.34, gateH, 0.24, STONE, 0, 0, F);
+    blocks(g, 0.34, gateH - 0.05, 0.24, 0.03, 0, F, STONE, 6, 31);
+    merlons(g, 0.36, 0.28, gateH, 0, F, STONE_LIGHT, STONE_DARK);
+    gate(g, 0, 0.02, F + 0.12, 0.17, 0.2, '#8d918f');
+    for (const x of [-0.055, 0, 0.055]) box(g, 0.011, 0.12, 0.012, IRON, x, 0.17, F + 0.137);
+    for (let i = 0; i < 5; i++) box(g, 0.2, 0.014, 0.03, tone(WOOD_LIGHT, i % 2 ? -0.04 : 0.02), 0, 0.014, F + 0.152 + i * 0.032);
     for (const s of [-1, 1]) {
-      for (const u of [-0.2, 0, 0.2]) {
-        box(g, 0.055, 0.045, 0.05, STONE_DARK, u, keepH - 0.045, kz + s * (keepD / 2 + 0.018));
-        box(g, 0.05, 0.045, 0.055, STONE_DARK, s * (keepW / 2 + 0.018), keepH - 0.045, kz + u * 0.7);
-      }
+      roundTower(g, s * 0.225, F + 0.03, 0.105, wallH + 0.24, 0.3, { slits: [0], light: 0.6 });
+      strut(g, s * 0.09, 0.34, F + 0.125, s * 0.09, 0.03, 0.985, 0.008, IRON);
+      torch(g, anim, s * 0.225, 0.14, F + 0.145);
     }
-    merlons(g, keepW + 0.1, keepD + 0.1, keepH, 0, kz, STONE_LIGHT, STONE_MID);
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-      const th = 0.2 + lvl * 0.08;
-      const cx = sx * keepW * 0.38, cz = kz + sz * keepD * 0.38;
-      box(g, 0.16, th, 0.16, KEEP2, cx, keepH, cz);
-      merlons(g, 0.2, 0.2, keepH + th, cx, cz, STONE_LIGHT, STONE_MID);
+    banner(g, 0, gateH + 0.02, F + 0.15, RED);
+    // Kärntornet: spetstak och små torn som hänger ut från hörnen
+    const kz = -0.2, kw = 0.64, kd = 0.56, keepH = 0.98 + lvl * 0.22;
+    box(g, kw, keepH, kd, KEEP, 0, 0, kz);
+    box(g, kw + 0.08, 0.09, kd + 0.08, STONE_DARK, 0, 0, kz);
+    for (const k of [0.36, 0.68]) box(g, kw + 0.03, 0.03, kd + 0.03, STONE, 0, keepH * k, kz);
+    blocks(g, kw, keepH - 0.12, kd, 0.1, 0, kz, KEEP, 22, 21);
+    merlons(g, kw + 0.07, kd + 0.07, keepH, 0, kz, STONE_LIGHT, STONE_MID);
+    for (const k of [0.46, 0.78]) for (const s of [-1, 1]) {
+      for (const x of [-0.11, 0.11]) win(g, x, keepH * k, kz + s * kd / 2, { w: 0.05, h: 0.1, ry: s > 0 ? 0 : Math.PI, trim: STONE_DARK, glass: GLASS, glow: 0.55 });
+      win(g, s * kw / 2, keepH * k, kz, { w: 0.05, h: 0.1, ry: s * Math.PI / 2, trim: STONE_DARK, glass: GLASS, glow: 0.45 });
     }
-    for (const x of [-0.16, 0.16]) {
-      win(g, x, keepH * 0.28, kz + keepD * 0.5, { w: 0.028, h: 0.1, trim: STONE_DARK });
-      win(g, x, keepH * 0.52, kz + keepD * 0.5, { w: 0.055, h: 0.1, trim: STONE_DARK, glass: DARKGLASS, glow: 0.35 });
-      win(g, x, keepH * 0.76, kz + keepD * 0.5, { w: 0.05, h: 0.085, trim: STONE_DARK, glass: DARKGLASS, glow: 0.45 });
+    gate(g, 0, 0.02, kz + kd / 2 + 0.008, 0.11, 0.15, '#8d918f');
+    tag(cone(g, 0.4, 0.62, SLATE, 0, keepH + 0.05, kz, 4), { snow: 0.9 }).rotation.y = Math.PI / 4;
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) roundTower(g, sx * kw / 2, kz + sz * kd / 2, 0.08, 0.2, 0.24, { y: keepH - 0.1, hang: true, color: KEEP, slits: [Math.atan2(sx, sz)], light: 0.6, seg: 10 });
+      const long = group3(g, sx * 0.24, keepH * 0.64, kz + kd / 2 + 0.02);
+      long.scale.set(1.15, 2.1, 1);
+      banner(long, 0, 0, 0, RED);
     }
-    for (const s of [-1, 1]) {
-      win(g, s * keepW * 0.5, keepH * 0.52, kz, { w: 0.05, h: 0.1, ry: s * Math.PI / 2, trim: STONE_DARK, glass: DARKGLASS });
-      win(g, s * keepW * 0.5, keepH * 0.76, kz, { w: 0.045, h: 0.08, ry: s * Math.PI / 2, trim: STONE_DARK });
-    }
-    gate(g, 0, 0.04, kz + keepD * 0.5, 0.1, 0.14, WOOD);
-    standard(g, 0, keepH + 0.08, kz, RED, '#f6f1e2', 1.15 + lvl * 0.1);
-    const gh = 0.5 + lvl * 0.08;
-    const gz = 0.56;
-    box(g, 0.5, gh, 0.3, STONE, 0, 0, gz);
-    blocks(g, 0.5, gh - 0.08, 0.3, 0.08, 0, gz, STONE, 10, 31);
-    merlons(g, 0.56, 0.36, gh, 0, gz, '#e0e0d7', STONE_DARK);
-    for (const s of [-1, 1]) {
-      squareTower(g, s * 0.3, gz + 0.02, 0.2, gh + 0.14, STONE, 40 + s);
-      win(g, s * 0.3, gh * 0.55, gz + 0.13, { w: 0.03, h: 0.08, trim: STONE_DARK });
-      banner(g, s * 0.16, gh - 0.05, gz + 0.16, RED);
-    }
-    gate(g, 0, 0.02, gz + 0.16, 0.16, 0.22, '#8d918f');
-    for (const s of [-0.05, 0, 0.05]) box(g, 0.012, 0.2, 0.012, IRON, s, 0.04, gz + 0.175);
-    box(g, 0.22, 0.02, 0.36, STONE, 0, 0.01, 0.82);
-    for (let i = 0; i < 4; i++) box(g, 0.2, 0.008, 0.04, STONE_DARK, 0, 0.022, 0.7 + i * 0.055);
-    torch(g, anim, -0.18, 0.2, gz + 0.16);
-    torch(g, anim, 0.18, 0.2, gz + 0.16);
-    cyl(g, 0.075, 0.085, 0.07, STONE_DARK, 0.32, 0, 0.14, 8);
-    cyl(g, 0.055, 0.055, 0.025, WATER, 0.32, 0.06, 0.14, 8);
-    barrel(g, -0.32, 0.22, 0, 0.9);
-    crate(g, -0.4, 0.06);
-    for (let i = 0; i < 5; i++) box(g, 0.12, 0.035 + i * 0.045, 0.07, i % 2 ? STONE : STONE_DARK, 0.48, 0, 0.28 - i * 0.035);
+    standard(g, 0, keepH + 0.62, kz, RED, '#f6f1e2', 1.1 + lvl * 0.12);
+    // Borggården: brunn, tunnor och låda
+    cyl(g, 0.07, 0.08, 0.07, STONE_DARK, 0.36, 0, 0.42, 8);
+    cyl(g, 0.052, 0.052, 0.012, WATER, 0.36, 0.065, 0.42, 8);
+    for (const s of [-1, 1]) box(g, 0.014, 0.16, 0.014, WOOD, 0.36 + s * 0.07, 0, 0.42);
+    tag(roof(g, 0.19, 0.06, 0.13, '#8a5a2b', 0.36, 0.16, 0.42), { snow: 0.9 });
+    barrel(g, -0.5, 0.45, 0, 0.85);
+    barrel(g, -0.42, 0.5, 0, 0.75);
+    crate(g, -0.34, 0.44, 0.075);
+    const hall = (x, len, rise, seed) => {
+      box(g, 0.25, 0.36, len, STONE_MID, x, 0, -0.12);
+      blocks(g, 0.25, 0.32, len, 0.03, x, -0.12, STONE_MID, 8, seed);
+      bigRoof(g, len, 0.25, rise, 0.36, SLATE, STONE_LIGHT, x, -0.12, { alongZ: true, over: 0.03, end: 0.02, t: 0.03 });
+      gate(g, x, 0.01, -0.114 + len / 2, 0.08, 0.11, WOOD);
+    };
     if (lvl >= 2) {
-      box(g, 0.4, 0.06, 0.3, STONE_DARK, -0.34, 0, 0.02);
-      box(g, 0.36, 0.34, 0.26, STONE_MID, -0.34, 0.05, 0.02);
-      blocks(g, 0.36, 0.3, 0.26, 0.08, -0.34, 0.02, STONE_MID, 8, 61);
-      bigRoof(g, 0.26, 0.36, 0.22, 0.39, SLATE, PLASTER, -0.34, 0.02, { alongZ: true, over: 0.03, end: 0.022 });
-      gate(g, -0.34, 0.05, 0.16, 0.08, 0.12, WOOD);
-      win(g, -0.34, 0.26, 0.16, { w: 0.07, h: 0.09, trim: WOOD, glass: GLASS, glow: 0.4 });
-      chimney(g, anim, -0.42, 0.56, -0.06, 0.16);
+      hall(-0.485, 0.5, 0.24, 61);
+      roseWindow(g, -0.485, 0.37, 0.142, 0.04);
+      box(g, 0.014, 0.09, 0.014, GOLD, -0.485, 0.62, 0.13);
+      box(g, 0.05, 0.014, 0.014, GOLD, -0.485, 0.665, 0.13);
     }
     if (lvl >= 3) {
-      run(0, 0.12, 0.72, 0.1, 41);
-      box(g, 0.46, 0.08, 0.3, STONE_DARK, 0.36, 0, 0.04);
-      box(g, 0.42, 0.34, 0.26, STONE_MID, 0.36, 0.06, 0.04);
-      bigRoof(g, 0.42, 0.26, 0.2, 0.4, SLATE, STONE_LIGHT, 0.36, 0.04, { over: 0.03, end: 0.02 });
-      for (const x of [0.22, 0.5]) win(g, x, 0.22, 0.18, { w: 0.07, h: 0.09, trim: STONE_DARK, glass: DARKGLASS, glow: 0.3 });
-      gate(g, 0.36, 0.06, 0.18, 0.08, 0.12, WOOD);
-      chimney(g, anim, 0.48, 0.58, -0.04, 0.14);
-      standard(g, 0.36, 0.62, 0.04, RED, '#f6f1e2', 0.95);
-      for (const s of [-1, 1]) banner(g, s * 0.22, keepH + 0.02, kz + keepD * 0.2, RED);
+      hall(0.485, 0.62, 0.26, 62);
+      chimney(g, anim, 0.53, 0.5, -0.32, 0.2);
+      for (const sx of [-1, 1]) standard(g, sx * F, cornerH + 0.6, -F, RED, '#f6f1e2', 0.8);
     }
   },
   // Vitkalkade stugor med mörkt korsvirke och tjocka halmtak, fyra utseenden
@@ -1294,45 +1295,116 @@ const MODELS = {
     box(sign, 0.06, 0.014, 0.024, IRON, 0, -0.05);
   },
   // === KRONA-JARN END: MODELS ===
-  // Värdshus: stort tvåvåningshus med skiffertak, frontgavel och svängande skylt
+  // Värdshus: korsvirke på stenbotten, stor frontgavel på stolpar, spåntak, tunnskjul och svängande skylt
   tavern(g, anim) {
-    const slate = '#4c6a92';
-    box(g, 0.66, 0.24, 0.44, STONE_MID, -0.03, 0, -0.13);
-    blocks(g, 0.66, 0.22, 0.44, 0, -0.03, -0.13, STONE_MID, 8, 51);
-    box(g, 0.76, 0.032, 0.53, WOOD, -0.03, 0.235, -0.13);
-    timberStorey(g, 0.73, 0.22, 0.5, 0.265, -0.03, -0.13);
-    for (const x of [-0.27, 0.21]) win(g, x, 0.33, 0.122, { w: 0.075, h: 0.085, trim: WOOD, glass: GLASS, glow: 0.8 });
-    for (const s of [-1, 1]) win(g, -0.03 + s * 0.367, 0.33, -0.13, { w: 0.07, h: 0.085, ry: s * Math.PI / 2, trim: WOOD, glass: GLASS, glow: 0.8 });
-    bigRoof(g, 0.73, 0.5, 0.31, 0.485, slate, PLASTER, -0.03, -0.13, { end: 0.04 });
-    // Frontgaveln över porten
-    box(g, 0.23, 0.13, 0.14, PLASTER, -0.03, 0.485, 0.09);
-    bigRoof(g, 0.19, 0.23, 0.15, 0.6, slate, PLASTER, -0.03, 0.08, { alongZ: true, over: 0.035, end: 0.025, t: 0.032 });
-    win(g, -0.03, 0.515, 0.164, { w: 0.065, h: 0.07, trim: WOOD, glass: GLASS, glow: 0.8 });
-    gate(g, -0.03, 0, 0.095, 0.125, 0.12, '#e6e0d0');
-    for (const x of [-0.23, 0.17]) win(g, x, 0.085, 0.095, { w: 0.085, h: 0.08, trim: WOOD, glass: GLASS, glow: 0.8 });
-    chimney(g, anim, 0.23, 0.65, -0.19, 0.22);
-    chimney(g, anim, -0.29, 0.65, -0.21, 0.18);
-    torch(g, anim, -0.135, 0.1, 0.11);
-    torch(g, anim, 0.075, 0.1, 0.11);
-    // Uteservering
-    for (const [x, z] of [[-0.27, 0.32], [0.08, 0.35]]) {
-      cyl(g, 0.078, 0.078, 0.02, '#a8713d', x, 0.078, z, 8);
-      cyl(g, 0.018, 0.024, 0.08, WOOD, x, 0, z, 5);
-      for (const s of [-0.115, 0.115]) box(g, 0.05, 0.048, 0.085, BEAM, x + s, 0, z);
-      cyl(g, 0.018, 0.018, 0.04, '#f2c14e', x + 0.025, 0.098, z + 0.01, 6);
+    const slate = '#4c6a92', X = -0.06;
+    const lit = { trim: WOOD, glass: GLASS, glow: 0.8 };
+    box(g, 0.68, 0.2, 0.44, STONE_MID, X, 0, -0.13);
+    blocks(g, 0.68, 0.18, 0.44, 0, X, -0.13, STONE_MID, 8, 51);
+    box(g, 0.79, 0.03, 0.55, WOOD, X, 0.195, -0.13);
+    timberStorey(g, 0.76, 0.2, 0.52, 0.22, X, -0.13);
+    shingleRoof(g, 0.76, 0.52, 0.32, 0.42, slate, PLASTER, X, -0.13, { over: 0.055, cols: 7 });
+    // Frontgaveln skjuter ut över porten
+    box(g, 0.38, 0.028, 0.27, WOOD, X, 0.195, 0.1);
+    timberStorey(g, 0.36, 0.2, 0.25, 0.22, X, 0.1);
+    shingleRoof(group3(g, X, 0, 0.04, Math.PI / 2), 0.34, 0.36, 0.25, 0.42, slate, PLASTER, 0, 0, { over: 0.04, rows: 4, cols: 4 });
+    gate(g, X, 0, 0.095, 0.13, 0.11, '#e6e0d0');
+    win(g, X, 0.275, 0.226, { w: 0.1, h: 0.09, ...lit });
+    win(g, X, 0.47, 0.226, { w: 0.06, h: 0.07, ...lit });
+    win(g, X - 0.382, 0.28, -0.05, { w: 0.07, h: 0.085, ry: -Math.PI / 2, ...lit });
+    for (const s of [-1, 1]) {
+      box(g, 0.035, 0.2, 0.035, WOOD, X + s * 0.155, 0, 0.205);
+      win(g, X + s * 0.232, 0.28, 0.132, { w: 0.055, h: 0.085, ...lit });
+      win(g, X + s * 0.25, 0.065, 0.093, { w: 0.085, h: 0.08, ...lit });
+      win(g, X + s * 0.14, 0.28, -0.392, { w: 0.07, h: 0.085, ry: Math.PI, ...lit });
+      torch(g, anim, X + s * 0.105, 0.09, 0.105);
     }
-    barrel(g, 0.41, 0.06, 0, 1.1);
-    barrel(g, 0.41, -0.05, 0, 1.1);
-    barrel(g, 0.41, 0.005, 0.115);
+    chimney(g, anim, 0.2, 0.56, -0.24, 0.26);
+    // Skjul med öltunnor på sidan
+    tag(cbox(g, 0.17, 0.025, 0.4, tone(slate, -0.04), 0.41, 0.215, -0.12), { snow: 0.9 }).rotation.z = -0.38;
+    for (const z of [-0.29, 0.05]) box(g, 0.024, 0.17, 0.024, WOOD, 0.465, 0, z);
+    for (const [y, z] of [[0.045, -0.24], [0.045, -0.14], [0.045, -0.04], [0.13, -0.19], [0.13, -0.09]]) {
+      const keg = group3(g, 0.36, y, z, Math.PI / 2);
+      disc(keg, 0.045, 0.13, WOOD_LIGHT, 0, 0, 0, 9);
+      for (const k of [-0.045, 0.045]) disc(keg, 0.048, 0.014, IRON, 0, 0, k, 9);
+    }
+    // Uteservering
+    for (const x of [-0.31, 0.16]) {
+      cyl(g, 0.072, 0.072, 0.018, WOOD_LIGHT, x, 0.08, 0.36, 9);
+      cyl(g, 0.018, 0.026, 0.08, WOOD, x, 0, 0.36, 5);
+      for (const s of [-1, 1]) {
+        cyl(g, 0.026, 0.03, 0.05, BEAM, x + s * 0.105, 0, 0.36, 6);
+        cyl(g, 0.014, 0.014, 0.032, GOLD, x + s * 0.03, 0.098, 0.355 + s * 0.02, 6);
+      }
+    }
     // Svängande skylt
-    box(g, 0.028, 0.41, 0.028, WOOD, 0.4, 0, 0.3);
-    box(g, 0.17, 0.018, 0.018, WOOD, 0.33, 0.38, 0.3);
-    const sign = mover(g, 'swing', 0.3, 0.38, 0.3);
-    for (const s of [-0.04, 0.04]) box(sign, 0.006, 0.03, 0.006, IRON, s, -0.03);
-    box(sign, 0.13, 0.11, 0.018, RED, 0, -0.14);
-    box(sign, 0.045, 0.055, 0.028, '#f2c14e', -0.006, -0.12);
-    box(sign, 0.05, 0.018, 0.03, '#fff8e8', -0.006, -0.068);
-    box(sign, 0.016, 0.03, 0.028, '#f2c14e', 0.026, -0.108);
+    box(g, 0.03, 0.44, 0.03, WOOD, 0.42, 0, 0.36);
+    box(g, 0.19, 0.02, 0.02, WOOD, 0.35, 0.41, 0.36);
+    strut(g, 0.42, 0.33, 0.36, 0.34, 0.41, 0.36, 0.014, WOOD);
+    const sign = mover(g, 'swing', 0.32, 0.41, 0.36);
+    for (const s of [-0.045, 0.045]) box(sign, 0.006, 0.03, 0.006, IRON, s, -0.03);
+    box(sign, 0.145, 0.12, 0.018, RED, 0, -0.15);
+    box(sign, 0.05, 0.06, 0.03, GOLD, -0.008, -0.13);
+    box(sign, 0.056, 0.02, 0.032, '#fff8e8', -0.008, -0.072);
+    box(sign, 0.018, 0.034, 0.03, GOLD, 0.03, -0.118);
+  },
+  // Badhus (2×1): badsal med koppartak och lanternin där ångan går ut, varm bassäng och pelargång
+  bathhouse(g, anim) {
+    const X = -0.43, Z = -0.08, SEAM = tone(COPPER, 0.07), RISE = 0.36;
+    box(g, 0.94, 0.05, 0.62, STONE_DARK, X, 0, Z);
+    box(g, 0.9, 0.3, 0.58, STONE_LIGHT, X, 0, Z);
+    blocks(g, 0.9, 0.26, 0.58, 0.04, X, Z, STONE_LIGHT, 12, 71);
+    box(g, 0.92, 0.025, 0.6, WOOD, X, 0.285, Z);
+    bigRoof(g, 0.9, 0.58, RISE, 0.3, COPPER, PLASTER, X, Z, { over: 0.05, end: 0.04 });
+    box(g, 0.34, 0.2, 0.2, PLASTER, X, 0.55, Z);
+    bigRoof(g, 0.34, 0.2, 0.14, 0.75, COPPER, PLASTER, X, Z, { over: 0.035, end: 0.035, t: 0.028 });
+    gate(g, X, 0, Z + 0.296, 0.15, 0.15, STONE_MID);
+    // Falsar i kopparn, korsvirke i gavlarna och spjälor i lanterninen
+    const run = 0.34, fall = RISE * run / 0.29;
+    for (const s of [-1, 1]) {
+      for (let i = 0; i < 9; i++) {
+        tag(cbox(g, 0.012, 0.012, Math.hypot(run, fall), SEAM, X - 0.46 + i * 0.115, 0.35 + RISE - fall / 2, Z + s * run / 2), { snow: 0.9 }).rotation.x = s * Math.atan2(RISE, 0.29);
+      }
+      box(g, 0.012, 0.3, 0.026, '#5a3418', X + s * 0.452, 0.3, Z);
+      for (const q of [-1, 1]) strut(g, X + s * 0.454, 0.31, Z + q * 0.17, X + s * 0.454, 0.5, Z, 0.02, '#5a3418');
+      tag(box(g, 0.3, 0.12, 0.006, GLASS, X, 0.615, Z + s * 0.1), { glow: 0.35 });
+      for (let i = 0; i < 6; i++) box(g, 0.018, 0.13, 0.012, WOOD, X - 0.125 + i * 0.05, 0.61, Z + s * 0.102);
+      gothicWin(g, X + s * 0.27, 0.085, Z + 0.292, { w: 0.075, h: 0.09, trim: STONE_MID, glow: 0.6 });
+    }
+    for (const x of [-0.27, 0, 0.27]) gothicWin(g, X + x, 0.085, Z - 0.292, { w: 0.075, h: 0.09, ry: Math.PI, trim: STONE_MID, glow: 0.6 });
+    chimney(g, anim, X - 0.3, 0.42, Z - 0.2, 0.32);
+    // Pelargång med handdukar på tork
+    box(g, 0.92, 0.03, 0.2, STONE_MID, 0.49, 0, -0.33);
+    for (let i = 0; i < 4; i++) cyl(g, 0.022, 0.026, 0.26, STONE_LIGHT, 0.12 + i * 0.25, 0.03, -0.26, 8);
+    tag(cbox(g, 0.98, 0.03, 0.27, COPPER, 0.5, 0.335, -0.32), { snow: 0.9 }).rotation.x = 0.28;
+    for (let i = 0; i < 9; i++) tag(cbox(g, 0.01, 0.01, 0.27, SEAM, 0.06 + i * 0.11, 0.354, -0.32), { snow: 0.9 }).rotation.x = 0.28;
+    box(g, 0.76, 0.01, 0.01, WOOD, 0.495, 0.205, -0.236);
+    for (const [x, stripe] of [[0.24, RED], [0.48, '#33527a']]) {
+      box(g, 0.1, 0.1, 0.01, '#f6f1e2', x, 0.11, -0.232);
+      box(g, 0.1, 0.02, 0.012, stripe, x, 0.14, -0.232);
+    }
+    cyl(g, 0.075, 0.062, 0.085, WOOD_LIGHT, 0.72, 0.03, -0.33, 10);
+    cyl(g, 0.079, 0.077, 0.012, IRON, 0.72, 0.075, -0.33, 10);
+    cyl(g, 0.066, 0.066, 0.006, WATER, 0.72, 0.112, -0.33, 10);
+    // Bassängen med stenkant, trappa och två badande
+    const px = 0.5, pz = 0.12, r = 0.33;
+    cyl(g, r, r + 0.03, 0.09, STONE, px, 0, pz, 16);
+    cyl(g, r - 0.05, r - 0.05, 0.01, WATER, px, 0.086, pz, 16);
+    for (let i = 0; i < 14; i++) {
+      const a = i / 14 * Math.PI * 2;
+      box(g, 0.12, 0.022, 0.075, i % 2 ? STONE_LIGHT : STONE, px + Math.cos(a) * (r - 0.02), 0.088, pz + Math.sin(a) * (r - 0.02)).rotation.y = Math.PI / 2 - a;
+    }
+    box(g, 0.17, 0.06, 0.07, STONE_MID, px, 0, pz + r + 0.02);
+    box(g, 0.2, 0.03, 0.06, STONE_DARK, px, 0, pz + r + 0.055);
+    for (const [dx, dz, hair] of [[-0.14, -0.08, '#6b3f1d'], [0.1, 0.06, '#d9a441']]) {
+      cyl(g, 0.034, 0.04, 0.035, '#e8b88f', px + dx, 0.088, pz + dz, 7);
+      ball(g, 0.03, '#e8b88f', px + dx, 0.148, pz + dz, 1);
+      ball(g, 0.031, hair, px + dx, 0.16, pz + dz - 0.008, 1);
+    }
+    anim.smoke.push({ x: X - 0.1, y: 0.93, z: Z, size: 1 }, { x: X + 0.12, y: 0.93, z: Z, size: 0.8 }, { x: px + 0.08, y: 0.16, z: pz - 0.05, size: 0.7 });
+    barrel(g, 0.05, 0.38, 0, 0.85);
+    bush(g, -0.93, 0.36, 0.045);
+    bush(g, 0.93, 0.4, 0.045);
   },
   // Torg: stenlagd plats, tre randiga stånd och ett marknadskors
   market(g, anim, mask, variant = 0) {
@@ -2584,9 +2656,9 @@ const MODELS = {
   // === NYA-BYGGNADER END: MODELS ===
 };
 // Höjd där livsmätare och varningar hamnar
-const HEIGHT = { castle: 2.15, tower: 1.25, mill: 1.18, tavern: 0.98, house: 0.8, bakery: 0.8, market: 0.55, lumber: 0.72, quarry: 0.72, wall: 0.6, farm: 0.45, road: 0.15, stoneroad: 0.15, warehouse: 0.72, granary: 0.95, barracks: 1.52, townhouse: 1.02, manor: 1.12, treasury: 1.32, lodge: 1.05,
+const HEIGHT = { castle: 2.7, tower: 1.25, mill: 1.18, tavern: 0.98, house: 0.8, bakery: 0.8, market: 0.55, lumber: 0.72, quarry: 0.72, wall: 0.6, farm: 0.45, road: 0.15, stoneroad: 0.15, warehouse: 0.72, granary: 0.95, barracks: 1.52, townhouse: 1.02, manor: 1.12, treasury: 1.32, lodge: 1.05,
   fishery: 0.62, orchard: 0.72, pasture: 0.55, well: 0.52,
-  brewery: 0.82, church: 1.18, infirmary: 0.92, harbor: 0.72,
+  brewery: 0.82, church: 1.18, infirmary: 0.92, bathhouse: 0.95, harbor: 0.72,
   charcoal: 0.62, ironmine: 0.72, smithy: 0.88,
   // === NYA-BYGGNADER START: HEIGHT ===
   smokehouse: 0.7, saltcellar: 0.8, bigwarehouse: 0.9, biggranary: 1.1, cathedral: 1.9, park: 0.55, woodwall: 0.55,
@@ -2633,10 +2705,11 @@ const BUILD_LOOK = {
   smithy:       { h: 0.95, fill: 0.88, pad: '#8a7a62' },
   bakery:       { h: 0.95, fill: 0.88, pad: '#c3a570' },
   brewery:      { h: 1.05, fill: 0.88, pad: '#c3a570' },
-  tavern:       { h: 1.20, fill: 0.88, pad: '#c3a570' },
+  tavern:       { h: 1.15, fill: 0.88, pad: '#c3a570' },
   market:       { h: 0.60, fill: 0.88, pad: '#cdbd97' },
   mill:         { h: 1.60, fill: 0.88, pad: '#c9b48a' },
   infirmary:    { h: 1.10, fill: 0.88, pad: '#c3a570' },
+  bathhouse:    { h: 1.00, fill: 0.90, pad: '#c9c3b0' },
   harbor:       { h: 0.90, fill: 0.88, pad: '#b9a57a' },
   townhouse:    { h: 1.20, fill: 0.88, pad: '#c3a570' },
   barracks:     { h: 1.30, fill: 0.90, pad: '#d6bb84' },

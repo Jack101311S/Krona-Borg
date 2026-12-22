@@ -24,8 +24,8 @@
 - [x] Vikingarna kommer in med skepp
 
 ## Gränssnitt och byggplacering
-- [ ] Gör borgen mer pampig
-- [ ] Nytt sätt att rita fler byggnader
+- [x] Gör borgen mer pampig
+- [x] Nytt sätt att rita fler byggnader (docs/stilguide-modeller.md)
 
 ## Strid och fiender
 - [x] Riktig modell för vikingaskeppen, och nytt fiskeläge med samma byggdelar
@@ -47,7 +47,7 @@
 - [ ] Rådhus
 - [ ] Stall (hästar äter äpplen och vete)
 - [ ] Klocktorn
-- [ ] Badhus
+- [x] Badhus
 - [ ] Kapell
 - [ ] Bibliotek, stort och litet
 - [ ] Värdshus i olika storlekar

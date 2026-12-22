@@ -157,8 +157,8 @@ function getBuildingTileEffect(x, y, overrideLevel = null, s = state) {
     const reqWheat = Math.max(1, Math.round(PROD.brewery.wheat * lvlMult * scale));
     const outBeer = Math.round(PROD.brewery.beer * lvlMult * scaleMult);
     lines.push(`-${goods(reqWheat)} vete → +${goods(outBeer)} öl/årstid`);
-  } else if (b.type === 'church') {
-    const h = HAPPY_AURA.church * lvlMult * scale;
+  } else if (b.type === 'church' || b.type === 'bathhouse') {
+    const h = HAPPY_AURA[b.type] * lvlMult * scale;
     const homes = auraHomeStats(s, x, y, b);
     lines.push(`+${perSeason(h)} glädje inom ${auraRangeOf(b).toFixed(1)} rutor (${homes.reached} bostäder)`);
   // === NYA-BYGGNADER START: TILE_EFFECT_CULTURE ===
@@ -1457,7 +1457,7 @@ const JOBS = { castle: 2, warehouse: 2, bigwarehouse: 4, granary: 2, biggranary:
   farm: 1, mill: 1, bakery: 3,
   fishery: 2, orchard: 2, pasture: 2,
   lumber: 2, quarry: 2, lodge: 2, charcoal: 2, ironmine: 2, smithy: 2,
-  treasury: 1, market: 2, tavern: 1, brewery: 2, church: 1, cathedral: 2, infirmary: 2, harbor: 2,
+  treasury: 1, market: 2, tavern: 1, brewery: 2, church: 1, cathedral: 2, infirmary: 2, bathhouse: 1, harbor: 2,
   tower: 1 };
 const CARRIER_TYPES = ['castle', 'warehouse', 'bigwarehouse', 'granary', 'biggranary'];
 const JOB_GROUP_DEFS = [
@@ -1480,6 +1480,7 @@ const JOB_GROUP_DEFS = [
   { id: 'brewery', name: 'Öl', icon: 'brewery', types: ['brewery'] },
   { id: 'church', name: 'Kyrka', icon: 'church', types: ['church', 'cathedral'] },
   { id: 'infirmary', name: 'Sjukstuga', icon: 'infirmary', types: ['infirmary'] },
+  { id: 'bathhouse', name: 'Badhus', icon: 'bathhouse', types: ['bathhouse'] },
   { id: 'harbor', name: 'Hamn', icon: 'harbor', types: ['harbor'] },
   { id: 'tower', name: 'Vakt', icon: 'tower', types: ['tower'] }
 ];

@@ -14,6 +14,7 @@ const VILLAGER_JOBS = {
   church: { kind: 3, to: ['castle'] },
   cathedral: { kind: 3, to: ['castle'] },
   infirmary: { kind: 3, to: ['castle'] },
+  bathhouse: { kind: 3, to: ['castle'] },
   harbor: { kind: 1, to: ['castle'] },
   treasury: { kind: 3, to: ['castle'] },
   tavern: { kind: 3, carry: 'gold', to: ['castle'] },
@@ -349,7 +350,7 @@ function nextErrand(v, inside = false) {
   else walkTo(v, nearestBuilding(['house', 'townhouse', 'manor', 'castle'], here), 'toHome');
 }
 
-const INDOOR_WORK = new Set(['bakery', 'mill', 'brewery', 'tavern', 'church', 'cathedral', 'infirmary', 'smithy', 'lodge']);
+const INDOOR_WORK = new Set(['bakery', 'mill', 'brewery', 'tavern', 'church', 'cathedral', 'infirmary', 'bathhouse', 'smithy', 'lodge']);
 const ARRIVALS = { toPick: ['picked', 0.4], toDrop: ['dropped', 0.4], toWork: ['atWork', 5], deliver: ['delivered', 1], toHome: ['atHome', 6], toVisit: ['visiting', 4] };
 
 function stepAlongPath(v, dt) {
@@ -845,7 +846,7 @@ function auraFarmCount(s, x, y, b) {
   return n;
 }
 function serviceAuraDeltas(s, wf) {
-  const sources = { church: [], tavern: [], bakery: [], manor: [], cathedral: [], park: [] };
+  const sources = { church: [], tavern: [], bathhouse: [], bakery: [], manor: [], cathedral: [], park: [] };
   const homes = [];
   for (const row of s.tiles) {
     for (const t of row) {
