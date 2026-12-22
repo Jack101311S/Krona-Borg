@@ -785,6 +785,7 @@ function createNewState() {
     tiles,
     castle: null, // spelaren placerar den själv
     enemies: [],
+    ships: [],
     units: []
   };
 
