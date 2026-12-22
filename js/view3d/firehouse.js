@@ -51,10 +51,10 @@ MODELS.firehouse = (g, anim) => {
   for (const x of [-0.29, 0.285]) for (const s of [-1, 1]) strut(g, X + x + s * 0.26, 0.31, 0.17, X + x + s * 0.13, 0.435, 0.17, 0.04, beam);
   box(g, 1.24, 0.06, 0.07, beam, X, 0.43, 0.17);
   shingleRoof(g, 1.2, 0.62, 0.36, 0.48, FIRE_RED, daub, X, -0.09, { over: 0.07, rows: 6, cols: 14 });
-  // Skylten: en gyllene låga på röd sköld
-  box(g, 0.13, 0.13, 0.016, PUMP_RED, X, 0.4, 0.222);
-  box(g, 0.15, 0.018, 0.02, BRASS, X, 0.522, 0.222);
-  cone(g, 0.032, 0.08, '#f2c14e', X, 0.43, 0.234, 5);
+  // Skylten över tornets port: en gyllene låga på röd sköld
+  box(g, 0.13, 0.13, 0.016, PUMP_RED, 0.6, 0.29, 0.108);
+  box(g, 0.15, 0.018, 0.02, BRASS, 0.6, 0.412, 0.108);
+  cone(g, 0.032, 0.08, '#f2c14e', 0.6, 0.315, 0.12, 5);
 
   // Klocktornet: murad fot, timrad mitt, öppen klockstapel och spetsigt spåntak
   const T = 0.6, Z = -0.1;

@@ -176,7 +176,7 @@ const syncFires = (() => {
         float kbGray = 1.0 - (kbMost - min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b))) / max(kbMost, 0.01);
         bool kbGround = vBurn.y < uGround;
         bool kbChimney = kbGray > 0.72 && max(abs(vBurn.x - uStone.x), abs(vBurn.z - uStone.z)) < 0.075;
-        float kbLeft = kbNoise * 0.42 + (1.0 - kbHigh) * 0.58 + min(0.32, distance(vBurn, uStart) * 0.5) * (1.0 - uChar);
+        float kbLeft = kbNoise * (0.42 - 0.24 * uChar) + 0.12 * uChar + (1.0 - kbHigh) * 0.58 + min(0.32, distance(vBurn, uStart) * 0.5) * (1.0 - uChar);
         float kbGap = kbLeft - (uChar * 0.76 - 0.06);
         if (!kbGround && !kbChimney && uChar > 0.0 && kbGap < 0.0) discard;
         float kbDid = smoothstep(0.0, 0.12, uChar);

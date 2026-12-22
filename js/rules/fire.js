@@ -10,8 +10,9 @@ const FIRE = {
   bucket: 0.05,        // så mycket kyler en hink
   helpers: 7,          // högst så många invånare per brand
   waterRange: 14,      // längre bort än så hämtas inget vatten
-  jet: 0.05,           // så mycket kyler en stråle från brandsprutan
+  jet: 0.07,           // så mycket kyler en stråle från brandsprutan
   jets: 9,             // strålar per påfyllning
+  proBucket: 1.6,      // brandmän kastar säkrare än andra. En i varje brandkår drar sprutan, resten bär hinkar.
   brigadeRange: 22,    // så långt rycker brandmännen ut
   guardRange: 8,       // inom så många rutor från en bemannad brandkår startar färre bränder
   guard: 0.3,          // andel av olyckorna som ändå händer där
@@ -178,9 +179,10 @@ function sendHelpers() {
     const near = fires.filter(t => Math.hypot(t.x - hx, t.y - hy) <= FIRE.brigadeRange && nearestWater(t))
       .sort((a, b) => crewAt(a) - crewAt(b) || Math.hypot(a.x - hx, a.y - hy) - Math.hypot(b.x - hx, b.y - hy))[0];
     if (!near) continue;
-    Object.assign(v, { duty: { fire: `${near.x},${near.y}`, water: nearestWater(near), phase: 'fetch', pro: true, shots: 0 }, hidden: false, path: [], carry: null, rig: 'pump' });
-    // Sprutan står fylld i vagnhallen, så första turen går raka vägen till elden
-    v.duty.shots = FIRE.jets;
+    const pump = !villagers.some(o => o.duty?.pump && o.job === v.job);
+    // Sprutan och hinkarna står fyllda i vagnhallen, så första turen går raka vägen till elden
+    const duty = { fire: `${near.x},${near.y}`, water: nearestWater(near), phase: 'fetch', pro: true, pump, shots: pump ? FIRE.jets : 0 };
+    Object.assign(v, { duty, hidden: false, path: [], carry: pump ? null : 'water', rig: pump ? 'pump' : null });
     toFire(v, near);
   }
   for (const t of fires) {
@@ -202,7 +204,7 @@ function sendHelpers() {
 const crewAt = t => villagers.filter(v => v.duty?.pro && v.duty.fire === `${t.x},${t.y}`).length;
 function toFire(v, t) {
   const { duty } = v;
-  duty.spot = fireSpot(t, duty.water.aim, duty.pro ? 0.55 : 0.3);
+  duty.spot = fireSpot(t, duty.water.aim, duty.pump ? 0.55 : 0.3);
   duty.phase = 'carry';
   if (!duty.spot || !runTo(v, duty.spot.tile, duty.spot.x, duty.spot.y)) endDuty(v);
 }
@@ -211,7 +213,7 @@ function goForWater(v) {
   const a = Math.atan2(v.gy - water.aim.y - 0.5, v.gx - water.aim.x - 0.5) + (Math.random() - 0.5) * 1.6;
   v.duty.phase = 'fetch';
   v.duty.spot = null;
-  v.carry = v.duty.pro ? null : 'bucket';
+  v.carry = v.duty.pump ? null : 'bucket';
   const { at, aim } = water;
   const ok = water.well ? runTo(v, at, aim.x + 0.5 + Math.cos(a) * 0.3, aim.y + 0.5 + Math.sin(a) * 0.3)
     : runTo(v, at, at.x + 0.5 + (aim.x - at.x) * 0.38 + (aim.x === at.x ? (Math.random() - 0.5) * 0.7 : 0), at.y + 0.5 + (aim.y - at.y) * 0.38 + (aim.y === at.y ? (Math.random() - 0.5) * 0.7 : 0));
@@ -227,7 +229,7 @@ function updateDouser(v, dt) {
   if (v.path.length) {
     stepAlongPath(v, dt * (duty.pro ? 2.2 : 1.7));
     if (!v.path.length) {
-      v.wait = duty.phase === 'fetch' ? (duty.pro ? 1.6 : 0.7) : 0.35;
+      v.wait = duty.phase === 'fetch' ? (duty.pump ? 1.6 : 0.7) : 0.35;
       v.workAim = duty.phase === 'fetch' ? { x: duty.water.aim.x + 0.5, y: duty.water.aim.y + 0.5 } : { x: duty.spot.cx, y: duty.spot.cy };
     }
     return true;
@@ -236,17 +238,17 @@ function updateDouser(v, dt) {
   v.wait -= dt;
   if (v.wait > 0) return true;
   if (duty.phase === 'fetch') {
-    if (duty.pro) duty.shots = FIRE.jets;
+    if (duty.pump) duty.shots = FIRE.jets;
     else v.carry = 'water';
     toFire(v, t);
   } else if (duty.phase === 'carry') {
     const f = t.building.fire;
-    f.heat -= duty.pro ? FIRE.jet : FIRE.bucket;
+    f.heat -= duty.pump ? FIRE.jet : FIRE.bucket * (duty.pro ? FIRE.proBucket : 1);
     f.wet = Math.min(1, f.wet + (duty.pro ? 0.2 : 0.12));
-    if (!duty.pro) v.carry = 'bucket';
+    if (!duty.pump) v.carry = 'bucket';
     const [w, h] = sizeOf(t.building.type, t.building.rot);
-    splashes.push({ x: v.gx, y: v.gy, tx: duty.spot.cx + (Math.random() - 0.5) * 0.3 * w, ty: duty.spot.cy + (Math.random() - 0.5) * 0.3 * h, high: 0.25 + (1 - f.char) * 0.35, age: 0, big: Boolean(duty.pro) });
-    if (duty.pro && --duty.shots > 0) { v.wait = 0.5; return true; } // sprutar tills karet är tomt
+    splashes.push({ x: v.gx, y: v.gy, tx: duty.spot.cx + (Math.random() - 0.5) * 0.3 * w, ty: duty.spot.cy + (Math.random() - 0.5) * 0.3 * h, high: 0.25 + (1 - f.char) * 0.35, age: 0, big: duty.pump === true });
+    if (duty.pump && --duty.shots > 0) { v.wait = 0.5; return true; } // sprutar tills karet är tomt
     duty.phase = 'thrown';
     v.wait = 0.45;
   } else goForWater(v);
