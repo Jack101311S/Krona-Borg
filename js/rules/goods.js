@@ -30,6 +30,7 @@ for (const [type, n] of Object.entries(BAKERY_SIZE)) {
 }
 // Så mycket vill borgen ha hemma åt sitt eget folk. Bärarna hämtar från andra lager när det sinar.
 const CASTLE_KEEP = { bread: 20, apples: 10, fish: 10, meat: 10, beer: 10, wood: 20 };
+const castleShare = (b, key) => b.type === 'castle' ? (CASTLE_KEEP[key] || 0) / 2 : 0; // så mycket lämnas kvar i borgen
 const FRESH_DETOUR = 15;      // så många rutor längre går bärarna för att lägga färskt där det inte surnar
 const FOOD_KEYS = ['bread', 'apples', 'fish', 'meat'];
 const HOUSEKEEPERS = { house: 1, townhouse: 2, manor: 4 }; // så många sköter hushållet i ett fullt hus. Borgen har inga.
@@ -386,6 +387,11 @@ function planHaul(v) {
   });
   const free = (p, key) => Math.floor(roomIn(p.b, key) - (coming[`${p.t.x},${p.t.y},${key}`] || 0));
   const targets = {};
+  // Borgens eget folk äter ur borgen. Sinar det där bärs varan dit, från en trave eller ett annat lager.
+  const castle = castleTile();
+  const heating = ['autumn', 'winter'].includes(seasonOf(state).id);
+  const inCastle = key => (castle.building.stock?.[key] || 0) + (coming[`${castle.x},${castle.y},${key}`] || 0);
+  const castleShort = key => CASTLE_KEEP[key] && (key !== 'wood' || heating) && inCastle(key) < CASTLE_KEEP[key] / 2 && reachable(v, castle);
   for (const p of goodsPlaces().makers) {
     if (!p.b.out || !stillThere(p) || !reachable(v, p.t)) continue;
     const fill = sumGoods(p.b.out) / outCap(p.b);
@@ -395,7 +401,7 @@ function planHaul(v) {
       const least = short ? 1 : 4;
       if (lying < least) continue;
       targets[key] ??= storesFor(key, p.t).filter(q => reachable(v, q.t) && free(q, key) >= least);
-      let to = null, near = Infinity;
+      let to = castleShort(key) ? targets[key].find(q => q.t === castle) : null, near = to ? -1 : Infinity;
       for (const q of targets[key]) {
         const d = gapTo(p.t, q.t) + (keepsFresh(q.b, key) ? 0 : FRESH_DETOUR);
         if (d < near) { near = d; to = q; }
@@ -406,11 +412,9 @@ function planHaul(v) {
       if (score > bestScore) { bestScore = score; best = { from: p.t, src: 'out', to: to.t, dst: 'store', want: { [key]: n } }; }
     }
   }
-  // Borgens eget folk äter ur borgen. Sinar det där hämtas mer från ett annat lager.
-  const castle = castleTile();
   for (const [key, keep] of Object.entries(CASTLE_KEEP)) {
-    const have = (castle.building.stock?.[key] || 0) + (coming[`${castle.x},${castle.y},${key}`] || 0);
-    if (have >= keep / 2 || !reachable(v, castle)) continue;
+    if (!castleShort(key)) continue;
+    const have = inCastle(key);
     for (const p of goodsPlaces().stores) {
       if (p.t === castle || !stillThere(p) || !reachable(v, p.t)) continue;
       const n = Math.min(CARRY_LOAD, Math.ceil(keep - have), Math.floor(p.b.stock?.[key] || 0) - (claimed[`${p.t.x},${p.t.y},${key}`] || 0));
@@ -441,13 +445,15 @@ function waitAt(v, tile, inside) {
 // ---------- Verkstäder och marknadsfolk hämtar det de behöver ----------
 // Närmaste ställe med varan: ett lager eller en producents trave
 function sourceOf(v, key, at, keep = 0) {
+  const forMarket = MARKET_SIZE[at.building?.type];
   let best = null, dist = Infinity;
   const spare = Math.floor((state[key] || 0) - keep);
   if (spare >= 1) for (const p of goodsPlaces().stores) {
     if (!(p.b.stock?.[key] >= 1) || !stillThere(p) || !reachable(v, p.t)) continue;
     const d = gapTo(at, p.t);
     if (d >= dist) continue;
-    const have = Math.min(spare, Math.floor(p.b.stock[key]) - promised(p.t, key, 'store'));
+    const own = forMarket ? castleShare(p.b, key) : 0;
+    const have = Math.min(spare, Math.floor(p.b.stock[key] - own) - promised(p.t, key, 'store'));
     if (have >= 1) { best = { from: p.t, src: 'store', have }; dist = d; }
   }
   for (const p of goodsPlaces().makers) {

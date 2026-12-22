@@ -314,6 +314,14 @@ function walkTo(v, tile, mode) {
   v.enterNext = Boolean(!spot && door && !v.rig && (mode === 'toHome' || mode === 'toVisit' || mode === 'deliver' || mode === 'toDrop'
     || (mode === 'toWork' && INDOOR_WORK.has(at?.type))));
   if (v.enterNext) v.path.push({ x: door.inX, y: door.inY });
+  // Vagnen stannar en bit innan, så att hästen inte går in i väggen
+  if (v.rig === 'wagon') {
+    const end = v.path[v.path.length - 1], from = v.path[v.path.length - 2] || { x: v.gx, y: v.gy };
+    const len = Math.hypot(end.x - from.x, end.y - from.y);
+    const cut = len ? Math.min(0.55, len * 0.8) / len : 0;
+    end.x += (from.x - end.x) * cut;
+    end.y += (from.y - end.y) * cut;
+  }
   v.mode = mode;
 }
 
@@ -631,7 +639,7 @@ function updateVillagers(dt) {
     if (c.delivered >= c.trips && c.workLeft <= 0) finishBuilding(t);
   }
   for (const t of chopSites()) {
-    if (t.chop.done) finishChop(t);
+    if (t.chop?.done) finishChop(t); // ett fällt träd kan fylla traven och avmarkera de andra
   }
   updateSprouts(dt);
 }
