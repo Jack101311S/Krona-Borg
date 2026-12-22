@@ -1,0 +1,24 @@
+# Stilguide för 3D-modeller
+
+Riktmärkena är långskeppet (`js/view3d/ships.js`) och fiskeläget (`fishery` i `js/view3d/models.js`).
+
+## Stil
+- **Siluetten först.** Byggnaden ska kännas igen på långt håll på form och takfärg, utan detaljer.
+- **En egen sak per byggnad.** Något som bara den har: drakhuvud, roddbåt, bassäng, öltunnor.
+- **Få men tydliga detaljer.** Kantiga former och rena färger, inga texturer. Variera tonen lite mellan plankor, spån och stenar (`tone`).
+- **Spår av liv.** Mat, varor, tvätt, rök eller ljus i fönstren visar vad huset används till.
+- **Takfärger:** halmgult för stugor, blått för värdshus, koppargrönt för badhus, skiffergrått för borg och kyrka, rött för handel och hantverk.
+
+## Regler
+- Återanvänd byggdelarna i `models.js` innan du ritar nytt: `shipHull`, `squareSail`, `roundShield`, `sweep`, `shingleRoof`, `fishNet`, `roundTower`, `timberStorey`, `bigRoof`, `thatch`, `gate`, `win`.
+- Storleken bestäms i `BUILD_LOOK`. Inget får sticka ut över rutorna.
+- Figurerna går på markhöjd. Bryggor och golv där folk arbetar behöver därför vara låga.
+- Porten ska sitta nära framkanten (+z), annars ritas ingen stig till vägen.
+- Riktvärden för vikt: vanligt hus högst cirka 3 500 trianglar, landmärke högst cirka 9 000.
+
+## Arbetsgång
+En version i taget, och Adam säger till mellan stegen.
+1. **Skiss:** rätt form, höjd och grundfärger utan detaljer, bredvid en vanlig stuga. Tre eller fyra hus i samma bild.
+2. **Justering:** bara det Adam nämner ändras.
+3. **Detaljer** på samma modell.
+4. **In i spelet:** bild från spelet och en gemensam pull request. Kör `tests/building-scale-check.js`.

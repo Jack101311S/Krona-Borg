@@ -107,7 +107,7 @@ function playDo(line) {
       'arbetare X Y N | tak virke 5 | upp X Y | ner X Y | upp bygge|åker|virke|vakt',
       'handel vete|bröd|trä|sten|öl köp|lasta|sälj | fest X Y',
       'läge N near|all | vakta N X Y | gå N X Y',
-      'TYP: castle farm mill bakery fishery orchard pasture well house lumber quarry market tavern brewery church cathedral park infirmary harbor charcoal ironmine smithy granary biggranary smokehouse saltcellar warehouse bigwarehouse road stoneroad woodwall wall tower',
+      'TYP: castle farm mill bakery fishery orchard pasture well house lumber quarry market tavern brewery church cathedral park infirmary bathhouse harbor charcoal ironmine smithy granary biggranary smokehouse saltcellar warehouse bigwarehouse road stoneroad woodwall wall tower',
       'smedja X Y tools|weapons|armor | sågverk X Y plantera|fäll'
     ].join('\n');
   }

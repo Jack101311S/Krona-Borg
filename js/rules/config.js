@@ -440,6 +440,18 @@ const BUILD_DEFS = {
     popCap: 0,
     size: [2, 1]
   },
+  bathhouse: {
+    id: 'bathhouse',
+    cat: 'society',
+    name: 'Badhus',
+    shortDesc: 'Varma bad höjer glädjen i bostäder inom räckvidd, mer än värdshuset men mindre än kyrkan. Ger inget guld. Tar 2 rutor.',
+    yieldText: 'glädje',
+    cost: { gold: 20, wood: 15, stone: 10 },
+    maxHp: 150,
+    popCap: 0,
+    size: [2, 1],
+    auraRange: 5
+  },
   harbor: {
     id: 'harbor',
     cat: 'society',
@@ -532,12 +544,12 @@ const BUILD_DEFS = {
     size: [2, 2]
   }
 };
-const HAPPY_AURA = { church: 2.2, tavern: 1.2, bakery: 0.4, manor: 0.4, cathedral: 5.5, park: 0.6 };
+const HAPPY_AURA = { church: 2.2, tavern: 1.2, bathhouse: 1.6, bakery: 0.4, manor: 0.4, cathedral: 5.5, park: 0.6 };
 const HOME_TYPES = { house: 1, townhouse: 1, manor: 1, castle: 1 };
 
 // === BALANS START: UPKEEP_COSTS ===
 // Underhåll i guld per dag (före OUTPUT) för byggnader som har folk i tjänst. Torn och soldater har egna poster.
-const UPKEEP = { church: 2, cathedral: 5, infirmary: 5, barracks: 3, harbor: 2, market: 2, treasury: 1, lodge: 2,
+const UPKEEP = { church: 2, cathedral: 5, infirmary: 5, bathhouse: 2, barracks: 3, harbor: 2, market: 2, treasury: 1, lodge: 2,
   smithy: 2, brewery: 1, park: 1, saltcellar: 1 };
 // === BALANS END: UPKEEP_COSTS ===
 
