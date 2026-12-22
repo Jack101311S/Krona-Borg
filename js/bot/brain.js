@@ -10,8 +10,9 @@
    Var något ska stå avgörs av botSpot: varje ruta får poäng av byggnadens egen poängfunktion.
    ============================================================================ */
 // BALANS: nivåerna skiljer bara i hur fort och hur hårt datorn spelar, aldrig i reglerna.
+// maxPop * share måste räcka till guard + BOT_CREW.least soldater, annars anfaller nivån aldrig.
 const BOT_LEVELS = {
-  easy:   { name: 'Lugn', think: 9, sites: 2, maxPop: 60, tax: 15, festDays: 12, guard: 4, army: 12, share: 0.16, boomTurn: 90, probeTurn: 75, siegeTurn: 125, restTurns: 26, probes: true },
+  easy:   { name: 'Lugn', think: 9, sites: 2, maxPop: 60, tax: 15, festDays: 12, guard: 4, army: 12, share: 0.2, boomTurn: 90, probeTurn: 75, siegeTurn: 125, restTurns: 26, probes: true },
   normal: { name: 'Listig', think: 5, sites: 4, maxPop: 110, tax: 25, festDays: 5, guard: 5, army: 26, share: 0.24, boomTurn: 82, probeTurn: 54, siegeTurn: 88, restTurns: 16, probes: true },
   hard:   { name: 'Skoningslös', think: 3, sites: 7, maxPop: 170, tax: 40, festDays: 2, guard: 6, army: 42, share: 0.32, boomTurn: 86, probeTurn: 43, siegeTurn: 62, restTurns: 9, probes: false }
 };
@@ -48,9 +49,10 @@ function botDistance(ok) {
 function botPlaceCastle() {
   const n = CONFIG.gridSize;
   const rock = botDistance(t => t.terrain === 'mountain');
-  const iron = botDistance(t => t.terrain === 'ironhill');
   const sea = botDistance(isOpenWater);
   const reach = floodDistances(Math.floor(n / 2), Math.floor(n / 2));
+  // Järn på andra sidan vattnet är inget värt
+  const iron = botDistance(t => t.terrain === 'ironhill' && neighbors(t.x, t.y).some(nb => reach[nb.y][nb.x] !== Infinity));
   const spots = [];
   for (let y = 6; y < n - 7; y += 2) for (let x = 6; x < n - 7; x += 2) {
     if (reach[y][x] === Infinity) continue;
@@ -115,10 +117,11 @@ const botService = type => t => {
 };
 for (const type of ['church', 'well', 'tavern', 'park', 'bathhouse', 'square']) BOT_SCORE[type] = botService(type);
 
+const BOT_EDGE = { quarry: 'mountain', ironmine: 'ironhill' }; // berget som byggnaden måste stå intill
 function botSpot(type) {
   const c = botCastle();
   const score = BOT_SCORE[type] || (t => -botGap(t) - soilBonus(t) * 0.5);
-  const edge = { quarry: 'mountain', ironmine: 'ironhill' }[type];
+  const edge = BOT_EDGE[type];
   const reach = edge || type === 'harbor' || type === 'fishery' ? BOT_REACH * 2 : BOT_REACH;
   const airy = (FLAMMABLE[type] ?? 1) > 0.3 && type !== 'farm' && type !== 'mill';
   const spots = [];
@@ -148,6 +151,17 @@ function botRoadTo(t) {
   const near = (walkPath(botCastle(), t) || []).filter(p => Math.abs(p.x - t.x) + Math.abs(p.y - t.y) < BUILD_RANGE - 2);
   const spot = near.find(p => p.terrain !== 'forest' && botFree(p));
   return spot ? [spot] : [];
+}
+
+// Står det bara skog runt berget fälls ett träd, så att gruvan får plats
+function botClearFor(edge) {
+  const c = botCastle();
+  const dist = floodDistances(c.x, c.y);
+  const trees = tilesInChebyshev(c.x, c.y, BOT_REACH * 2)
+    .filter(t => t.terrain === 'forest' && !t.building && dist[t.y][t.x] !== Infinity && isNextTo(t, nb => nb.terrain === edge) && !hillFull(t.x, t.y));
+  if (!trees.length || trees.some(t => t.chop)) return;
+  trees.sort((a, b) => botGap(a) - botGap(b));
+  startChop(trees[0].x, trees[0].y);
 }
 
 /* --- Arbete och skatt --- */
@@ -320,7 +334,10 @@ function botBuild() {
       else if (spot?.road) {
         for (const p of botRoadTo(spot.road)) if (left('wood') >= 1 && placeBuilding(p.x, p.y, 'road')) purse.wood--;
         tried.add(type);
-      } else tried.add(type); // ingen plats på den här kartan
+      } else {
+        if (BOT_EDGE[type]) botClearFor(BOT_EDGE[type]);
+        tried.add(type); // ingen plats just nu, eller inte alls på den här kartan
+      }
       if (done) sites++;
       if (!done) continue;
     }

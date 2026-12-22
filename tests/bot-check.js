@@ -38,11 +38,11 @@ function seededMath(a) {
   };
   return M;
 }
-function computer(seed, level) {
+function computer(seed, level, map = seed * 7919) {
   const clock = { t: 0 };
   const run = new Function('document', 'window', 'navigator', 'localStorage', 'matchMedia', 'performance', 'Math', 'requestAnimationFrame', 'AudioContext', `${source}\n;return code => eval(code);`)(
     nothing, { addEventListener() {} }, {}, nothing, () => nothing, { now: () => clock.t }, seededMath(seed), () => {}, nothing);
-  run('(level, seed) => { botStart(level, "Datorn", { room: "dator-test", seed, start: 0, foe: "Du" }); MATCH.calmMinutes = 0; }')(level, seed * 7919);
+  run('(level, seed) => { botStart(level, "Datorn", { room: "dator-test", seed, start: 0, foe: "Du" }); MATCH.calmMinutes = 0; }')(level, map);
   const step = run('dt => { state.match.start = matchNow() - 1e6; botPlay(dt); }');
   return { run, play(days) { for (let i = 0; i < days * 15; i++) { clock.t += 1000; step(1); } } };
 }
@@ -55,6 +55,17 @@ function headless() {
   const [h, e] = [look(hard), look(easy)];
   check('en by växer och värvar', h.pop >= 50 && h.soldiers >= 6 && h.harbor > 0, `${h.pop} invånare, ${h.soldiers} soldater, glädje ${h.joy}`);
   check('Skoningslös växer fortare än Lugn', h.score > e.score * 1.2, `${h.score} mot ${e.score}`);
+
+  // Varje nivå måste kunna få ihop en räd, annars händer ingenting i matchen
+  for (const level of ['easy', 'normal', 'hard']) {
+    const { ready, least } = hard.run('level => { const L = BOT_LEVELS[level]; return { ready: Math.min(L.army, Math.floor(L.maxPop * L.share)) - L.guard, least: BOT_CREW.least }; }')(level);
+    check(`nivån ${level} har folk nog att anfalla`, ready >= least, `${ready} soldater`);
+  }
+  // På den här ön står det bara skog runt järnet
+  const woods = computer(2, 'hard', 25838);
+  check('järnet är inbäddat i skog', !woods.run('botSpot("ironmine")'));
+  woods.play(60);
+  check('datorn röjer skog för att komma åt järnet', woods.run('botCount("ironmine")') > 0);
 
   // Sparfilen ska vara liten och ge samma rike tillbaka
   const save = hard.run('botPack()');
