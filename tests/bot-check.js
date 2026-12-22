@@ -38,11 +38,11 @@ function seededMath(a) {
   };
   return M;
 }
-function computer(seed, level) {
+function computer(seed, level, map = seed * 7919) {
   const clock = { t: 0 };
   const run = new Function('document', 'window', 'navigator', 'localStorage', 'matchMedia', 'performance', 'Math', 'requestAnimationFrame', 'AudioContext', `${source}\n;return code => eval(code);`)(
     nothing, { addEventListener() {} }, {}, nothing, () => nothing, { now: () => clock.t }, seededMath(seed), () => {}, nothing);
-  run('(level, seed) => { botStart(level, "Datorn", { room: "dator-test", seed, start: 0, foe: "Du" }); MATCH.calmMinutes = 0; }')(level, seed * 7919);
+  run('(level, seed) => { botStart(level, "Datorn", { room: "dator-test", seed, start: 0, foe: "Du" }); MATCH.calmMinutes = 0; }')(level, map);
   const step = run('dt => { state.match.start = matchNow() - 1e6; botPlay(dt); }');
   return { run, play(days) { for (let i = 0; i < days * 15; i++) { clock.t += 1000; step(1); } } };
 }
@@ -56,6 +56,35 @@ function headless() {
   check('en by växer och värvar', h.pop >= 50 && h.soldiers >= 6 && h.harbor > 0, `${h.pop} invånare, ${h.soldiers} soldater, glädje ${h.joy}`);
   check('Skoningslös växer fortare än Lugn', h.score > e.score * 1.2, `${h.score} mot ${e.score}`);
 
+  // Varje nivå måste kunna få ihop en räd, annars händer ingenting i matchen
+  for (const level of ['easy', 'normal', 'hard']) {
+    const { ready, least } = hard.run('level => { const L = BOT_LEVELS[level]; return { ready: Math.min(L.army, Math.floor(L.maxPop * L.share)) - L.guard, least: BOT_CREW.least }; }')(level);
+    check(`nivån ${level} har folk nog att anfalla`, ready >= least, `${ready} soldater`);
+  }
+  // På den här ön står det bara skog runt järnet
+  const woods = computer(2, 'hard', 25838);
+  check('järnet är inbäddat i skog', !woods.run('botSpot("ironmine")'));
+  woods.play(60);
+  check('datorn röjer skog för att komma åt järnet', woods.run('botCount("ironmine")') > 0);
+
+  // På den här ön ligger allt järn på andra sidan vattnet
+  const north = computer(33, 'hard', 271327);
+  north.play(60);
+  check('datorn bygger en bro till järnet', north.run('botDone("ironmine")') > 0);
+
+  // Anfallet styrs av styrkan, inte av klockan
+  const eager = computer(3, 'hard');
+  const tryRaid = eager.run(`(turn, pop, n) => {
+    Object.assign(state, { turn, pop, enemies: [], rivalRaids: [], awayRaids: [], outbox: [], units: [] });
+    Object.assign(state.bot, { raidTurn: 0, foe: null, grew: null });
+    if (!finishedHarbors().length) botSpot("harbor").t.building = { type: "harbor", level: 1, hp: 50, maxHp: 50, rot: 0 };
+    for (let i = 0; i < n; i++) addUnit("sword");
+    botRaid();
+    return takeOutbox().length;
+  }`);
+  check('en stark by anfaller även tidigt', tryRaid(40, 100, 14) === 1);
+  check('en svag by väntar även sent', tryRaid(150, 100, 9) === 0 && tryRaid(150, 40, 14) === 0);
+
   // Sparfilen ska vara liten och ge samma rike tillbaka
   const save = hard.run('botPack()');
   const twin = computer(2, 'easy');
@@ -65,8 +94,11 @@ function headless() {
   check('sparfilen är liten nog för en telefon', save.length < 400000, `${Math.round(save.length / 1000)} kB`);
 
   // En stark här går till anfall, och tror den på ett starkt försvar stannar den hemma
-  const arm = n => twin.run('n => { state.bot.level = "hard"; state.turn = 90; state.enemies = []; state.rivalRaids = []; state.awayRaids = []; state.outbox = []; state.bot.raidTurn = 0; state.bot.nextRaid = 0; state.units = []; for (let i = 0; i < n; i++) addUnit("sword"); }')(n);
+  const arm = n => twin.run('n => { state.bot.level = "hard"; state.turn = 90; state.pop = 100; state.enemies = []; state.rivalRaids = []; state.awayRaids = []; state.outbox = []; state.bot.raidTurn = 0; state.units = []; for (let i = 0; i < n; i++) addUnit("sword"); }')(n);
   const raid = foe => twin.run('foe => { state.bot.foe = foe; botRaid(); return takeOutbox()[0] || null; }')(foe);
+  arm(27);
+  const first = raid({ size: 4, seen: 0 });
+  check('första räden är liten, som förvarning', first?.mission === 'loot' && first.units.length === 7, first && `${first.mission}, ${first.units.length} soldater`);
   arm(27);
   const siege = raid({ size: 6, seen: 80 });
   check('mot en svag motståndare stormas borgen', siege?.mission === 'castle' && siege.units.length >= 12, siege && `${siege.units.length} soldater`);
