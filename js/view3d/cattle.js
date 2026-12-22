@@ -226,9 +226,7 @@ MODELS.tannery = g => {
   box(g, 0.1, 0.075, 0.012, HIDE_COLORS[1], 0.3, 0.022, 0.355);
   hideFrame(g, 0.3, -0.33, 0.12, HIDE_COLORS[1]);
   hideFrame(g, 0.72, -0.34, -0.12, HIDE_COLORS[0]);
-  // Bark i korg och en trave färdigt läder
-  basket(g, 0.12, 0.38, 0, '#7a4a28', 6);
-  PILE_LOOK.leather(group3(g, 0.86, 0, 0.36, 0.3), 2);
+  basket(g, 0.12, 0.38, 0, '#7a4a28', 6); // bark
 };
 
 Object.assign(HEIGHT, { cowpasture: 0.7, tannery: 1.12 });

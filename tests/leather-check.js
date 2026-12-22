@@ -105,6 +105,7 @@ const THREE_DIR = process.env.THREE_DIR || '';
       check('sedan läderrustning, som är svagare', soft.leather && !soft.armored && soft.hp === UNIT_DEFS.sword.hp + LEATHER_KIT.hp && soft.hp === unitMaxHp(soft) && unitArmor(soft) === UNIT_DEFS.sword.armor + LEATHER_KIT.armor);
       check('utan läder är soldaten som förut', !bare.leather && !bare.shod && bare.hp === UNIT_DEFS.sword.hp && unitSpeed(bare) === UNIT_DEFS.sword.speed);
       check('skor gör soldaten snabbare', unitSpeed(soft) > unitSpeed(bare));
+      settleStores(); // vapen och bröd dras bara från summan när man värvar
       check('lädret dras från lagret', state.leather === 0 && even(), state.leather);
 
       // Seldon
