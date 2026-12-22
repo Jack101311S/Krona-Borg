@@ -53,7 +53,7 @@ const enemyAt = (x, y) => state.enemies.find(e => e.x === x && e.y === y);
 // Soldater får stå och vada i grunt vatten. Den som ska ställas på land kollar isWading också.
 function canStandOn(t) {
   if (blockedTerrain(t)) return false;
-  if (t.building && t.building.type !== 'road') return false;
+  if (t.building && !isPassage(t.building.type)) return false;
   return !unitAt(t.x, t.y) && !enemyAt(t.x, t.y);
 }
 
@@ -88,7 +88,7 @@ function findRoute(u, isGoal) {
     }
     return top;
   };
-  const open = t => !blockedTerrain(t) && (!t.building || t.building.type === 'road');
+  const open = t => !blockedTerrain(t) && (!t.building || isPassage(t.building.type));
   while (heap.length) {
     const cur = pop();
     if (cost_stale(best, cur)) continue;
@@ -463,7 +463,7 @@ function renderUnitPanel() {
 
 function canWalkThrough(t) {
   if (blockedTerrain(t)) return false;
-  if (t.building && t.building.type !== 'road') return false;
+  if (t.building && !isPassage(t.building.type)) return false;
   return !enemyAt(t.x, t.y);
 }
 
@@ -845,7 +845,7 @@ function pickRaidTarget(mission, used) {
   if (mission === 'burn') {
     const rank = { warehouse: 0, granary: 1, mill: 2, bakery: 3, lumber: 4, harbor: 5, smithy: 6, tavern: 7, farm: 8, house: 9 };
     const cands = built.filter(t =>
-      t.building.type !== 'castle' && t.building.type !== 'road' && !isWallType(t.building.type) && unused(t));
+      t.building.type !== 'castle' && !isPassage(t.building.type) && !isWallType(t.building.type) && unused(t));
     cands.sort((a, b) => (rank[a.building.type] ?? 20) - (rank[b.building.type] ?? 20));
     if (!cands.length) return pickRaidTarget('loot', used);
     return { x: cands[0].x, y: cands[0].y, keep: 'burn' };
@@ -927,8 +927,8 @@ function raidHitBuilding(e, nx, ny, isTarget) {
   return true;
 }
 // Belägring: när målet inte går att nå runt husen räknas byggnader som passerbara men dyra.
-// Murar är billigast att bryta igenom (de står i vägen med flit), andra hus dyrare. Bara djupt vatten stoppar.
-const SIEGE_COST = { wall: 5, other: 9 };
+// Porten är lättast att bryta igenom, sedan trämur och stenmur. Andra hus är dyrare. Bara djupt vatten stoppar.
+const SIEGE_COST = { gate: 4, woodwall: 5, wall: 8, other: 9 };
 const siegeMemo = new Map();
 function siegeFlood(tx, ty) {
   const key = `${tx},${ty},${raidWalkGen}`;
@@ -958,7 +958,7 @@ function siegeFlood(tx, ty) {
         const t = state.tiles[ny]?.[nx];
         if (!t || isDeep(t)) continue;
         const bb = t.building;
-        const cost = !bb || bb.type === 'road' ? (isWading(t) ? CONFIG.wadeSlow : 1) : isWallType(bb.type) ? SIEGE_COST.wall : SIEGE_COST.other;
+        const cost = !bb || bb.type === 'road' ? (isWading(t) ? CONFIG.wadeSlow : 1) : SIEGE_COST[bb.type] ?? SIEGE_COST.other;
         const nd = d + cost;
         if (nd >= dist[ny][nx]) continue;
         dist[ny][nx] = nd;
@@ -992,8 +992,8 @@ function blockingRaidNeighbor(e) {
   const goal = missionGoal(e);
   const nbs = neighbors(e.x, e.y).filter(t => t.building && t.building.type !== 'road');
   nbs.sort((a, b) => {
-    const wa = isWallType(a.building.type) ? 0 : 1;
-    const wb = isWallType(b.building.type) ? 0 : 1;
+    const wa = SIEGE_COST[a.building.type] ?? SIEGE_COST.other;
+    const wb = SIEGE_COST[b.building.type] ?? SIEGE_COST.other;
     if (wa !== wb) return wa - wb;
     return Math.hypot(a.x - goal.x, a.y - goal.y) - Math.hypot(b.x - goal.x, b.y - goal.y);
   });

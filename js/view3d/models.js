@@ -415,7 +415,7 @@ function roundTower(p, x, z, r, h, roofH, { y = 0, color = STONE, hang = false, 
 
 // Vilka grannar vägen eller muren kopplar till. Bitar: -x, +x, -y, +y
 function linkMask(type, gx, gy) {
-  const kinds = type === 'road' ? ['road', 'castle', 'market', 'tavern'] : ['wall', 'woodwall', 'tower', 'castle'];
+  const kinds = type === 'road' ? ['road', 'gate', 'castle', 'market', 'tavern'] : ['wall', 'woodwall', 'gate', 'tower', 'castle'];
   let mask = 0;
   [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(([dx, dy], i) => {
     const b = state?.tiles[gy + dy]?.[gx + dx]?.building;
@@ -426,22 +426,6 @@ function linkMask(type, gx, gy) {
 const SIDES = [[-1, 0], [1, 0], [0, -1], [0, 1]];
 // Hur stor del av rutan vägbädden täcker (anslutningarna går alltid ut till kanten)
 const ROAD_W = 0.6;
-
-// Murbit från mitten ut till rutans kant. Tinnarna sitter med jämnt avstånd över rutgränserna.
-function wallArm(g, dx, dy, from) {
-  const len = 0.5 - from;
-  const slab = (a, across, l, w, h, y, color) =>
-    box(g, dx ? l : w, h, dy ? l : w, color, dx * a + (dy ? across : 0), y, dy * a + (dx ? across : 0));
-  const mid = from + len / 2;
-  slab(mid, 0, len, 0.25, 0.065, 0, STONE_DARK);
-  slab(mid, 0, len, 0.2, 0.31, 0, STONE_MID);
-  tag(slab(mid, 0, len, 0.235, 0.035, 0.31, STONE_DARK), { snow: 0.85 });
-  for (const s of [-1, 1]) {
-    for (const at of from > 0.05 ? [0.375] : [0.125, 0.375]) tag(slab(at, s * 0.088, 0.13, 0.06, 0.085, 0.345, STONE_LIGHT), { snow: 0.85 });
-    slab(from + len * (s > 0 ? 0.3 : 0.65), s * 0.101, 0.095, 0.012, 0.055, 0.1, STONE);
-    slab(from + len * (s > 0 ? 0.68 : 0.3), s * 0.101, 0.085, 0.012, 0.05, 0.215, STONE_DARK);
-  }
-}
 
 // === NYA-BYGGNADER START: HELPERS ===
 // Gavelformad topp (spetsbåge, taktrekant) i ett tunt plan, framsidan mot +z. y0 är undersidan.
@@ -1535,21 +1519,6 @@ const MODELS = {
     chimney(g, anim, -0.52, 0.52, -0.28, 0.18);
   },
   // === KRONA-STAD END: MODELS ===
-  // Mur av stora ljusa stenblock med breda tinnar
-  wall(g, anim, mask) {
-    // Utan grannar står muren rakt, annars sträcker den sig mot dem
-    const m = mask || 3;
-    const straight = m === 3 || m === 12;
-    if (!straight) {
-      box(g, 0.34, 0.065, 0.34, STONE_DARK);
-      box(g, 0.29, 0.43, 0.29, STONE);
-      merlons(g, 0.34, 0.34, 0.43, 0, 0, STONE_LIGHT, STONE_DARK);
-      blocks(g, 0.29, 0.42, 0.29, 0.07, 0, 0, STONE, 4, 71);
-    }
-    SIDES.forEach(([dx, dy], i) => {
-      if (m & (1 << i)) wallArm(g, dx, dy, straight ? 0 : 0.14);
-    });
-  },
   // Kraftigt fyrkantigt stentorn med platt krenelerad topp
   tower(g, anim, mask) {
     box(g, 0.52, 0.07, 0.52, STONE_DARK);
@@ -1566,9 +1535,12 @@ const MODELS = {
     banner(g, 0, 0.66, 0.196, RED);
     for (let i = 1; i < 4; i++) win(g, Math.sin(i * Math.PI / 2) * 0.192, 0.47, Math.cos(i * Math.PI / 2) * 0.192, { w: 0.028, h: 0.11, ry: i * Math.PI / 2, trim: STONE_DARK });
     torch(g, anim, -0.12, 0.2, 0.2);
-    // Anslut till muren bredvid
+    // Anslut till muren bredvid. Tornet dras ut på höjden när det anpassas till rutan, så armarna ritas lägre.
+    const top = new THREE.Box3().setFromObject(g).max.y;
+    const arms = group3(g);
+    arms.scale.y = top / BUILD_LOOK.tower.h;
     SIDES.forEach(([dx, dy], i) => {
-      if (mask & (1 << i)) wallArm(g, dx, dy, 0.19);
+      if (mask & (1 << i)) wallArm(arms, dx, dy, 0.19);
     });
   },
   // Materiallager: stort brädskjul med spåntak och vidöppna portar, gård med timmer och huggen sten
@@ -2656,7 +2628,7 @@ const MODELS = {
   // === NYA-BYGGNADER END: MODELS ===
 };
 // Höjd där livsmätare och varningar hamnar
-const HEIGHT = { castle: 2.7, tower: 1.25, mill: 1.18, tavern: 0.98, house: 0.8, bakery: 0.8, market: 0.55, lumber: 0.72, quarry: 0.72, wall: 0.6, farm: 0.45, road: 0.15, stoneroad: 0.15, warehouse: 0.72, granary: 0.95, barracks: 1.52, townhouse: 1.02, manor: 1.12, treasury: 1.32, lodge: 1.05,
+const HEIGHT = { castle: 2.7, tower: 1.25, mill: 1.18, tavern: 0.98, house: 0.8, bakery: 0.8, market: 0.55, lumber: 0.72, quarry: 0.72, farm: 0.45, road: 0.15, stoneroad: 0.15, warehouse: 0.72, granary: 0.95, barracks: 1.52, townhouse: 1.02, manor: 1.12, treasury: 1.32, lodge: 1.05,
   fishery: 0.62, orchard: 0.72, pasture: 0.55, well: 0.52,
   brewery: 0.82, church: 1.18, infirmary: 0.92, bathhouse: 0.95, harbor: 0.72,
   charcoal: 0.62, ironmine: 0.72, smithy: 0.88,
@@ -2797,7 +2769,7 @@ function joinGeometry(a, b) {
 // Dörrar på marknivå som sitter vid byggnadens framkant och pekar rakt åt ett håll, i modellens egna mått.
 // Vägarna ritas inte här utan i syncWorld, eftersom de beror på vad som ligger utanför dörren.
 function collectDoors(type, draft) {
-  if (type === 'road' || type === 'stoneroad' || isWallType(type)) return [];
+  if (isPassage(type) || type === 'stoneroad' || isWallType(type)) return [];
   const [w, d] = BUILD_DEFS[type]?.size || [1, 1];
   draft.updateMatrixWorld(true);
   const doors = [];
@@ -2821,7 +2793,7 @@ function collectDoors(type, draft) {
 
 // Storleken i spelet: modellens anpassning till rutan gånger lite tillväxt per nivå
 function levelMulOf(type, level) {
-  if (type === 'road' || type === 'stoneroad' || type === 'castle' || isWallType(type)) return 1;
+  if (type === 'road' || type === 'stoneroad' || type === 'castle' || type === 'gate' || isWallType(type)) return 1;
   return 1 + (level - 1) * (BUILD_DEFS[type]?.size ? 0.01 : 0.025);
 }
 function applyBuildingScale(group) {

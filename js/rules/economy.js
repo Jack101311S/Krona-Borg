@@ -81,7 +81,7 @@ function getBuildingTileEffect(x, y, overrideLevel = null, s = state) {
     if (bonus) synergi.push(`+${goods(bonus)} vete från ${soilName(tile).toLowerCase()}`);
     let mills = 0, water = 0;
     for (const nb of adj) {
-      if (nb.terrain === 'water') { bonus += PROD.farm.waterBonus; water++; }
+      if (nb.terrain === 'water' && !nb.moat) { bonus += PROD.farm.waterBonus; water++; }
       if (nb.building && !nb.building.build && nb.building.type === 'mill') { bonus += PROD.farm.millBonus; mills++; }
     }
     const wellN = wellsCovering(listWells(s), x, y);
@@ -185,11 +185,14 @@ function getBuildingTileEffect(x, y, overrideLevel = null, s = state) {
     lines.push(`${dmg} pilskada · Räckvidd ${range} rutor · Underhåll ${goods(TOWER_STATS.upkeep)} guld/årstid`);
   } else if (b.type === 'wall') {
     lines.push(`Skyddsmur med ${maxHp} HP`);
+  } else if (b.type === 'gate') {
+    lines.push(`Port med ${maxHp} HP`);
+    lines.push(s.enemies?.length ? 'Gallret är nere, bara ditt folk släpps igenom' : 'Öppen, gallret fälls när vikingar har landstigit');
   } else if (b.type === 'woodwall') {
     lines.push(`Trämur med ${maxHp} HP · kan byggas om till stenmur`);
   } else if (b.type === 'road') {
     let conn = 0;
-    for (const nb of adj) if (nb.building && (nb.building.type === 'road' || nb.building.type === 'castle')) conn++;
+    for (const nb of adj) if (nb.building && (isPassage(nb.building.type) || nb.building.type === 'castle')) conn++;
     lines.push(getRoadLinked(s).has(`${x},${y}`) ? 'Leder till borgen' : 'Leder inte till borgen än');
     if (lvl > 1) lines.push('Folk går snabbare och vägen tål mer');
   }
@@ -304,7 +307,7 @@ function computeEconomy(s = state) {
       } else if (b.type === 'farm') {
         let bonus = soilBonus(t);
         for (const nb of adj) {
-          if (nb.terrain === 'water') bonus += PROD.farm.waterBonus;
+          if (nb.terrain === 'water' && !nb.moat) bonus += PROD.farm.waterBonus;
           if (nb.building && !nb.building.build && nb.building.type === 'mill') bonus += PROD.farm.millBonus;
         }
         bonus += wellsCovering(wells, x, y) * PROD.farm.wellBonus;
@@ -709,7 +712,7 @@ function evacuateTile(x, y) {
     if (!to) continue;
     Object.assign(o, { x: to.x, y: to.y, fx: to.x, fy: to.y, mt: 0, md: 0 });
   }
-  const dry = t => !isWading(t) && !blockedTerrain(t) && (!t.building || t.building.type === 'road');
+  const dry = t => !isWading(t) && !blockedTerrain(t) && (!t.building || isPassage(t.building.type));
   for (const v of villagers) {
     const onIt = Math.floor(v.gx) === x && Math.floor(v.gy) === y;
     // Den som var på väg över bron väljer en ny väg
@@ -741,7 +744,8 @@ function isDeep(t, s = state) {
   if (!shallow) {
     shallow = new Set();
     // Utgår från riktigt land, så att en bro inte gör vattnet bortom den grunt
-    let edge = s.tiles.flat().filter(l => l.terrain !== 'water' && l.terrain !== 'bridge');
+    // och räknar vallgraven som land, så att djupet i havet inte ändras när man gräver
+    let edge = s.tiles.flat().filter(l => l.moat || (l.terrain !== 'water' && l.terrain !== 'bridge'));
     for (let d = 0; d < SHALLOW_REACH; d++) {
       const next = [];
       for (const from of edge) {
@@ -760,6 +764,8 @@ function isDeep(t, s = state) {
 }
 // Den som står här vadar. En bro under bygge räknas också som vatten.
 const isWading = t => t?.terrain === 'water';
+// Hav, sjö eller flod. I vallgraven går det inte att fiska eller lägga till, och den vattnar inga åkrar.
+const isOpenWater = t => Boolean(t && !t.moat && (t.terrain === 'water' || t.terrain === 'bridge'));
 const BRIDGE_COST = { wood: 3 };
 const STONE_BRIDGE_COST = { gold: 1, stone: 3 };
 const isRoadBuild = id => id === 'road' || id === 'stoneroad';
@@ -787,7 +793,7 @@ function tooFarFromRoad(def, tile) {
     if (!row) continue;
     for (let dx = -rest; dx <= rest; dx++) {
       const b = row[tile.x + dx]?.building;
-      if (b && (b.type === 'road' || b.type === 'castle')) return false;
+      if (b && (isPassage(b.type) || b.type === 'castle')) return false;
     }
   }
   return true;
@@ -848,6 +854,8 @@ function canBuildOn(def, tile) {
   }
   if (tile?.chop) return false;
   if (def?.id === 'stoneroad' && isWoodRoad(tile) && !(state && enemyAt(tile.x, tile.y))) return true;
+  if (def?.id === 'gate' && canBecomeGate(tile) && !(state && enemyAt(tile.x, tile.y))) return true;
+  if (def?.id === 'moat' && tile.terrain !== 'grass') return false;
   if (isRoadBuild(def?.id) && state && tile.terrain === 'water') {
     // En bro måste börja vid land och byggs sedan ruta för ruta ut över vattnet
     return !tile.building && !isDeep(tile) && !enemyAt(tile.x, tile.y)
@@ -864,7 +872,7 @@ function canBuildOn(def, tile) {
       const t = state.tiles[y]?.[x];
       return t && !t.building && !t.chop && !BLOCKED_TERRAIN.includes(t.terrain) && !enemyAt(x, y);
     });
-    const waterOk = cells.some(([x, y]) => neighbors(x, y).some(nb => nb.terrain === 'water' || nb.terrain === 'bridge'));
+    const waterOk = cells.some(([x, y]) => neighbors(x, y).some(isOpenWater));
     return landOk && waterOk;
   }
   // === KRONA-STAD END: CAN_BUILD ===
@@ -879,7 +887,7 @@ function canBuildOn(def, tile) {
   if (def.id === 'quarry' && !hasTerrainNeighbor(tile.x, tile.y, 'mountain')) return false;
   if (def.id === 'lumber' && !hasTerrainInRange(tile.x, tile.y, 'forest')) return false;
   // === KRONA-MAT START: CAN_BUILD ===
-  if (def.id === 'fishery' && !neighbors(tile.x, tile.y).some(nb => nb.terrain === 'water' || nb.terrain === 'bridge')) return false;
+  if (def.id === 'fishery' && !neighbors(tile.x, tile.y).some(isOpenWater)) return false;
   // === KRONA-MAT END: CAN_BUILD ===
   // === KRONA-JARN START: CAN_BUILD ===
   if (def.id === 'ironmine' && !hasTerrainNeighbor(tile.x, tile.y, 'ironhill')) return false;
@@ -1060,7 +1068,7 @@ function clearTerrain(x, y) {
 }
 
 function canRotateType(type) {
-  return Boolean(type) && type !== 'road' && !isWallType(type) && type !== 'part';
+  return Boolean(type) && !isPassage(type) && !isWallType(type) && type !== 'moat' && type !== 'part';
 }
 
 function buildingYaw(rot) {
@@ -1127,6 +1135,47 @@ function isWoodRoad(tile) {
   const b = tile?.building;
   return Boolean(b && b.type === 'road' && (b.level || 1) < 2 && !b.build);
 }
+// En färdig väg eller mur kan göras om till port
+function canBecomeGate(tile) {
+  const b = tile?.building;
+  if (!b || b.build || tile.terrain === 'water' || tile.terrain === 'bridge') return false;
+  return b.type === 'road' || isWallType(b.type);
+}
+// Åt vilket håll porten släpper igenom: 0 längs y, 1 längs x. Den ställer sig efter murarna och vägen runt den.
+function gateAxis(x, y) {
+  const at = (dx, dy) => state?.tiles[y + dy]?.[x + dx]?.building?.type;
+  const count = (dx, dy, ok) => [-1, 1].filter(k => ok(at(dx * k, dy * k))).length;
+  const wall = type => isWallType(type) || type === 'tower' || type === 'gate';
+  const road = type => type === 'road';
+  return 2 * (count(0, 1, wall) - count(1, 0, wall)) + count(1, 0, road) - count(0, 1, road) > 0 ? 1 : 0;
+}
+// Vallgrav: marken blir grunt vatten som går att vada i och bygga bro över, precis som en flod
+function digMoat(t) {
+  Object.assign(t, { building: null, terrain: 'water', river: true, moat: true });
+  walkCache.delete(state.tiles);
+  bumpRaidWalk();
+}
+const MOAT_FILL_COST = { gold: 1 };
+function fillMoat(x, y) {
+  const t = state.tiles[y]?.[x];
+  if (!t?.moat || t.terrain !== 'water' || t.building) return false;
+  if (!canAfford(MOAT_FILL_COST)) {
+    showToast('För lite guld');
+    return false;
+  }
+  payCost(MOAT_FILL_COST);
+  t.terrain = 'grass';
+  delete t.river;
+  delete t.moat;
+  walkCache.delete(state.tiles);
+  bumpRaidWalk();
+  if (simQuiet) return true;
+  spawnBurst(x, y, '#9a6a38', 14);
+  sound.build();
+  saveGame(true);
+  updateUI();
+  return true;
+}
 function placeBuilding(x, y, buildId) {
   const def = BUILD_DEFS[buildId];
   const tile = state.tiles[y][x];
@@ -1166,7 +1215,7 @@ function placeBuilding(x, y, buildId) {
     const facing = [[0, 1], [1, 0], [0, -1], [-1, 0]]; // åt vilket håll bryggan pekar vid vridning 0–3
     const wet = r => {
       const nb = state.tiles[y + facing[r][1]]?.[x + facing[r][0]];
-      return Boolean(nb && (nb.terrain === 'water' || nb.terrain === 'bridge'));
+      return isOpenWater(nb);
     };
     if (!wet(rot)) rot = [0, 1, 2, 3].find(wet) ?? rot;
   }
@@ -1180,9 +1229,10 @@ function placeBuilding(x, y, buildId) {
     }
   }
   // Soldater flyttar undan innan rutorna blir upptagna
-  if (!simQuiet) for (const [px, py] of cells) vacateUnitsForBuild(px, py);
+  if (!simQuiet && buildId !== 'gate') for (const [px, py] of cells) vacateUnitsForBuild(px, py);
   const src = payCost(cost, { x, y });
   bumpRaidWalk();
+  const was = tile.building; // porten kan ersätta en väg eller mur
   tile.building = {
     type: buildId,
     level: 1,
@@ -1207,6 +1257,7 @@ function placeBuilding(x, y, buildId) {
   for (const [px, py] of cells.slice(1)) state.tiles[py][px].building = { type: 'part', at: { x, y }, level: 1, hp: 1, maxHp: 1 };
   // Borgen står direkt, allt annat måste byggas
   if (buildId !== 'castle') tile.building.build = newConstruction(x, y, buildId, src);
+  if (was) tile.building.build.was = was;
 
   if (buildId === 'castle') {
     state.castle = { x, y };
@@ -1227,6 +1278,7 @@ function placeBuilding(x, y, buildId) {
   updateUI();
   showToast(buildId === 'castle'
     ? 'Borgen står. Skövla skog för trä, sedan åker och stuga.'
+    : buildId === 'moat' ? 'Vallgrav påbörjad. Invånare gräver.'
     : `${def.name} påbörjad. Invånare bär dit material.`);
   return true;
 }
@@ -1387,7 +1439,7 @@ function newConstruction(x, y, type, src = null) {
     n: state.buildCount,
     from: from.building.type,
     src: { x: from.x, y: from.y }, // därifrån bärs materialet
-    trips: small ? 1 : Math.max(1, Math.min(4, Math.ceil(heavy / 8))),
+    trips: type === 'moat' ? 0 : small ? 1 : Math.max(1, Math.min(4, Math.ceil(heavy / 8))),
     delivered: 0,
     work,
     workLeft: work,
@@ -1413,8 +1465,10 @@ function buildSites(s = state) {
   return s.tiles.flat().filter(t => t.building?.build).sort((a, b) => a.building.build.n - b.building.build.n);
 }
 function finishBuilding(t) {
+  const type = t.building.type;
   delete t.building.build;
-  if (t.terrain === 'water') {
+  if (type === 'moat') digMoat(t);
+  else if (t.terrain === 'water') {
     t.terrain = 'bridge';
     walkCache.delete(state.tiles); // nu går det att gå här
     bumpRaidWalk();
@@ -1423,7 +1477,7 @@ function finishBuilding(t) {
   rebuildVillagers(state);
   if (simQuiet) return;
   spawnBurst(t.x, t.y, '#4ade80', 16);
-  const doneName = t.building.type === 'road' && t.building.level > 1 ? 'Stenväg' : BUILD_DEFS[t.building.type].name;
+  const doneName = type === 'road' && t.building.level > 1 ? 'Stenväg' : BUILD_DEFS[type].name;
   spawnFloatingText(t.x, t.y, `${doneName} klar`, '#86efac');
   sound.build();
   saveGame(true);
@@ -1782,12 +1836,13 @@ function jobOverview() {
 function getRoadLinked(s = state) {
   const linked = new Set();
   if (!s.castle) return linked;
-  const queue = [s.tiles[s.castle.y][s.castle.x]];
+  // Alla borgens rutor räknas, inte bara hörnrutan
+  const queue = footprint(s.castle.x, s.castle.y, 'castle', s.tiles[s.castle.y][s.castle.x].building?.rot).map(([x, y]) => s.tiles[y][x]);
   const seen = new Set(queue);
   for (let i = 0; i < queue.length; i++) {
     for (const nb of neighbors(queue[i].x, queue[i].y)) {
       linked.add(`${nb.x},${nb.y}`);
-      if (nb.building && nb.building.type === 'road' && !nb.building.build && !seen.has(nb)) {
+      if (nb.building && isPassage(nb.building.type) && (!nb.building.build || nb.building.build.was?.type === 'road') && !seen.has(nb)) {
         seen.add(nb);
         queue.push(nb);
       }
