@@ -10,10 +10,13 @@
    Var något ska stå avgörs av botSpot: varje ruta får poäng av byggnadens egen poängfunktion.
    ============================================================================ */
 // BALANS: nivåerna skiljer bara i hur fort och hur hårt datorn spelar, aldrig i reglerna.
+// Inget styrs av klockan: datorn anfaller när byn är stor nog, soldaterna räcker och den tror att den vinner.
+// nerve är hur mycket starkare än motståndaren den vill vara först, 1 är djärvast.
+// maxPop * share måste räcka till guard + BOT_CREW.least soldater, annars anfaller nivån aldrig.
 const BOT_LEVELS = {
-  easy:   { name: 'Lugn', think: 9, sites: 2, maxPop: 60, tax: 15, festDays: 12, guard: 4, army: 12, share: 0.16, boomTurn: 90, probeTurn: 75, siegeTurn: 125, restTurns: 26, probes: true },
-  normal: { name: 'Listig', think: 5, sites: 4, maxPop: 110, tax: 25, festDays: 5, guard: 5, army: 26, share: 0.24, boomTurn: 82, probeTurn: 54, siegeTurn: 88, restTurns: 16, probes: true },
-  hard:   { name: 'Skoningslös', think: 3, sites: 7, maxPop: 170, tax: 40, festDays: 2, guard: 6, army: 42, share: 0.32, boomTurn: 86, probeTurn: 43, siegeTurn: 62, restTurns: 9, probes: false }
+  easy:   { name: 'Lugn', think: 9, sites: 2, maxPop: 60, tax: 15, festDays: 12, guard: 4, army: 12, share: 0.2, nerve: 1.6 },
+  normal: { name: 'Listig', think: 5, sites: 4, maxPop: 110, tax: 25, festDays: 5, guard: 5, army: 26, share: 0.24, nerve: 1.25 },
+  hard:   { name: 'Skoningslös', think: 3, sites: 7, maxPop: 170, tax: 40, festDays: 2, guard: 6, army: 42, share: 0.32, nerve: 1 }
 };
 const BOT_REACH = 24;          // så långt från borgen letar den byggplatser (rutor)
 const BOT_KEEP = 2;            // rutorna närmast borgen hålls fria för torn och soldater
@@ -47,10 +50,16 @@ function botDistance(ok) {
 // Borgen ska ha åkermark, skog, sten, järn och hav inom räckhåll. Järnet avgör om det blir några soldater.
 function botPlaceCastle() {
   const n = CONFIG.gridSize;
-  const rock = botDistance(t => t.terrain === 'mountain');
-  const iron = botDistance(t => t.terrain === 'ironhill');
   const sea = botDistance(isOpenWater);
   const reach = floodDistances(Math.floor(n / 2), Math.floor(n / 2));
+  // Berg på andra sidan vattnet räknas bara om det inte finns något på det egna landet: då behövs en bro
+  const hills = edge => {
+    const all = state.tiles.flat().filter(t => t.terrain === edge);
+    const own = all.filter(t => neighbors(t.x, t.y).some(nb => reach[nb.y][nb.x] !== Infinity));
+    const use = new Set(own.length ? own : all);
+    return botDistance(t => use.has(t));
+  };
+  const rock = hills('mountain'), iron = hills('ironhill');
   const spots = [];
   for (let y = 6; y < n - 7; y += 2) for (let x = 6; x < n - 7; x += 2) {
     if (reach[y][x] === Infinity) continue;
@@ -115,10 +124,11 @@ const botService = type => t => {
 };
 for (const type of ['church', 'well', 'tavern', 'park', 'bathhouse', 'square']) BOT_SCORE[type] = botService(type);
 
+const BOT_EDGE = { quarry: 'mountain', ironmine: 'ironhill' }; // berget som byggnaden måste stå intill
 function botSpot(type) {
   const c = botCastle();
   const score = BOT_SCORE[type] || (t => -botGap(t) - soilBonus(t) * 0.5);
-  const edge = { quarry: 'mountain', ironmine: 'ironhill' }[type];
+  const edge = BOT_EDGE[type];
   const reach = edge || type === 'harbor' || type === 'fishery' ? BOT_REACH * 2 : BOT_REACH;
   const airy = (FLAMMABLE[type] ?? 1) > 0.3 && type !== 'farm' && type !== 'mill';
   const spots = [];
@@ -150,13 +160,57 @@ function botRoadTo(t) {
   return spot ? [spot] : [];
 }
 
+// Närmaste vägen till ett berg på andra sidan vattnet. Ger vattenrutorna som behöver en bro, i ordning från borgen.
+function botCrossing(edge) {
+  const c = botCastle();
+  const cost = new Map(), came = new Map();
+  const start = state.tiles[c.y][c.x];
+  const ring = [[start]]; // rutorna efter vad det kostar att nå dem
+  cost.set(start, 0);
+  for (let d = 0; d < ring.length; d++) for (const t of ring[d] || []) {
+    if (cost.get(t) !== d) continue;
+    if ((t.terrain === 'grass' || t.terrain === 'forest') && !t.building && isNextTo(t, nb => nb.terrain === edge) && !hillFull(t.x, t.y)) {
+      const path = [];
+      for (let at = t; at; at = came.get(at)) if (at.terrain === 'water' && !at.building) path.unshift(at);
+      return path;
+    }
+    for (const nb of neighbors(t.x, t.y)) {
+      if (isDeep(nb) || nb.moat || isRock(nb) || Math.max(Math.abs(nb.x - c.x), Math.abs(nb.y - c.y)) > BOT_REACH * 2) continue;
+      const to = d + (nb.terrain === 'water' && !nb.building ? 6 : 1); // hellre en omväg på land än en lång bro
+      if (to >= (cost.get(nb) ?? Infinity)) continue;
+      cost.set(nb, to);
+      came.set(nb, t);
+      (ring[to] = ring[to] || []).push(nb);
+    }
+  }
+  return [];
+}
+
+// Står det bara skog runt berget fälls ett träd, så att gruvan får plats. Ger false om inget sådant berg går att nå.
+function botClearFor(edge) {
+  const c = botCastle();
+  const dist = floodDistances(c.x, c.y);
+  const trees = tilesInChebyshev(c.x, c.y, BOT_REACH * 2)
+    .filter(t => t.terrain === 'forest' && !t.building && dist[t.y][t.x] !== Infinity && isNextTo(t, nb => nb.terrain === edge) && !hillFull(t.x, t.y));
+  if (!trees.length) return false;
+  if (trees.some(t => t.chop)) return true;
+  trees.sort((a, b) => botGap(a) - botGap(b));
+  startChop(trees[0].x, trees[0].y);
+  return true;
+}
+
 /* --- Arbete och skatt --- */
 const botCount = type => state.tiles.flat().filter(t => t.building?.type === type).length;
 const botDone = type => state.tiles.flat().filter(t => t.building?.type === type && !t.building.build).length;
 const botStock = key => (state[key] || 0) + goodsOutside(key).piles;
 
-// Först växer byn, sedan rustas det. En stor by kan börja tidigare.
-const botBooming = () => state.turn < botLevel().boomTurn && state.pop < botLevel().maxPop * 0.5;
+// Först växer byn, sedan rustas det. Har den slutat växa rustas det ändå.
+const BOT_STALL_DAYS = 12;
+const botBooming = () => {
+  const mind = botMind();
+  if (!mind.grew || state.pop > mind.grew.pop) mind.grew = { pop: state.pop, turn: state.turn };
+  return state.pop < botLevel().maxPop * 0.5 && state.turn - mind.grew.turn < BOT_STALL_DAYS;
+};
 
 function botRunWork() {
   const autumn = CONFIG.seasons[state.seasonIdx].id === 'autumn';
@@ -320,7 +374,15 @@ function botBuild() {
       else if (spot?.road) {
         for (const p of botRoadTo(spot.road)) if (left('wood') >= 1 && placeBuilding(p.x, p.y, 'road')) purse.wood--;
         tried.add(type);
-      } else tried.add(type); // ingen plats på den här kartan
+      } else {
+        if (BOT_EDGE[type] && !botClearFor(BOT_EDGE[type])) {
+          for (const p of botCrossing(BOT_EDGE[type])) {
+            if (left('wood') < BRIDGE_COST.wood || !placeBuilding(p.x, p.y, 'road')) break;
+            purse.wood -= BRIDGE_COST.wood;
+          }
+        }
+        tried.add(type); // ingen plats just nu, eller inte alls på den här kartan
+      }
       if (done) sites++;
       if (!done) continue;
     }
@@ -396,8 +458,6 @@ function botLearnReport(result) {
   if (lost >= 0.99) foe.size = Math.max(was * 1.2, sent * 0.7);
   else foe.size = Math.max(1, sent * (0.25 + lost * 1.1));
   foe.seen = state.turn;
-  // Gick det lätt slår den till igen snart, annars bygger den upp sig först
-  botMind().nextRaid = state.turn + (lost < 0.25 ? Math.ceil(botLevel().restTurns / 2) : botLevel().restTurns);
 }
 
 // Motståndarens soldater som har varit här: de som stupade försvarar inte sin egen borg längre
@@ -405,7 +465,6 @@ function botLearnVisit(sent, survived) {
   const foe = botFoe();
   // De som stupade här fattas där hemma, men några vaktar alltid borgen
   foe.size = Math.max(5, foe.size - (sent - survived) * 0.4);
-  if (survived < sent / 2) botMind().nextRaid = Math.min(botMind().nextRaid ?? Infinity, state.turn + 2);
 }
 
 function botRaid() {
@@ -414,7 +473,7 @@ function botRaid() {
   mind.raidTurn = state.turn;
   const foe = botFoe();
   if (state.turn > foe.seen) foe.size += 0.06; // motståndaren bygger också upp sig
-  if (state.turn < Math.max(L.probeTurn, mind.nextRaid || 0)) return;
+  if (botBooming()) return;
   if (awayRaids().length > 1 || state.enemies.length || state.rivalRaids?.length || !finishedHarbors().length) return;
   // Vikingarna får inte komma till ett tomt hem
   const vikings = getNextRaidTurnInfo().turnsLeft;
@@ -425,10 +484,10 @@ function botRaid() {
   // Den som försvarar har övertaget: utan rustning krävs ungefär dubbelt så många
   const edge = 2 - 0.6 * fit.filter(u => u.armored).length / Math.max(1, fit.length);
   let mission, size;
-  if (state.turn >= L.siegeTurn && (foe.seen || !L.probes) && ready >= Math.min(RIVAL.maxUnits, Math.max(BOT_CREW.siege, foe.size * edge + 2))) { mission = 'castle'; size = ready; }
-  else if (awayRaids().length || (!foe.seen && !L.probes)) return; // en mindre räd åt gången, men borgen stormas så fort styrkan räcker
+  if (foe.seen && ready >= Math.min(RIVAL.maxUnits, Math.max(BOT_CREW.siege, foe.size * edge * L.nerve + 2))) { mission = 'castle'; size = ready; }
+  else if (awayRaids().length) return; // en mindre räd åt gången, men borgen stormas så fort styrkan räcker
   else if (!foe.seen) { mission = 'loot'; size = Math.min(ready, BOT_CREW.probe); }
-  else if (ready >= foe.size * 1.2 + 2) {
+  else if (ready >= foe.size * 1.2 * L.nerve + 2) {
     const kinds = ['burn', 'loot', 'kidnap'];
     mission = kinds[(mind.raids || 0) % kinds.length];
     size = Math.min(ready, Math.ceil(foe.size * 1.4 + 3));
