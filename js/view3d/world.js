@@ -39,6 +39,8 @@ function turnedMask(mask, yaw) {
   return out;
 }
 
+// Hur långt ned lyftkranarnas last hänger i mitten, och hur mycket den hissas
+const CRANE_DROP = { harbor: [0.6, 0.2] };
 // Byggnader över flera rutor: rök och lågor sitter långt från mitten och måste vridas med huset
 const TURNED_SOURCES = new Set(['townhouse', 'manor']);
 function sourceSpot(group, source) {
@@ -71,14 +73,16 @@ function animateBuildings(group, t, dt) {
       const goal = !u.cell || gateOpen(u.cell.gx, u.cell.gy) ? GRATE_OPEN : 1;
       m.mesh.scale.y += (goal - m.mesh.scale.y) * Math.min(1, dt * (goal === 1 ? 5 : 3));
     }
+    else if (m.kind === 'tread') m.mesh.rotation.z = Math.sin(t * 0.8 + own) * 2.6; // går i takt med lasten
     else if (m.kind === 'saw') m.mesh.position.y = m.y + Math.sin(t * 6 + own) * 0.038 * Math.min(1, Math.max(0, Math.sin(t * 0.7 + own) * 3 + 1.5));
     else {
       // Lyftkranen: blocket hissas upp och ner och gungar lite
-      const drop = 0.22 + Math.sin(t * 0.8 + own) * 0.09;
+      const [hang, lift] = CRANE_DROP[u.type] || [0.22, 0.09];
+      const drop = hang + Math.sin(t * 0.8 + own) * lift;
       const sway = Math.sin(t * 1.7 + own) * 0.07;
       m.mesh.rotation.z = sway;
       if (m.kind === 'rope') m.mesh.scale.y = drop;
-      else m.mesh.position.set(Math.sin(sway) * drop, m.y + 0.22 - Math.cos(sway) * drop, m.z);
+      else m.mesh.position.set(m.x + Math.sin(sway) * drop, m.y + 0.22 - Math.cos(sway) * drop, m.z);
     }
   }
   const s = group.scale.x, base = group.position;
