@@ -67,6 +67,11 @@ function headless() {
   woods.play(60);
   check('datorn röjer skog för att komma åt järnet', woods.run('botCount("ironmine")') > 0);
 
+  // På den här ön ligger allt järn på andra sidan vattnet
+  const north = computer(33, 'hard', 271327);
+  north.play(60);
+  check('datorn bygger en bro till järnet', north.run('botDone("ironmine")') > 0);
+
   // Sparfilen ska vara liten och ge samma rike tillbaka
   const save = hard.run('botPack()');
   const twin = computer(2, 'easy');
@@ -78,6 +83,9 @@ function headless() {
   // En stark här går till anfall, och tror den på ett starkt försvar stannar den hemma
   const arm = n => twin.run('n => { state.bot.level = "hard"; state.turn = 90; state.enemies = []; state.rivalRaids = []; state.awayRaids = []; state.outbox = []; state.bot.raidTurn = 0; state.bot.nextRaid = 0; state.units = []; for (let i = 0; i < n; i++) addUnit("sword"); }')(n);
   const raid = foe => twin.run('foe => { state.bot.foe = foe; botRaid(); return takeOutbox()[0] || null; }')(foe);
+  arm(27);
+  const first = raid({ size: 4, seen: 0 });
+  check('första räden är liten, som förvarning', first?.mission === 'loot' && first.units.length === 7, first && `${first.mission}, ${first.units.length} soldater`);
   arm(27);
   const siege = raid({ size: 6, seen: 80 });
   check('mot en svag motståndare stormas borgen', siege?.mission === 'castle' && siege.units.length >= 12, siege && `${siege.units.length} soldater`);
