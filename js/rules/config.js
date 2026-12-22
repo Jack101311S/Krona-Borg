@@ -306,6 +306,28 @@ const BUILD_DEFS = {
     popCap: 0,
     size: [2, 2]
   },
+  teamster: {
+    id: 'teamster',
+    cat: 'storage',
+    name: 'Teamster',
+    shortDesc: 'Två personer flyttar varor mellan lager, marknader och hamn. Till fots först, sedan med släpkärra och till sist med häst och vagn. Tar 2×1 rutor.',
+    get yieldText() { return `${GEAR[0].load}–${GEAR[2].load} varor/tur`; },
+    cost: { gold: 5, wood: 15, stone: 5 },
+    maxHp: 120,
+    popCap: 0,
+    size: [2, 1]
+  },
+  stable: {
+    id: 'stable',
+    cat: 'storage',
+    name: 'Stall',
+    get shortDesc() { return `Börjar med två hästar och föder upp fler åt Teamstern. Hästarna äter vete och äpplen. Tar 2×2 rutor.`; },
+    get yieldText() { return `${HERD_CAP.stable} hästar`; },
+    cost: { gold: 20, wood: 20, stone: 5 },
+    maxHp: 140,
+    popCap: 0,
+    size: [2, 2]
+  },
   smokehouse: {
     id: 'smokehouse',
     cat: 'food',

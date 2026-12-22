@@ -46,6 +46,8 @@ function svgIcon(name, size = 20) {
     // === KRONA-MAT START: SVG ===
     fishery: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M4 12c4-5 8-5 12 0-4 5-8 5-12 0Z" fill="#38bdf8" stroke="#0c4a6e" stroke-width="1.7"/><path d="M16 12l5-3v6l-5-3Z" fill="#0ea5e9" stroke="#0c4a6e" stroke-width="1.5"/><circle cx="8" cy="12" r="1.2" fill="#0c4a6e"/></svg>`,
     orchard: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M12 21V11" stroke="#92400e" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="9" r="6.2" fill="#4d7c0f" stroke="#365314" stroke-width="1.6"/><circle cx="9.2" cy="8.2" r="1.5" fill="#dc2626"/><circle cx="14" cy="10" r="1.4" fill="#ef4444"/><circle cx="12.5" cy="6.5" r="1.2" fill="#f87171"/></svg>`,
+    teamster: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M3 8h13l5-3" stroke="#422006" stroke-width="2" stroke-linecap="round"/><rect x="3" y="8" width="13" height="5.500" fill="#b9803a" stroke="#422006" stroke-width="1.6"/><circle cx="9.500" cy="16" r="5" fill="#d6a35c" stroke="#422006" stroke-width="1.8"/><path d="M9.500 11v10M4.500 16h10" stroke="#422006" stroke-width="1.4"/><circle cx="6.500" cy="6" r="2.200" fill="#e3d4ae" stroke="#422006" stroke-width="1.3"/><circle cx="11.500" cy="6" r="2.200" fill="#e3d4ae" stroke="#422006" stroke-width="1.3"/></svg>`,
+    stable: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M7 21c0-5 .5-7 2.500-9L5 14.500 3 12l6-6.500 1-3 2.500 2.500C17 6 20 10 20 21z" fill="#8a5a34" stroke="#2f2018" stroke-width="1.6" stroke-linejoin="round"/><path d="M12.500 5C17 6 20 10 20 21h-3.500c0-6-1-10-4-13z" fill="#2f2018"/><circle cx="9.500" cy="8" r=".9" fill="#f8fafc"/></svg>`,
     pasture: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><ellipse cx="12" cy="14" rx="6.5" ry="4.2" fill="#f8fafc" stroke="#334155" stroke-width="1.6"/><circle cx="17.2" cy="12.2" r="2.4" fill="#e2e8f0" stroke="#334155" stroke-width="1.4"/><path d="M7 18v2.5M11 18.5V21M13.5 18.5V21M17 17.5v2.5" stroke="#334155" stroke-width="1.8" stroke-linecap="round"/></svg>`,
     well: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><ellipse cx="12" cy="18" rx="7" ry="3.2" fill="#94a3b8" stroke="#1e293b" stroke-width="1.6"/><path d="M6 18V11h12v7" fill="#cbd5e1" stroke="#1e293b" stroke-width="1.6"/><path d="M5 11h14" stroke="#1e293b" stroke-width="1.8"/><path d="M7 7h10l-2 4H9L7 7Z" fill="#eab308" stroke="#854d0e" stroke-width="1.5"/><path d="M12 7V4.5" stroke="#78350f" stroke-width="1.8"/></svg>`,
     fish: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M3 12c5-6 10-6 14 0-4 6-9 6-14 0Z" fill="#7dd3fc" stroke="#0369a1" stroke-width="1.7"/><path d="M17 12l5-4v8l-5-4Z" fill="#0ea5e9" stroke="#0369a1" stroke-width="1.5"/><circle cx="8" cy="11.2" r="1.15" fill="#0c4a6e"/></svg>`,
@@ -153,6 +155,7 @@ function bindRecruitButtons(root) {
   root.querySelector('[data-buy-person]')?.addEventListener('click', buyPerson);
   root.querySelectorAll('[data-recruit]').forEach(btn => btn.addEventListener('click', () => recruit(btn.dataset.recruit)));
   // === KRONA-JARN START: BIND_CRAFT ===
+  root.querySelectorAll('[data-gear]').forEach(btn => btn.addEventListener('click', () => buyGear(...btn.dataset.gear.split(',').map(Number))));
   root.querySelectorAll('[data-craft]').forEach(btn => btn.addEventListener('click', () => {
     const [sx, sy, craft] = btn.dataset.craft.split(',');
     const bld = state.tiles[Number(sy)]?.[Number(sx)]?.building;
@@ -493,10 +496,10 @@ function demolishBuilding(x, y) {
   if (!b || b.type === 'castle') return;
   const def = BUILD_DEFS[b.type];
   // Man får tillbaka hälften när man river
-  addGoods('gold', Math.floor((def.cost.gold || 0) * 0.5));
-  addGoods('wood', Math.floor((def.cost.wood || 0) * 0.5));
-  addGoods('stone', Math.floor((def.cost.stone || 0) * 0.5));
-  salvageGoods(b);
+  addGoods('gold', Math.floor((def.cost.gold || 0) * 0.5), tile);
+  addGoods('wood', Math.floor((def.cost.wood || 0) * 0.5), tile);
+  addGoods('stone', Math.floor((def.cost.stone || 0) * 0.5), tile);
+  salvageGoods(b, tile);
   removeBuildingAt(x, y);
   recalcPop(state);
   rebuildVillagers(state);
@@ -537,7 +540,7 @@ function resourceSheetHtml(key, econ) {
         <button type="button" class="close-x" id="sheetCloseBtn">&times;</button>
       </div>
       <div class="stat-grid">
-        <div class="stat-box"><div class="stat-label">I lagret</div><div class="stat-num">${have}</div></div>
+        <div class="stat-box"><div class="stat-label">I alla lager</div><div class="stat-num">${have}</div></div>
         <div class="stat-box"><div class="stat-label">Lagertak</div><div class="stat-num">${cap == null ? '–' : cap}</div></div>
         <div class="stat-box"><div class="stat-label">Förändring/årstid</div><div class="stat-num ${net >= 0 ? 'pos' : 'neg'}">${sign(net)}</div></div>
         ${inc != null ? `<div class="stat-box"><div class="stat-label">Kommer in/årstid</div><div class="stat-num pos">${sign(inc)}</div></div>` : ''}
@@ -885,7 +888,7 @@ function openTileSheet(x, y) {
 
     ${JOBS[b.type] ? staffControls(x, y) : ''}
     ${b.type === 'harbor' ? tradeSection(tradeGoodIds()) : ''}
-    ${b.type === 'market' ? festButton(x, y) : ''}
+    ${MARKET_SIZE[b.type] ? festButton(x, y) : ''}
 
     <div class="effect-compare">
       <div class="effect-card">
@@ -899,6 +902,7 @@ function openTileSheet(x, y) {
     ${HOME_TYPES[b.type] ? houseFolkHtml(b) : ''}
     ${b.type === 'castle' ? personButton() : ''}
     ${b.type === 'barracks' ? `<div class="sheet-sub">${withResIcons(recruitHelp())}</div><div class="action-row">${recruitButtons()}</div>` : ''}
+    ${b.type === 'teamster' ? gearHtml(x, y) : ''}
     ${b.type === 'smithy' ? `<div class="sheet-sub">Smeden gör ${({ tools: 'verktyg', weapons: 'vapen', armor: 'rustning' }[b.craft || 'tools'])}. Kräver järn och träkol.</div>
       <div class="action-row">
         <button type="button" class="act-btn ${(b.craft || 'tools') === 'tools' ? 'primary' : ''}" data-craft="${x},${y},tools">${svgIcon('tools', 15)} Verktyg</button>
