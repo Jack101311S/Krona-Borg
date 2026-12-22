@@ -13,14 +13,15 @@ const THREE_DIR = process.env.THREE_DIR || '';
 const shotIdx = process.argv.indexOf('--shots');
 const shots = shotIdx >= 0 ? process.argv[shotIdx + 1] : null;
 const PROJECT = 'demo-krona';
-const DB = `http://127.0.0.1:9000`;
+const DB = 'http://127.0.0.1:9000';
+const NS = `${PROJECT}-default-rtdb`; // reglerna gäller bara projektets standarddatabas
 
 let failures = 0;
 const check = (name, ok, info = '') => {
   if (!ok) failures++;
   console.log(`${ok ? 'OK  ' : 'FAIL'} ${name}${info !== '' ? ` (${info})` : ''}`);
 };
-const admin = (sub, method = 'GET', body) => fetch(`${DB}/${sub}.json?ns=${PROJECT}`, { method, headers: { Authorization: 'Bearer owner' }, body: body === undefined ? undefined : JSON.stringify(body) }).then(r => r.json());
+const admin = (sub, method = 'GET', body) => fetch(`${DB}/${sub}.json?ns=${NS}`, { method, headers: { Authorization: 'Bearer owner' }, body: body === undefined ? undefined : JSON.stringify(body) }).then(r => r.json());
 
 (async () => {
   const emulator = spawn(process.execPath, [path.join(FIREBASE_DIR, 'node_modules/firebase-tools/lib/bin/firebase.js'), 'emulators:start', '--only', 'auth,database', '--project', PROJECT],
@@ -45,9 +46,19 @@ const admin = (sub, method = 'GET', body) => fetch(`${DB}/${sub}.json?ns=${PROJE
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] });
   try {
     await ready;
+    // Bilden ritas bara när den ska fotograferas: programvarurendering av flera sidor samtidigt tar annars all tid
+    const loaded = async page => {
+      await page.waitForFunction(() => window.View3D, null, { timeout: 60000 });
+      await page.evaluate(() => { const draw = View3D.render; View3D.render = () => {}; window.drawOnce = () => { for (let i = 0; i < 3; i++) draw(0.016); }; });
+    };
+    const photo = async (page, name) => {
+      if (!shots) return;
+      await page.evaluate(() => { drawOnce(); updateHud(); });
+      await page.screenshot({ path: path.join(shots, name) });
+    };
     const phone = async (label, start = url) => {
       const context = await browser.newContext({ viewport: { width: 390, height: 760 }, deviceScaleFactor: 1 });
-      await context.addInitScript(p => { window.KRONA_FIREBASE = { config: { apiKey: 'test', projectId: p, databaseURL: `http://127.0.0.1:9000?ns=${p}` }, emulator: { auth: 9099, database: 9000 } }; }, PROJECT);
+      await context.addInitScript(p => { window.KRONA_FIREBASE = { config: { apiKey: 'test', projectId: p, databaseURL: `http://127.0.0.1:9000?ns=${p}-default-rtdb` }, emulator: { auth: 9099, database: 9000 } }; }, PROJECT);
       await context.route('https://www.gstatic.com/firebasejs/**', route => route.fulfill({ body: fs.readFileSync(path.join(FIREBASE_DIR, 'node_modules/firebase', path.basename(route.request().url()))), contentType: 'text/javascript' }));
       if (THREE_DIR) {
         await context.route('**/cdn.jsdelivr.net/npm/three@0.160.0/**', route => route.fulfill({ body: fs.readFileSync(path.join(THREE_DIR, route.request().url().split('three@0.160.0/')[1])), contentType: 'text/javascript' }));
@@ -56,7 +67,7 @@ const admin = (sub, method = 'GET', body) => fetch(`${DB}/${sub}.json?ns=${PROJE
       page.on('pageerror', e => check(`inga fel hos ${label}`, false, e.message));
       page.on('console', m => { if (m.type() === 'warning' && !/GL|GPU/.test(m.text())) console.log(`     ${label}: ${m.text()}`); });
       await page.goto(start);
-      await page.waitForFunction(() => window.View3D, null, { timeout: 60000 });
+      await loaded(page);
       return page;
     };
     const press = (page, text) => page.locator('#lobbyButtons button', { hasText: text }).click();
@@ -81,13 +92,13 @@ const admin = (sub, method = 'GET', body) => fetch(`${DB}/${sub}.json?ns=${PROJE
     await a.click('#startNewBtn');
     const own = await a.evaluate(() => { saveGame(true); return localStorage.getItem(CONFIG.saveKey); });
     await a.reload();
-    await a.waitForFunction(() => window.View3D, null, { timeout: 60000 });
+    await loaded(a);
 
     // 1. Kö
     await a.click('#startMatchBtn');
-    if (shots) await a.screenshot({ path: path.join(shots, 'start.png') });
+    await photo(a, 'start.png');
     await press(a, 'Hitta en motståndare');
-    await a.waitForFunction(() => net, null, { timeout: 20000 });
+    await a.waitForFunction(() => Boolean(net), null, { timeout: 20000 });
     await b.click('#startMatchBtn');
     await press(b, 'Hitta en motståndare');
     await Promise.all([inMatch(a), inMatch(b)]);
@@ -102,13 +113,16 @@ const admin = (sub, method = 'GET', body) => fetch(`${DB}/${sub}.json?ns=${PROJE
     const outsider = await c.evaluate(async id => {
       await connectNet();
       const no = async p => { try { await p; return false; } catch (e) { return true; } };
-      return { read: await no(roomRef(id).get()), result: await no(roomRef(id, 'result').set({ loser: 'x', reason: 'castle' })), seat: await joinRoom(id, 'X') === null, all: await no(net.db.ref('rooms').get()) };
+      return { read: await no(roomRef(id).get()), result: await no(roomRef(id, 'result').set({ loser: 'x', reason: 'castle' })), seat: await joinRoom(id, 'X') === null, letter: await no(roomRef(id, `letters/${net.uid}/raid_x`).set('{}')), all: await no(net.db.ref('rooms').get()) };
     }, ia.room);
-    check('en utomstående kommer inte in i matchen', outsider.read && outsider.result && outsider.seat && outsider.all);
+    check('en utomstående kommer inte in i matchen', outsider.read && outsider.result && outsider.seat && outsider.letter && outsider.all, JSON.stringify(outsider));
 
     const cheat = await a.evaluate(async () => {
       const no = async p => { try { await p; return false; } catch (e) { return true; } };
-      return { win: await no(roomRef(room.id, 'result').set({ loser: room.foe, reason: 'castle' })), away: await no(roomRef(room.id, 'result').set({ loser: room.foe, reason: 'away' })), forge: await no(roomRef(room.id, `letters/${room.foe}/raid_x`).set('{}')), score: await no(roomRef(room.id, `scores/${net.uid}`).set(9999)) };
+      room.asking = true; // spelet ska inte tolka försöken
+      const tries = { win: await no(roomRef(room.id, 'result').set({ loser: room.foe, reason: 'castle' })), away: await no(roomRef(room.id, 'result').set({ loser: room.foe, reason: 'away' })), forge: await no(roomRef(room.id, `letters/${room.foe}/raid_x`).set('{}')), score: await no(roomRef(room.id, `scores/${net.uid}`).set(9999)) };
+      room.asking = false;
+      return tries;
     });
     check('man kan inte utropa sig själv till vinnare eller skriva i den andres namn', cheat.win && cheat.away && cheat.forge && cheat.score, JSON.stringify(cheat));
 
@@ -121,16 +135,17 @@ const admin = (sub, method = 'GET', body) => fetch(`${DB}/${sub}.json?ns=${PROJE
     await a.click('#matchBar');
     for (let i = 0; i < 21; i++) await a.click('[data-raid="sword:1"]');
     await a.click('[data-mission="castle"]');
-    if (shots) await a.screenshot({ path: path.join(shots, 'skicka.png') });
+    await photo(a, 'skicka.png');
     await a.click('#raidSendBtn');
     check('soldaterna har lämnat byn', await a.evaluate(() => state.units.length === 0 && awaySoldiers() === 21));
     await b.waitForFunction(() => state.ships?.some(s => s.raid), null, { timeout: 15000 });
     await b.waitForTimeout(400);
-    if (shots) await b.screenshot({ path: path.join(shots, 'skepp.png') });
+    await photo(b, 'skepp.png');
 
     // Omladdning mitt i matchen: B hittar tillbaka
     const before = await b.evaluate(() => { saveGame(true); return state.match.simmed; });
     await b.reload();
+    await loaded(b);
     await inMatch(b);
     const after = await b.evaluate(() => ({ simmed: state.match.simmed, ships: state.ships.filter(s => s.raid).length + state.enemies.length, raids: state.rivalRaids.length }));
     check('matchen fortsätter efter en omladdning, och räden finns kvar en gång', after.simmed >= before && after.ships > 0 && after.raids === 1);
@@ -138,18 +153,19 @@ const admin = (sub, method = 'GET', body) => fetch(`${DB}/${sub}.json?ns=${PROJE
     const [ea, eb] = await Promise.all([ended(a), ended(b)]);
     check('den som fäller borgen vinner', ea.won === true && ea.reason === 'castle' && ea.title === 'Du vann' && ea.shown === 'flex', ea.text);
     check('den andra förlorar', eb.won === false && eb.title === 'Du förlorade', eb.text);
-    if (shots) await a.screenshot({ path: path.join(shots, 'vinst.png') });
+    await photo(a, 'vinst.png');
     const kept = await a.evaluate(() => ({ own: localStorage.getItem(CONFIG.saveKey), match: localStorage.getItem(CONFIG.matchSaveKey) }));
     check('det sparade riket är orört och matchen är bortstädad', kept.own === own && kept.match === null);
     await a.click('#endNewBtn');
     await a.waitForFunction(() => window.View3D && !state?.match, null, { timeout: 60000 });
+    await loaded(a);
     check('efter matchen är man på startsidan', await a.evaluate(() => document.getElementById('startOverlay').style.display !== 'none' && document.getElementById('startLoadBtn').style.display === 'flex'));
 
     // 3. Inbjudan, och en motståndare som försvinner
     await a.click('#startMatchBtn');
     await press(a, 'Bjud in en vän');
     await a.waitForFunction(() => document.getElementById('lobbyLink').textContent.includes('#match='), null, { timeout: 20000 });
-    if (shots) await a.screenshot({ path: path.join(shots, 'inbjudan.png') });
+    await photo(a, 'inbjudan.png');
     const link = await a.textContent('#lobbyLink');
     const d = await phone('D', link);
     await Promise.all([inMatch(a), inMatch(d)]);
@@ -168,7 +184,7 @@ const admin = (sub, method = 'GET', body) => fetch(`${DB}/${sub}.json?ns=${PROJE
     check('den som är borta i två minuter förlorar', gone.won === true && gone.reason === 'away', gone.text);
 
     // 4. Tiden tar slut
-    await Promise.all([a, b].map(async p => { await p.click('#endNewBtn'); await p.waitForFunction(() => window.View3D && !state?.match, null, { timeout: 60000 }); await p.click('#startMatchBtn'); }));
+    await Promise.all([a, b].map(async p => { await p.click('#endNewBtn'); await p.waitForFunction(() => window.View3D && !state?.match, null, { timeout: 60000 }); await loaded(p); await p.click('#startMatchBtn'); }));
     await Promise.all([press(a, 'Hitta en motståndare'), press(b, 'Hitta en motståndare')]);
     await Promise.all([inMatch(a), inMatch(b)]);
     check('två som trycker i samma ögonblick hittar varandra', (await info(a)).room === (await info(b)).room);

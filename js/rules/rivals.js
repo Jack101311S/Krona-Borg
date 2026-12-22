@@ -8,7 +8,7 @@ const RIVAL = {
   missions: ['loot', 'burn', 'kidnap', 'castle'],
   calmTurns: 4,     // så många dagar fritt från vikingar som måste finnas kvar när soldaterna landstiger
   maxLoot: 400,     // tak per vara i ett svarsbrev
-  nameLength: 24
+  nameLength: 32
 };
 
 const awayRaids = (s = state) => (s.awayRaids = s.awayRaids || []);

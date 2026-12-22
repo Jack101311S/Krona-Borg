@@ -14,7 +14,7 @@
         ".read": "auth != null && (!data.child('guest').exists() || data.child('host/uid').val() === auth.uid || data.child('guest/uid').val() === auth.uid)",
         "host": {
           ".write": "auth != null && !data.exists() && $room.length === 20",
-          ".validate": "newData.child('uid').val() === auth.uid && newData.child('name').isString() && newData.child('name').val().length <= 24"
+          ".validate": "newData.child('uid').val() === auth.uid && newData.child('name').isString() && newData.child('name').val().length <= 32"
         },
         "seed": {
           ".write": "auth != null && !data.exists() && newData.parent().child('host/uid').val() === auth.uid",
@@ -22,7 +22,7 @@
         },
         "guest": {
           ".write": "auth != null && !data.parent().child('start').exists() && ((!data.exists() && data.parent().child('host').exists() && data.parent().child('host/uid').val() !== auth.uid) || (data.child('uid').val() === auth.uid && !newData.exists()))",
-          ".validate": "newData.child('uid').val() === auth.uid && newData.child('name').isString() && newData.child('name').val().length <= 24"
+          ".validate": "newData.child('uid').val() === auth.uid && newData.child('name').isString() && newData.child('name').val().length <= 32"
         },
         "start": {
           ".write": "auth != null && !data.exists() && data.parent().child('host/uid').val() === auth.uid && data.parent().child('guest').exists()",

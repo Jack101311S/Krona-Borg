@@ -752,3 +752,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 .lobby-busy { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--rule) 0 40%, var(--gold) 50%, var(--rule) 60% 100%); background-size: 200% 100%; animation: lobby-busy 1.6s linear infinite; }
 @keyframes lobby-busy { from { background-position: 200% 0; } to { background-position: 0 0; } }
 @media (prefers-reduced-motion: reduce) { .lobby-busy { animation: none; } }
+@media (max-width: 899px) {
+  .in-match .warn-banner { top: calc(var(--safe-top) + 122px); }
+  .in-match .toast { top: calc(var(--safe-top) + 200px); }
+}

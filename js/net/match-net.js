@@ -85,9 +85,12 @@ async function joinRoom(id, name) {
 function waitForStart(id, giveUp) {
   return new Promise(done => {
     const ref = roomRef(id);
-    let asked = false, latest = null;
+    let asked = false, asking = false, latest = null; // asking: servern har inte bekräftat starttiden än
     const stopPresence = watchPresence(id);
+    let finished = false;
     const finish = value => {
+      if (finished) return;
+      finished = true;
       ref.off('value', onRoom);
       clearInterval(timer);
       stopPresence();
@@ -96,11 +99,12 @@ function waitForStart(id, giveUp) {
     const onRoom = snap => {
       const r = latest = snap.val();
       if (!r?.host) return;
-      if (r.start) return finish(r);
+      if (r.start && !asking) return finish(r);
       const both = r.guest && r.online?.[r.host.uid] === true && r.online?.[r.guest.uid] === true;
       if (both && r.host.uid === net.uid && !asked) {
-        asked = true;
-        ref.child('start').set(Math.round(matchNow()) + NET.startMs).catch(() => { asked = false; });
+        asked = asking = true;
+        ref.child('start').set(Math.round(matchNow()) + NET.startMs)
+          .then(() => { asking = false; finish(latest); }, () => { asked = asking = false; });
       }
     };
     ref.on('value', onRoom, () => finish(null));
@@ -195,7 +199,7 @@ function stopSeeking() {
 function enterMatch(id, r) {
   const host = r.host.uid === net.uid;
   const foe = host ? r.guest : r.host;
-  room = { id, foe: foe.uid, foeOnline: true, linked: true, scores: {}, posted: {}, stop: [] };
+  room = { id, foe: foe.uid, foeOnline: true, linked: true, scores: {}, asking: false, askAgain: 0, scored: false, stop: [] };
   history.replaceState(null, '', inviteLink(id));
   startMatch({
     name: cleanName(host ? r.host.name : r.guest.name),
@@ -218,17 +222,25 @@ function enterMatch(id, r) {
   listen(`online/${foe.uid}`, 'value', s => { room.foeOnline = s.val() ?? true; });
   listen(`letters/${foe.uid}`, 'child_added', s => { try { receiveMatchLetter(JSON.parse(s.val())); } catch (e) { console.warn('trasigt brev', e); } });
   listen('scores', 'value', s => { room.scores = s.val() || {}; });
-  listen('result', 'value', s => { if (s.val()) endMatch(s.val().loser !== net.uid, s.val().reason); });
+  listen('result', 'value', s => { if (!room.asking) takeResult(s.val()); });
   return 'started';
 }
 
 function postLetter(letter) {
   roomRef(room.id, `letters/${net.uid}/${letter.kind}_${letter.id}`).set(JSON.stringify(letter)).catch(() => {});
 }
-function postResult(loser, reason) {
-  if (room.posted.result) return;
-  room.posted.result = true;
-  roomRef(room.id, 'result').set({ loser, reason }).catch(() => { if (room) room.posted.result = false; });
+const takeResult = r => { if (r && room) endMatch(r.loser !== net.uid, r.reason); };
+// Firebase visar det man själv skriver direkt, även om servern sedan säger nej. Därför gäller resultatet först när servern har svarat.
+async function postResult(loser, reason) {
+  if (room.asking || Date.now() < room.askAgain) return;
+  room.asking = true;
+  const ref = roomRef(room.id, 'result');
+  await ref.set({ loser, reason }).catch(() => {}); // nej betyder att det redan finns ett resultat, eller att det är för tidigt
+  const result = await ref.get().then(s => s.val(), () => null);
+  if (!room) return;
+  room.asking = false;
+  room.askAgain = Date.now() + 2000;
+  takeResult(result);
 }
 
 // Det raden med motståndaren visar om kontakten, eller null
@@ -244,8 +256,8 @@ function updateMatchNet() {
   if (state.defeat) { postResult(net.uid, state.defeat); return; }
   if (typeof room.foeOnline === 'number' && matchNow() - room.foeOnline > MATCH.awaySeconds * 1000 + 1000) postResult(room.foe, 'away');
   if (matchSecondsLeft() > 0 || state.match.simmed < MATCH.minutes * 60 - 0.2) return;
-  if (!room.posted.score) {
-    room.posted.score = true;
+  if (!room.scored) {
+    room.scored = true;
     room.timeUp = Date.now();
     roomRef(room.id, `scores/${net.uid}`).set(matchScore()).catch(() => {});
   }
@@ -256,5 +268,8 @@ function updateMatchNet() {
 
 // Rummet för en match som avbröts av att spelet stängdes
 function unfinishedRoom() {
-  try { return JSON.parse(localStorage.getItem(CONFIG.matchSaveKey))?.match?.room || null; } catch (e) { return null; }
+  try {
+    const id = JSON.parse(localStorage.getItem(CONFIG.matchSaveKey))?.match?.room;
+    return isRoomId(id) ? id : null; // en match mot datorn har ett annat slags id
+  } catch (e) { return null; }
 }
