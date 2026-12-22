@@ -60,8 +60,8 @@ function launchShips(turn, seconds) {
     const steps = [];
     for (let t = s.outer; t; t = sea.get(t)) steps.unshift({ x: t.x, y: t.y });
     const path = [steps[0], ...smoothPath(steps, isOpenSea, () => 1)];
-    // Stannar med fören mot strandkanten
-    path.push({ x: s.water.x + s.dx * 0.4, y: s.water.y + s.dy * 0.4 });
+    // Stannar med fören mot strandkanten (skeppet är drygt 1,2 rutor från mitten till fören)
+    path.push({ x: s.water.x + s.dx * 0.7, y: s.water.y + s.dy * 0.7 });
     return {
       id: `s${turn}_${i}`,
       phase: 'in',
