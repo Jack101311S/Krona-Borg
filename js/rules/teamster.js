@@ -132,7 +132,7 @@ function planTeam(v, size) {
   });
   const id = (p, key) => `${p.t.x},${p.t.y},${key}`;
   const from = stores.filter(ok);
-  const lying = (p, key) => Math.floor((p.b.stock?.[key] || 0) - (going[id(p, key)] || 0));
+  const lying = (p, key) => Math.floor((p.b.stock?.[key] || 0) - castleShare(p.b, key) - (going[id(p, key)] || 0));
   const room = (p, key) => Math.floor(roomIn(p.b, key) - (coming[id(p, key)] || 0));
 
   const tours = new Map();
@@ -176,7 +176,7 @@ function planTeam(v, size) {
         }
         const there = capTo - room(q, key);
         const gap = have / cap - there / capTo;
-        const n = (have * capTo - there * cap) / (cap + capTo);
+        const n = (have * capTo - there * cap) / (cap + capTo); // så mycket att de blir lika fulla
         if (gap > LEVEL_GAP && n >= 5) add(p, 'store', q, 'store', key, n, gap);
       }
     }
