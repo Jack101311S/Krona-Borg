@@ -16,7 +16,9 @@ const CARRY_LOAD = 10;
 const OUT_CAP = { farm: 50, mill: 45, bakery: 45, brewery: 20, fishery: 20, orchard: 40, pasture: 20,
   lumber: 30, quarry: 20, charcoal: 20, ironmine: 15, smithy: 12,
   harbor: 60 }; // hamnens trave är det som köpts och väntar på att bäras hem
+Object.assign(OUT_CAP, { cowpasture: 24, tannery: 12 });
 const IN_CAP = {
+  cowpasture: { wheat: 16 }, tannery: { hides: 12, wood: 8 },
   bakery: { wheat: 40 }, brewery: { wheat: 15 }, pasture: { wheat: 12 },
   charcoal: { wood: 15 }, smithy: { iron: 10, charcoal: 10 }
 };
@@ -32,6 +34,8 @@ for (const [type, n] of Object.entries(BAKERY_SIZE)) {
 const CASTLE_KEEP = { bread: 20, apples: 10, fish: 10, meat: 10, beer: 10, wood: 20 };
 const castleShare = (b, key) => b.type === 'castle' ? (CASTLE_KEEP[key] || 0) / 2 : 0; // så mycket lämnas kvar i borgen
 const FRESH_DETOUR = 15;      // så många rutor längre går bärarna för att lägga färskt där det inte surnar
+MARKET_CAP.leather = 10;
+const LEATHER_RESERVE = 5;    // så mycket läder lämnar hushållen åt soldater och hästar
 const FOOD_KEYS = ['bread', 'apples', 'fish', 'meat'];
 const HOUSEKEEPERS = { house: 1, townhouse: 2, manor: 4 }; // så många sköter hushållet i ett fullt hus. Borgen har inga.
 const COAL_HEAT = 2;          // ett träkol värmer som två trä
@@ -191,6 +195,9 @@ function homeUse(stock, folk, season, days = 1, isCastle = false) {
   const dishes = left > need * 0.5 ? 0 : (has('bread') ? 1 : 0) + (has('apples') ? 1 : 0) + (has('fish') || has('meat') ? 1 : 0);
   const beer = Math.min(have('beer'), folk * 0.05 * OUTPUT * days);
   if (beer > 0) used.beer = beer;
+  // Skorna slits hela tiden. Borgens folk går i sina gamla, så att lädret där räcker till soldaterna.
+  const shoes = isCastle ? 0 : Math.min(have('leather'), folk * SHOE_LEATHER * days / YEAR_DAYS);
+  if (shoes > 0) used.leather = shoes;
   // Träkol eldas före trä i husen. Borgen sparar träkolet åt smedjan.
   let cold = false;
   if (season.id === 'winter') {
@@ -242,6 +249,7 @@ function flowPlaces(dt, econ) {
     b.hungry = u.dishes ? 0 : (b.hungry || 0) + dt; // sekunder utan mat
     b.cold = u.cold;
   }
+  putOnShoes();
 }
 // Färskt surnar även i skafferier och på marknaden
 function spoilPlaces(s = state) {
@@ -479,7 +487,7 @@ function planFetch(v, work, dst, caps, below, keep = {}) {
   }
   return null;
 }
-const HOME_RESERVE = { wood: WOOD_RESERVE, charcoal: COAL_RESERVE };
+const HOME_RESERVE = { wood: WOOD_RESERVE, charcoal: COAL_RESERVE, leather: LEATHER_RESERVE };
 function planWorkFetch(v, work) {
   const b = work.building;
   const scale = caps => Object.fromEntries(Object.entries(caps).map(([k, n]) => [k, n * b.level]));
@@ -527,6 +535,7 @@ function basketFrom(b, have, get) {
     for (const key of FOOD_KEYS) meals += take(key, Math.max(0, target - meals) / mealsIn(key)) * mealsIn(key);
   }
   if (have('beer') < 0.5 && take('beer', Math.max(1, folk * 0.14))) news++;
+  if (!hasShoes(have('leather')) && take('leather', Math.max(1, folk * SHOE_LEATHER))) news++;
   return { want, n: CARRY_LOAD - free, news, low: stocked / target };
 }
 function planShopping(v, home) {
@@ -539,7 +548,7 @@ function planShopping(v, home) {
   const places = new Map();
   for (const p of goodsPlaces().stores) {
     if (!stillThere(p) || !p.b.stock) continue;
-    const get = key => Math.min(p.b.stock[key] || 0, (state[key] || 0) - (key === 'charcoal' ? COAL_RESERVE : 0));
+    const get = key => Math.min(p.b.stock[key] || 0, (state[key] || 0) - (key === 'charcoal' ? COAL_RESERVE : key === 'leather' ? LEATHER_RESERVE : 0));
     places.set(p.t, { src: 'store', get });
   }
   for (const p of goodsPlaces().markets) if (stillThere(p) && p.b.shelf) places.set(p.t, { src: 'shelf', get: k => p.b.shelf[k] || 0 });
@@ -618,6 +627,7 @@ function goodsHtml(b) {
     if (sumGoods(b.out) >= 1) row('Köpt, väntar på att bäras hem', list(b.out));
   } else if (OUT_CAP[b.type]) row(`Väntar på bärare: ${Math.floor(sumGoods(b.out))} av ${outCap(b)}`, list(b.out) || 'Inget än', pileFull(b) ? 'Fullt. Arbetet står still tills någon hämtar.' : '');
   if (HOUSEKEEPERS[b.type]) row(`Skafferi · ${keepersOf(b)} sköter hushållet`, list(b.pantry) || 'Tomt', b.hungry > 5 ? 'Huset har ingen mat.' : b.cold ? 'Huset fryser. Det finns inget att elda med.' : '');
+  if (HOUSEKEEPERS[b.type]) row('Skor', shoeText(b));
   if (b.type === 'castle') row('Hushåll', 'Borgens folk äter och eldar ur borgens eget lager. Bärarna fyller på från de andra lagren.');
   if (MARKET_SIZE[b.type]) row('Varor på marknaden', list(b.shelf) || 'Inga än. Marknadsfolket hämtar från lager och producenter.');
   if (HERD_CAP[b.type]) herdRows(b, row, list);

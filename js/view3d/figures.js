@@ -479,6 +479,15 @@ const { syncFigures, selectRing, people } = (() => {
     armor: () => [
       S(0.055, '#94a3b8', 0, 0.09, 0.1, 1.1, 1.2, 0.7),
       B(0.08, 0.05, 0.04, '#64748b', 0, 0.06, 0.1)
+    ],
+    hides: () => [
+      C(0.032, 0.032, 0.17, 7, '#d9b98a', 0.085, 0.085, 0.1, 0, 0, Math.PI / 2),
+      C(0.024, 0.024, 0.174, 7, '#b5743f', 0.087, 0.085, 0.1, 0, 0, Math.PI / 2)
+    ],
+    leather: () => [
+      B(0.12, 0.022, 0.08, '#8c5130', 0, 0.065, 0.11),
+      B(0.115, 0.022, 0.078, '#a8683c', 0, 0.088, 0.11),
+      B(0.014, 0.05, 0.084, '#e3d4ae', 0, 0.076, 0.11)
     ]
     // === KRONA-JARN END: LOADS ===
   };
@@ -906,7 +915,7 @@ const { syncFigures, selectRing, people } = (() => {
     const atTavern = kind === 3 && jx !== null && state.tiles[jy]?.[jx]?.building?.type === 'tavern';
     // Plockare, fiskare och herdar har egna rörelser och redskap, resten följer sin sort
     const jobType = jx !== null ? state.tiles[jy]?.[jx]?.building?.type : null;
-    const role = atTavern ? 'tavern' : { orchard: 'picker', fishery: 'fisher', pasture: 'herder' }[jobType] || `v${kind}`;
+    const role = atTavern ? 'tavern' : { orchard: 'picker', fishery: 'fisher', pasture: 'herder', cowpasture: 'herder' }[jobType] || `v${kind}`;
     const variant = Math.floor(v.phase * 7) % 4;
     const rec = figureOf(v, { sig: `${role}.${variant}.${v.color}`, role, variant, shirt: v.color }, VILLAGER_SIZE);
     seen.add(v);

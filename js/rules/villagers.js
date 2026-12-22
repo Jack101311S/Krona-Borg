@@ -11,6 +11,7 @@ const VILLAGER_JOBS = {
   farm: { kind: 0 }, mill: { kind: 5 }, bakery: { kind: 3 }, fishery: { kind: 0 }, orchard: { kind: 0 }, pasture: { kind: 0 },
   lumber: { kind: 6 }, quarry: { kind: 7 }, charcoal: { kind: 6 }, ironmine: { kind: 7 }, smithy: { kind: 4 },
   market: { kind: 3 }, stable: { kind: 0 }, brewery: { kind: 3 },
+  cowpasture: { kind: 0 }, tannery: { kind: 4 },
   church: { kind: 3, to: ['castle'] },
   cathedral: { kind: 3, to: ['castle'] },
   infirmary: { kind: 3, to: ['castle'] },
@@ -23,7 +24,8 @@ const VILLAGER_JOBS = {
 };
 const CARRY_COLORS = { wheat: '#facc15', flour: '#f8fafc', bread: '#d97706', wood: '#c99455', stone: '#94a3b8', gold: '#fbbf24',
   fish: '#38bdf8', apples: '#dc2626', meat: '#f87171', beer: '#b45309',
-  charcoal: '#3f2a1d', iron: '#b45309', tools: '#94a3b8', weapons: '#e2e8f0', armor: '#64748b'
+  charcoal: '#3f2a1d', iron: '#b45309', tools: '#94a3b8', weapons: '#e2e8f0', armor: '#64748b',
+  hides: '#d9b98a', leather: '#8c5130'
 };
 let villagersState = null;
 let jobTimer = 0;
@@ -374,7 +376,7 @@ function stepAlongPath(v, dt) {
   const dist = Math.hypot(dx, dy);
   const tile = state.tiles[Math.floor(v.gy)]?.[Math.floor(v.gx)];
   const road = roadAt(tile) ? tile.building : null;
-  const step = v.speed * (isWading(tile) ? 1 / CONFIG.wadeSlow : road ? (road.level > 1 ? 2.2 : 1.6) : 1) * (isPro(v) ? 1.6 : 1) * rigSpeed(v) * dt;
+  const step = v.speed * (isWading(tile) ? 1 / CONFIG.wadeSlow : road ? (road.level > 1 ? 2.2 : 1.6) : 1) * (isPro(v) ? 1.6 : 1) * rigSpeed(v) * shoeSpeed(v) * dt;
   if (Math.abs(dx - dy) > 0.05) v.facing = dx - dy < 0 ? -1 : 1;
   if (dist > step) {
     v.gx += dx / dist * step;
@@ -886,10 +888,10 @@ function serviceAuraDeltas(s, wf) {
       for (const type of Object.keys(sources)) {
         let best = 0;
         for (const src of sources[type]) {
-          if (src.strength > best && inAuraOf(home.x, home.y, home.b.type, home.b.rot, src.x, src.y, src.b)) best = src.strength;
+          if (Math.abs(src.strength) > Math.abs(best) && inAuraOf(home.x, home.y, home.b.type, home.b.rot, src.x, src.y, src.b)) best = src.strength;
         }
         local += best;
-        if (best > 0) parts[type] = best;
+        if (best) parts[type] = best;
       }
       happy += local * share;
       perHome.push({ x: home.x, y: home.y, b: home.b, happy: local, health: 0, parts });

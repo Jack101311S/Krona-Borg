@@ -53,7 +53,7 @@
 - [ ] Värdshus i olika storlekar
 - [ ] Större, mer stadslikt sjukhus
 - [ ] Statyer och minnessten
-- [ ] Garveri och kohage: läderkläder som skor, rustning och sadlar (gemensamt namn). Behövs för soldater (skor och rustning) och hästar. Skor gör att invånarna går snabbare
+- [x] Garveri och kohage: läderkläder som skor, rustning och sadlar (gemensamt namn). Behövs för soldater (skor och rustning) och hästar. Skor gör att invånarna går snabbare
 - [ ] Fler hustyper med olika skatt, pris och plats (rika ger mer skatt men kostar mer och har färre platser, stort slumhus ger lite skatt)
 
 ## Terräng

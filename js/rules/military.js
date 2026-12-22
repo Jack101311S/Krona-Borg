@@ -119,7 +119,7 @@ function unitWalk(u, route) {
   // Ett steg går helt på land eller helt i vatten, så att farten stämmer med underlaget
   const wet = isWading(state.tiles[u.y][u.x]);
   const to = smoothPath(pts, t => (t.x === u.x && t.y === u.y) || (canStandOn(t) && isWading(t) === wet), soldierCost, 3.5)[0];
-  const secs = lineCost(pts[0], to, t => isWading(t) ? CONFIG.wadeSlow : roadAt(t) ? 0.5 : 1) / UNIT_DEFS[u.type].speed;
+  const secs = lineCost(pts[0], to, t => isWading(t) ? CONFIG.wadeSlow : roadAt(t) ? 0.5 : 1) / unitSpeed(u);
   moveTo(u, to.x, to.y, secs);
   return state.tiles[to.y][to.x];
 }
@@ -139,7 +139,7 @@ function addUnit(type, from) {
 }
 
 function unitMaxHp(u) {
-  return UNIT_DEFS[u.type].hp + (u.armored ? 40 : 0);
+  return UNIT_DEFS[u.type].hp + (u.armored ? 40 : u.leather ? LEATHER_KIT.hp : 0);
 }
 function unitArmor(u) {
   return UNIT_DEFS[u.type].armor + (u.armorBonus || 0);
@@ -171,6 +171,7 @@ function recruit(type) {
     u.armorBonus = 4;
     u.hp += 40;
   }
+  wearLeather(u);
   // === KRONA-JARN END: ARMOR_RECRUIT ===
   if (simQuiet) return true;
   sound.build();
@@ -186,7 +187,7 @@ function recruitButtons() {
     return `<button type="button" class="act-btn primary" data-recruit="${type}" ${recruitProblem(type) ? 'disabled' : ''}>${d.name} ${formatCostTags(d.cost)}</button>`;
   }).join('');
 }
-const recruitHelp = () => `Varje soldat tar 1 ledig invånare och kostar ${goods(UNIT_UPKEEP)} guld per årstid, plus lön.`;
+const recruitHelp = () => `Varje soldat tar 1 ledig invånare och kostar ${goods(UNIT_UPKEEP)} guld per årstid, plus lön. Finns det läder får soldaten rustning och skor av det.`;
 
 function attackWith(u, e) {
   const d = UNIT_DEFS[u.type];
@@ -303,7 +304,7 @@ function renderUnitPanel() {
       }
       document.getElementById('unitTitle').textContent = d.name;
       document.getElementById('unitHp').textContent = `HP ${Math.ceil(u.hp)}/${unitMaxHp(u)}`;
-      document.getElementById('unitStats').textContent = `Skada ${d.atk} · Försvar ${unitArmor(u)} · Räckvidd ${d.range} · ${d.speed >= 1 ? 'Snabb' : 'Långsam'}`;
+      document.getElementById('unitStats').textContent = `Skada ${d.atk} · Försvar ${unitArmor(u)} · Räckvidd ${d.range} · ${unitSpeed(u) >= 1 ? 'Snabb' : 'Långsam'}${kitText(u)}`;
       const guardB = u.mode === 'guard' && u.guardTile && state.tiles[u.guardTile.y]?.[u.guardTile.x]?.building;
       const modeHint = (u.mode || 'near') === 'all' ? 'Attackerar alla fiender på ön'
         : (u.mode || 'near') === 'guard' && guardB ? `Vaktar ${BUILD_DEFS[guardB.type].name} (${u.guardTile.x + 1}, ${u.guardTile.y + 1})`

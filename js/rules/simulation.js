@@ -272,7 +272,7 @@ function loadGame() {
     if (state.meat == null) state.meat = 0;
     if (state.health == null) state.health = 80;
     if (state.beer == null) state.beer = 0;
-    for (const key of ['iron', 'charcoal', 'tools', 'weapons', 'armor']) {
+    for (const key of ['iron', 'charcoal', 'tools', 'weapons', 'armor', 'hides', 'leather']) {
       if (state[key] == null) state[key] = 0;
     }
     state.taxRate = normalizeTax(state.taxRate);
