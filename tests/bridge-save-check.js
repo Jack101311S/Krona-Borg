@@ -1,7 +1,8 @@
 // Kontrollerar att broar (och broar under byggnad) överlever spara/ladda. Kör: node tests/bridge-save-check.js
 const fs = require('fs');
 const path = require('path');
-const src = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const read = file => fs.readFileSync(path.join(__dirname, '..', 'js', 'rules', file), 'utf8');
+const src = read('economy.js') + read('simulation.js');
 
 const cut = (from, to) => {
   const a = src.indexOf(from), b = src.indexOf(to, a);
