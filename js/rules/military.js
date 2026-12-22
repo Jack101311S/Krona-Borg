@@ -654,6 +654,7 @@ function startCastleStep() {
   selectedTiles = [];
   pendingBuildTile = null;
   pendingBuildRot = 0;
+  buildTurned = false;
   selectedBuildId = state && !state.castle ? 'castle' : null;
   renderPlacePanel();
 }

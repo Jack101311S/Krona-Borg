@@ -1130,11 +1130,42 @@ function buildingYaw(rot) {
   return ((rot || 0) & 3) * Math.PI / 2;
 }
 
+const FACING = [[0, 1], [1, 0], [0, -1], [-1, 0]]; // åt vilket håll framsidan pekar vid vridning 0–3
+// Bostadshus vänder fasaden mot vägen. Ger vridningen med mest väg framför sig, eller den man redan har.
+// Med sameCells prövas bara vridningar som täcker samma rutor.
+function streetRot(type, x, y, sameCells = false) {
+  const was = pendingBuildRot;
+  if (buildTurned || type === 'castle' || !HOME_TYPES[type]) return was;
+  const [w, h] = sizeOf(type, was);
+  let best = was, most = 0;
+  for (const rot of [was, was ^ 2, was ^ 1, was ^ 3]) {
+    const [rw, rh] = sizeOf(type, rot);
+    if (sameCells && (rw !== w || rh !== h)) continue;
+    const [dx, dy] = FACING[rot];
+    const roads = footprint(x, y, type, rot).filter(([cx, cy]) => {
+      const b = state.tiles[cy + dy]?.[cx + dx]?.building;
+      return b && isPassage(b.type);
+    }).length / (dx ? rh : rw);
+    if (roads <= most) continue;
+    pendingBuildRot = rot; // canBuildOn räknar med den vridning som är vald
+    const fits = sameCells || canBuildOn(BUILD_DEFS[type], state.tiles[y][x]);
+    pendingBuildRot = was;
+    if (fits) { best = rot; most = roads; }
+  }
+  return best;
+}
+// Välj rutan för huset man håller på att placera
+function pickBuildTile(x, y) {
+  pendingBuildTile = { x, y };
+  pendingBuildRot = streetRot(selectedBuildId, x, y);
+}
+
 function rotateWithR() {
   if (!state) return;
   if (selectedBuildId) {
     if (canRotateType(selectedBuildId)) {
       pendingBuildRot = (pendingBuildRot + 1) & 3;
+      buildTurned = true;
       sound.click();
       renderPlacePanel();
     }
@@ -1263,12 +1294,11 @@ function placeBuilding(x, y, buildId) {
     return false;
   }
 
-  let rot = canRotateType(buildId) ? pendingBuildRot : 0;
+  let rot = canRotateType(buildId) ? streetRot(buildId, x, y, true) : 0;
   // Fiskeläget har bryggan åt ett håll och vänder sig mot vattnet om den vridning man har inte redan gör det
   if (buildId === 'fishery') {
-    const facing = [[0, 1], [1, 0], [0, -1], [-1, 0]]; // åt vilket håll bryggan pekar vid vridning 0–3
     const wet = r => {
-      const nb = state.tiles[y + facing[r][1]]?.[x + facing[r][0]];
+      const nb = state.tiles[y + FACING[r][1]]?.[x + FACING[r][0]];
       return isOpenWater(nb);
     };
     if (!wet(rot)) rot = [0, 1, 2, 3].find(wet) ?? rot;
