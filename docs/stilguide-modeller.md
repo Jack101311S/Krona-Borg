@@ -11,6 +11,8 @@ Riktmärkena är långskeppet (`js/view3d/ships.js`) och fiskeläget (`fishery` 
 
 ## Regler
 - Återanvänd byggdelarna i `models.js` innan du ritar nytt: `shipHull`, `squareSail`, `roundShield`, `sweep`, `shingleRoof`, `fishNet`, `roundTower`, `timberStorey`, `bigRoof`, `thatch`, `gate`, `win`.
+- Hästar, hjul, kärror, timmerväggar och hö finns i `js/view3d/stable.js`: `standingHorse`, `spokeWheel`, `cartBed`, `logWall`, `hayHeap`. `makeHorse`, `makeHandcart` och `makeWagon` ger ekipage som rör sig.
+- I `js/view3d/town.js` finns `pretzel`, `loaf`, `plinth`, `crown`, `flowerBed`, `marketStall` och `marketTent`.
 - Storleken bestäms i `BUILD_LOOK`. Inget får sticka ut över rutorna.
 - Figurerna går på markhöjd. Bryggor och golv där folk arbetar behöver därför vara låga.
 - Porten ska sitta nära framkanten (+z), annars ritas ingen stig till vägen.

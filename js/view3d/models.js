@@ -415,7 +415,7 @@ function roundTower(p, x, z, r, h, roofH, { y = 0, color = STONE, hang = false, 
 
 // Vilka grannar vägen eller muren kopplar till. Bitar: -x, +x, -y, +y
 function linkMask(type, gx, gy) {
-  const kinds = type === 'road' ? ['road', 'gate', 'castle', 'market', 'tavern'] : ['wall', 'woodwall', 'gate', 'tower', 'castle'];
+  const kinds = type === 'road' ? ['road', 'gate', 'castle', 'market', 'bigmarket', 'square', 'tavern'] : ['wall', 'woodwall', 'gate', 'tower', 'castle'];
   let mask = 0;
   [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(([dx, dy], i) => {
     const b = state?.tiles[gy + dy]?.[gx + dx]?.building;

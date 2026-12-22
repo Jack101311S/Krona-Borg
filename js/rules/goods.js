@@ -3,7 +3,10 @@
 /* ============================================================================
    En vara finns alltid på ett ställe och flyttas bara när någon bär den.
    - Producenter lägger det de gör i en trave (b.out). Är traven full står arbetet still.
-   - Bärare från borgen och lagren tömmer travarna. Borgen och alla lager delar innehåll (state.wood och så vidare).
+   - Borgen och varje lager har sitt eget innehåll (b.stock). state.wood och så vidare är summan av dem, och den
+     spelaren ser i toppraden. Guldet är inte en vara som bärs och hör bara till summan.
+   - Bärare från borgen och lagren tömmer travarna till närmaste lager med plats.
+   - Teamstern jämnar ut mellan lagren, fyller marknader och lastar hamnen (se teamster.js).
    - Verkstäder hämtar sina råvaror själva (b.in).
    - Varje hus har ett skafferi (b.pantry) som hushållets egna folk fyller. Borgens folk äter ur lagret.
    - Marknaden har egna varor (b.shelf) som hushållen hämtar gratis.
@@ -11,12 +14,24 @@
 // BALANS: hur mycket en person bär, och hur mycket som ryms på varje ställe (per nivå)
 const CARRY_LOAD = 10;
 const OUT_CAP = { farm: 50, mill: 45, bakery: 45, brewery: 20, fishery: 20, orchard: 40, pasture: 20,
-  lumber: 30, quarry: 20, charcoal: 20, ironmine: 15, smithy: 12 };
+  lumber: 30, quarry: 20, charcoal: 20, ironmine: 15, smithy: 12,
+  harbor: 60 }; // hamnens trave är det som köpts och väntar på att bäras hem
 const IN_CAP = {
   bakery: { wheat: 40 }, brewery: { wheat: 15 }, pasture: { wheat: 12 },
   charcoal: { wood: 15 }, smithy: { iron: 10, charcoal: 10 }
 };
 const MARKET_CAP = { bread: 60, fish: 20, apples: 20, meat: 20, beer: 15, wood: 20, charcoal: 20 };
+// Så många vanliga marknader eller bagerier motsvarar byggnaden. En ny storlek läggs till här.
+const MARKET_SIZE = { market: 1, bigmarket: 3 };
+const BAKERY_SIZE = { bakery: 1, bigbakery: 2 };
+for (const [type, n] of Object.entries(BAKERY_SIZE)) {
+  OUT_CAP[type] = OUT_CAP.bakery * n;
+  IN_CAP[type] = { wheat: IN_CAP.bakery.wheat * n };
+}
+// Så mycket vill borgen ha hemma åt sitt eget folk. Bärarna hämtar från andra lager när det sinar.
+const CASTLE_KEEP = { bread: 20, apples: 10, fish: 10, meat: 10, beer: 10, wood: 20 };
+const castleShare = (b, key) => b.type === 'castle' ? (CASTLE_KEEP[key] || 0) / 2 : 0; // så mycket lämnas kvar i borgen
+const FRESH_DETOUR = 15;      // så många rutor längre går bärarna för att lägga färskt där det inte surnar
 const FOOD_KEYS = ['bread', 'apples', 'fish', 'meat'];
 const HOUSEKEEPERS = { house: 1, townhouse: 2, manor: 4 }; // så många sköter hushållet i ett fullt hus. Borgen har inga.
 const COAL_HEAT = 2;          // ett träkol värmer som två trä
@@ -37,6 +52,7 @@ const shelfOf = b => (b.shelf = b.shelf || {});
 const outCap = b => (OUT_CAP[b.type] || 0) * b.level;
 const inCap = (b, key) => (IN_CAP[b.type]?.[key] || 0) * b.level;
 const pileFull = b => Boolean(OUT_CAP[b.type]) && sumGoods(b.out) >= outCap(b) - 0.01;
+const marketCaps = b => Object.fromEntries(Object.entries(MARKET_CAP).map(([key, n]) => [key, n * b.level * MARKET_SIZE[b.type]]));
 const lacksInput = b => Object.keys(IN_CAP[b.type] || {}).some(k => (b.in?.[k] || 0) < 0.01);
 
 // ---------- Var saker finns. Räknas om en gång per tidssteg ----------
@@ -45,34 +61,98 @@ let goodsClock = 0; // speltid i sekunder, för att vänta med ställen som inte
 let goodsCache = null;
 function goodsPlaces(s = state) {
   if (goodsCache?.s === s && goodsCache.tick === goodsTick) return goodsCache;
-  const c = { s, tick: goodsTick, makers: [], stores: [], markets: [], caps: {} };
+  const c = { s, tick: goodsTick, makers: [], stores: [], markets: [], harbors: [], herds: [] };
   for (const row of s.tiles) {
     for (const t of row) {
       const b = t.building;
       if (!b || b.build) continue;
       if (OUT_CAP[b.type]) c.makers.push({ t, b });
       else if (STORE_CAP[b.type]) c.stores.push({ t, b });
-      else if (b.type === 'market') c.markets.push({ t, b });
+      else if (MARKET_SIZE[b.type]) c.markets.push({ t, b });
+      if (b.type === 'harbor') c.harbors.push({ t, b });
+      if (HERD_CAP[b.type]) c.herds.push({ t, b });
     }
   }
   goodsCache = c;
   return c;
 }
 const stillThere = p => p.t.building === p.b;
-function cachedCap(key) {
-  const c = goodsPlaces();
-  return c.caps[key] ?? (c.caps[key] = storeCap(key));
-}
 const gapTo = (a, b) => Math.hypot((a.gx ?? a.x) - (b.gx ?? b.x), (a.gy ?? a.y) - (b.gy ?? b.y));
-// Närmaste lager (eller borgen) där varan får ligga
-function storeFor(key, from) {
-  let best = null, dist = Infinity;
-  for (const p of goodsPlaces().stores) {
-    if (!STORE_CAP[p.b.type][key] || !stillThere(p)) continue;
-    const d = gapTo(from, p.t);
-    if (d < dist) { best = p.t; dist = d; }
+const castleTile = (s = state) => s.tiles[s.castle.y][s.castle.x];
+
+// ---------- Lagrens innehåll ----------
+const STOCK_KEYS = Object.keys(STORE_CAP.castle).filter(key => key !== 'gold');
+const stockOf = b => (b.stock = b.stock || {});
+const capIn = (b, key) => (STORE_CAP[b.type]?.[key] || 0) * b.level;
+const roomIn = (b, key) => Math.max(0, capIn(b, key) - (b.stock?.[key] || 0));
+const keepsFresh = (b, key) => FRESH_STORES.includes(b.type) || !FRESH_GOODS.includes(key);
+// Lager som tar varan, närmast först. Färskt helst dit där det inte surnar.
+function storesFor(key, at, s = state) {
+  return goodsPlaces(s).stores
+    .filter(p => stillThere(p) && STORE_CAP[p.b.type][key])
+    .map(p => ({ ...p, d: gapTo(at, p.t) + (keepsFresh(p.b, key) ? 0 : FRESH_DETOUR) }))
+    .sort((a, b) => a.d - b.d);
+}
+// Lägger in så mycket som får plats, närmast först. Svarar hur mycket som blev över.
+function putInStores(key, n, at, s = state) {
+  for (const p of storesFor(key, at, s)) {
+    const got = Math.min(n, roomIn(p.b, key));
+    if (got <= 0) continue;
+    stockOf(p.b)[key] = (p.b.stock[key] || 0) + got;
+    s[key] = (s[key] || 0) + got;
+    n -= got;
+    if (n <= 0) return 0;
   }
-  return best || state.tiles[state.castle.y][state.castle.x];
+  return n;
+}
+// Tar ur lagren, närmast först. Svarar hur mycket det blev.
+function takeFromStores(key, n, at, s = state) {
+  let left = n;
+  const stores = goodsPlaces(s).stores.filter(p => stillThere(p) && p.b.stock?.[key] > 0).sort((a, b) => gapTo(at, a.t) - gapTo(at, b.t));
+  for (const p of stores) {
+    const got = Math.min(left, p.b.stock[key]);
+    p.b.stock[key] -= got;
+    s[key] -= got;
+    left -= got;
+    if (left <= 0) break;
+  }
+  return n - left;
+}
+// Summan och innehållet ska alltid stämma. Ändras bara summan (gamla sparfiler, köp, sold och annat utan plats)
+// fördelas skillnaden här: tillskott med borgen först, uttag från det lager som har mest.
+function settleStores(s = state) {
+  if (!s?.castle) return;
+  const stores = goodsPlaces(s).stores.filter(stillThere);
+  const castle = castleTile(s).building;
+  if (!stores.length || !castle) return;
+  for (const key of STOCK_KEYS) {
+    const sum = stores.reduce((n, p) => n + (p.b.stock?.[key] || 0), 0);
+    const want = s[key] || 0;
+    if (Math.abs(want - sum) < 1e-6) continue;
+    s[key] = sum;
+    if (want > sum) {
+      const over = putInStores(key, want - sum, castleTile(s), s);
+      if (over > 0) { stockOf(castle)[key] = (castle.stock[key] || 0) + over; s[key] += over; }
+      continue;
+    }
+    let left = sum - want;
+    for (const p of [...stores].sort((a, b) => (b.b.stock?.[key] || 0) - (a.b.stock?.[key] || 0))) {
+      const got = Math.min(left, p.b.stock?.[key] || 0);
+      if (got > 0) { p.b.stock[key] -= got; left -= got; }
+    }
+    s[key] = want;
+  }
+}
+// När ett lager rivs eller brinner räddas det som får plats i de andra lagren
+function rescueStock(b, at, s = state) {
+  const stock = b.stock;
+  if (!stock) return;
+  b.stock = {};
+  goodsTick++;
+  for (const [key, n] of Object.entries(stock)) {
+    s[key] = Math.max(0, (s[key] || 0) - n);
+    putInStores(key, n, at, s);
+  }
 }
 // Det som ligger i travar, skafferier och på marknader, för rutorna och varningen om mat
 function goodsOutside(key, s = state) {
@@ -186,14 +266,17 @@ function takeForBuild(key, n, at = null) {
   const places = goodsPlaces().makers
     .filter(p => stillThere(p) && Math.floor(p.b.out?.[key] || 0) > 0)
     .map(p => ({ t: p.t, box: p.b.out, d: at ? gapTo(at, p.t) : 1 }));
-  const store = at ? nearestStore(at.x, at.y) : null;
-  places.push({ t: store, box: state, d: at ? gapTo(at, store) : 0 });
+  settleStores();
+  for (const p of goodsPlaces().stores) {
+    if (stillThere(p) && p.b.stock?.[key] >= 1) places.push({ t: p.t, box: p.b.stock, store: true, d: at ? gapTo(at, p.t) : 0 });
+  }
   places.sort((a, b) => a.d - b.d);
   let main = null, most = 0;
   for (const p of places) {
     const got = Math.min(n, Math.floor(p.box[key] || 0));
     if (got <= 0) continue;
     p.box[key] -= got;
+    if (p.store) state[key] -= got;
     n -= got;
     if (got > most) { most = got; main = p.t; }
   }
@@ -201,10 +284,25 @@ function takeForBuild(key, n, at = null) {
 }
 
 // ---------- Resor: gå till ett ställe, ta varor, bär dem till ett annat ----------
-// v.trip = { from, src, to, dst, want }. src och dst är 'store', 'out', 'in', 'pantry' eller 'shelf'.
+// v.trip = { from, src, to, dst, want }. src och dst är 'store', 'out', 'in', 'pantry', 'shelf', 'port' (hamnens lager)
+// eller 'herd' (hästar).
 const noPath = new Map(); // "jobb>x,y" -> tid då stället får provas igen
 const reachable = (v, t) => (noPath.get(`${v.job}>${t.x},${t.y}`) || 0) <= goodsClock;
-const boxAt = (t, kind) => kind === 'store' ? state : t.building && !t.building.build ? (t.building[kind] = t.building[kind] || {}) : null;
+const BOX_OF = { store: 'stock' };
+function boxAt(t, kind) {
+  const b = t.building;
+  if (!b || b.build) return null;
+  if (kind === 'port') return b.type === 'harbor' ? harborStock() : null;
+  const box = BOX_OF[kind] || kind;
+  return (b[box] = b[box] || {});
+}
+// Lägger till eller tar bort en vara på ett ställe. Lagrens summa följer med.
+function shiftGoods(t, kind, key, n) {
+  const box = boxAt(t, kind);
+  box[key] = (box[key] || 0) + n;
+  if (kind === 'store') state[key] = (state[key] || 0) + n;
+  if (kind === 'port' && n > 0) harborOrder()[key] = Math.max(0, (harborOrder()[key] || 0) - n);
+}
 
 function eachTrip(fn) {
   for (const v of villagers) if (v.trip) fn(v.trip, v.load);
@@ -213,13 +311,13 @@ function eachTrip(fn) {
 function onItsWay(t, kind, key) {
   let n = 0;
   eachTrip((trip, load) => {
-    if (trip.dst === kind && (kind === 'store' || trip.to === t)) n += (load || trip.want)[key] || 0;
+    if (trip.dst === kind && trip.to === t) n += (load || trip.want)[key] || 0;
   });
   return n;
 }
-function promised(t, key) {
+function promised(t, key, src = 'out') {
   let n = 0;
-  eachTrip((trip, load) => { if (!load && trip.src === 'out' && trip.from === t) n += trip.want[key] || 0; });
+  eachTrip((trip, load) => { if (!load && trip.src === src && trip.from === t) n += trip.want[key] || 0; });
   return n;
 }
 function startTrip(v, trip) {
@@ -231,11 +329,19 @@ function startTrip(v, trip) {
   v.trip = trip;
   return true;
 }
-// Den som byter jobb eller försvinner lämnar det hen bär i lagret
+// Den som byter jobb eller försvinner lämnar det hen bär i närmaste lager
 function giveUpTrip(v) {
-  if (v.load) for (const [key, n] of Object.entries(v.load)) state[key] = (state[key] || 0) + n;
+  for (const [key, n] of Object.entries(v.load || {})) {
+    if (key === 'horse') homeHorses(n, v);
+    else storeOrCastle(key, n, v);
+  }
   v.trip = null;
   v.load = null;
+}
+// Varor som redan är i någons händer går aldrig förlorade: får de ingen plats läggs de i borgen ändå
+function storeOrCastle(key, n, at) {
+  const over = putInStores(key, n, at);
+  if (over > 0) shiftGoods(castleTile(), 'store', key, over);
 }
 // Tar nästa steg i en påbörjad resa. Svarar false när hen är ledig för något nytt.
 function continueTrip(v) {
@@ -246,7 +352,7 @@ function continueTrip(v) {
     const load = {};
     for (const [key, n] of Object.entries(trip.want)) {
       const got = Math.min(n, Math.floor(box?.[key] || 0));
-      if (got > 0) { box[key] -= got; load[key] = got; }
+      if (got > 0) { shiftGoods(trip.from, trip.src, key, -got); load[key] = got; }
     }
     if (!sumGoods(load)) { v.trip = null; return false; }
     v.load = load;
@@ -254,14 +360,15 @@ function continueTrip(v) {
     walkTo(v, trip.to, 'toDrop');
     if (v.mode === 'toDrop') return true;
     // Går inte att nå: lägg tillbaka och låt bli ett tag
-    for (const [key, n] of Object.entries(load)) box[key] = (box[key] || 0) + n;
-    noPath.set(`${v.job}>${trip.from.x},${trip.from.y}`, goodsClock + 30);
+    for (const [key, n] of Object.entries(load)) shiftGoods(trip.from, trip.src, key, n);
+    const bad = trip.dst === 'store' ? trip.to : trip.from; // ett annat lager kan gå bra
+    noPath.set(`${v.job}>${bad.x},${bad.y}`, goodsClock + 30);
     v.trip = v.load = v.carry = null;
     return true; // väntar en stund, walkTo har satt tiden
   }
   if (v.mode === 'dropped') {
-    const box = boxAt(trip.to, trip.dst) || state;
-    for (const [key, n] of Object.entries(v.load || {})) box[key] = (box[key] || 0) + n;
+    if (!boxAt(trip.to, trip.dst)) giveUpTrip(v); // stället är borta
+    else for (const [key, n] of Object.entries(v.load || {})) shiftGoods(trip.to, trip.dst, key, n);
   } else {
     giveUpTrip(v); // avbruten på vägen
   }
@@ -272,26 +379,48 @@ function continueTrip(v) {
 // ---------- Bärare ----------
 function planHaul(v) {
   let best = null, bestScore = -Infinity;
-  const coming = {}, claimed = new Map();
+  const coming = {}, claimed = {};
+  const note = (sum, t, goods) => { for (const [key, n] of Object.entries(goods)) { const id = `${t.x},${t.y},${key}`; sum[id] = (sum[id] || 0) + n; } };
   eachTrip((trip, load) => {
-    if (trip.dst === 'store') for (const [key, n] of Object.entries(load || trip.want)) coming[key] = (coming[key] || 0) + n;
-    if (!load && trip.src === 'out') for (const [key, n] of Object.entries(trip.want)) {
-      const id = `${trip.from.x},${trip.from.y},${key}`;
-      claimed.set(id, (claimed.get(id) || 0) + n);
-    }
+    if (trip.dst === 'store') note(coming, trip.to, load || trip.want);
+    if (!load) note(claimed, trip.from, trip.want);
   });
+  const free = (p, key) => Math.floor(roomIn(p.b, key) - (coming[`${p.t.x},${p.t.y},${key}`] || 0));
+  const targets = {};
+  // Borgens eget folk äter ur borgen. Sinar det där bärs varan dit, från en trave eller ett annat lager.
+  const castle = castleTile();
+  const heating = ['autumn', 'winter'].includes(seasonOf(state).id);
+  const inCastle = key => (castle.building.stock?.[key] || 0) + (coming[`${castle.x},${castle.y},${key}`] || 0);
+  const castleShort = key => CASTLE_KEEP[key] && (key !== 'wood' || heating) && inCastle(key) < CASTLE_KEEP[key] / 2 && reachable(v, castle);
   for (const p of goodsPlaces().makers) {
     if (!p.b.out || !stillThere(p) || !reachable(v, p.t)) continue;
     const fill = sumGoods(p.b.out) / outCap(p.b);
     for (const key of Object.keys(p.b.out)) {
-      const lying = Math.floor(p.b.out[key]) - (claimed.get(`${p.t.x},${p.t.y},${key}`) || 0);
-      const room = Math.floor(cachedCap(key) - (state[key] || 0) - (coming[key] || 0));
-      const n = Math.min(CARRY_LOAD, lying, room);
+      const lying = Math.floor(p.b.out[key]) - (claimed[`${p.t.x},${p.t.y},${key}`] || 0);
       const short = (state[key] || 0) < CARRY_LOAD; // det som håller på att ta slut hämtas även i små bördor
-      if (n < (short ? 1 : 4)) continue;
-      const to = storeFor(key, p.t);
-      const score = fill * 1.5 + n / CARRY_LOAD + (short ? 0.6 : 0) + (FOOD_KEYS.includes(key) ? 0.3 : 0) - (gapTo(v, p.t) + gapTo(p.t, to)) / 30;
-      if (score > bestScore) { bestScore = score; best = { from: p.t, src: 'out', to, dst: 'store', want: { [key]: n } }; }
+      const least = short ? 1 : 4;
+      if (lying < least) continue;
+      targets[key] ??= storesFor(key, p.t).filter(q => reachable(v, q.t) && free(q, key) >= least);
+      let to = castleShort(key) ? targets[key].find(q => q.t === castle) : null, near = to ? -1 : Infinity;
+      for (const q of targets[key]) {
+        const d = gapTo(p.t, q.t) + (keepsFresh(q.b, key) ? 0 : FRESH_DETOUR);
+        if (d < near) { near = d; to = q; }
+      }
+      if (!to) continue;
+      const n = Math.min(CARRY_LOAD, lying, free(to, key));
+      const score = fill * 1.5 + n / CARRY_LOAD + (short ? 0.6 : 0) + (FOOD_KEYS.includes(key) ? 0.3 : 0) - (gapTo(v, p.t) + gapTo(p.t, to.t)) / 30;
+      if (score > bestScore) { bestScore = score; best = { from: p.t, src: 'out', to: to.t, dst: 'store', want: { [key]: n } }; }
+    }
+  }
+  for (const [key, keep] of Object.entries(CASTLE_KEEP)) {
+    if (!castleShort(key)) continue;
+    const have = inCastle(key);
+    for (const p of goodsPlaces().stores) {
+      if (p.t === castle || !stillThere(p) || !reachable(v, p.t)) continue;
+      const n = Math.min(CARRY_LOAD, Math.ceil(keep - have), Math.floor(p.b.stock?.[key] || 0) - (claimed[`${p.t.x},${p.t.y},${key}`] || 0));
+      if (n < 1) continue;
+      const score = 1.6 + n / CARRY_LOAD - have / keep - (gapTo(v, p.t) + gapTo(p.t, castle)) / 30;
+      if (score > bestScore) { bestScore = score; best = { from: p.t, src: 'store', to: castle, dst: 'store', want: { [key]: n } }; }
     }
   }
   return best;
@@ -314,12 +443,18 @@ function waitAt(v, tile, inside) {
 }
 
 // ---------- Verkstäder och marknadsfolk hämtar det de behöver ----------
-// Närmaste ställe med varan: lagret eller en producents trave
+// Närmaste ställe med varan: ett lager eller en producents trave
 function sourceOf(v, key, at, keep = 0) {
+  const forMarket = MARKET_SIZE[at.building?.type];
   let best = null, dist = Infinity;
-  if (Math.floor((state[key] || 0) - keep) >= 1) {
-    const t = storeFor(key, at);
-    if (reachable(v, t)) { best = { from: t, src: 'store', have: Math.floor(state[key] - keep) }; dist = gapTo(at, t); }
+  const spare = Math.floor((state[key] || 0) - keep);
+  if (spare >= 1) for (const p of goodsPlaces().stores) {
+    if (!(p.b.stock?.[key] >= 1) || !stillThere(p) || !reachable(v, p.t)) continue;
+    const d = gapTo(at, p.t);
+    if (d >= dist) continue;
+    const own = forMarket ? castleShare(p.b, key) : 0;
+    const have = Math.min(spare, Math.floor(p.b.stock[key] - own) - promised(p.t, key, 'store'));
+    if (have >= 1) { best = { from: p.t, src: 'store', have }; dist = d; }
   }
   for (const p of goodsPlaces().makers) {
     if ((p.b.out?.[key] || 0) < 4 || p.t === at || !stillThere(p) || !reachable(v, p.t)) continue;
@@ -344,11 +479,14 @@ function planFetch(v, work, dst, caps, below, keep = {}) {
   }
   return null;
 }
+const HOME_RESERVE = { wood: WOOD_RESERVE, charcoal: COAL_RESERVE };
 function planWorkFetch(v, work) {
   const b = work.building;
   const scale = caps => Object.fromEntries(Object.entries(caps).map(([k, n]) => [k, n * b.level]));
   if (IN_CAP[b.type]) return planFetch(v, work, 'in', scale(IN_CAP[b.type]), 0.65);
-  if (b.type === 'market') return planFetch(v, work, 'shelf', scale(MARKET_CAP), 0.7, { wood: WOOD_RESERVE, charcoal: COAL_RESERVE });
+  if (MARKET_SIZE[b.type]) return planFetch(v, work, 'shelf', marketCaps(b), 0.7, HOME_RESERVE);
+  if (HERD_CAP[b.type]) return planFetch(v, work, 'in', feedCaps(b), 0.65);
+  if (b.type === 'harbor') return planPortLoad(v, work);
   return null;
 }
 
@@ -398,14 +536,12 @@ function planShopping(v, home) {
     if (trip.dst === 'pantry' && trip.to === home) for (const [key, n] of Object.entries(load || trip.want)) coming[key] = (coming[key] || 0) + n;
   });
   const have = key => (b.pantry?.[key] || 0) + (coming[key] || 0);
-  const inStore = (tile, key) => STORE_CAP[tile.building?.type]?.[key] ? Math.max(0, (state[key] || 0) - (key === 'charcoal' ? COAL_RESERVE : 0)) : 0;
   const places = new Map();
-  for (const key of ['bread', 'wood', 'fish']) {
-    const t = storeFor(key, home);
-    places.set(t, { src: 'store', get: k => inStore(t, k) });
+  for (const p of goodsPlaces().stores) {
+    if (!stillThere(p) || !p.b.stock) continue;
+    const get = key => Math.min(p.b.stock[key] || 0, (state[key] || 0) - (key === 'charcoal' ? COAL_RESERVE : 0));
+    places.set(p.t, { src: 'store', get });
   }
-  const castle = state.tiles[state.castle.y][state.castle.x];
-  places.set(castle, { src: 'store', get: k => inStore(castle, k) });
   for (const p of goodsPlaces().markets) if (stillThere(p) && p.b.shelf) places.set(p.t, { src: 'shelf', get: k => p.b.shelf[k] || 0 });
   let best = null, bestScore = -Infinity;
   for (const [t, p] of places) {
@@ -438,8 +574,12 @@ function goodsInHands() {
   return sum;
 }
 function unpackGoods(s = state) {
-  for (const [key, n] of Object.entries(s.inHands || {})) s[key] = (s[key] || 0) + n;
+  const { horse = 0, ...hands } = s.inHands || {};
+  for (const [key, n] of Object.entries(hands)) s[key] = (s[key] || 0) + n;
+  if (horse) homeHorses(horse, castleTile(s), s);
   delete s.inHands;
+  goodsTick++;
+  settleStores(s); // äldre sparfiler har bara summan: den läggs ut på lagren här
   if (s.goodsVersion) return;
   // Gammal sparfil: folket tar hem mat och ved ur lagret, så att ingen börjar med tomt skafferi
   s.goodsVersion = 1;
@@ -451,15 +591,16 @@ function unpackGoods(s = state) {
     const perHead = key === 'wood' ? CONFIG.balance.heatPerPop * season : 0.45 * season / mealsIn(key) / 2;
     const share = Math.floor(Math.min((s[key] || 0) / 2, perHead * folk));
     if (share <= 0) continue;
-    s[key] -= share;
+    takeFromStores(key, share, castleTile(s), s);
     for (const h of homes) pantryOf(h.b)[key] = share * h.b.folk.length / folk;
   }
 }
 // När spelaren river tas varorna till lagret
-function salvageGoods(b) {
+function salvageGoods(b, at) {
   for (const box of [b.out, b.in, b.pantry, b.shelf]) {
-    for (const [key, n] of Object.entries(box || {})) if (n >= 1) addGoods(key, Math.floor(n));
+    for (const [key, n] of Object.entries(box || {})) if (n >= 1) addGoods(key, Math.floor(n), at);
   }
+  if (b.herd?.horse) homeHorses(b.herd.horse, at, state, b);
 }
 
 // ---------- Texter i byggnadens ruta ----------
@@ -468,9 +609,17 @@ function goodsHtml(b) {
   const rows = [];
   const row = (head, text, bad = '') => rows.push(`<div class="effect-head">${head}</div><div class="sheet-sub">${text}</div>${bad ? `<div class="sheet-sub neg">${bad}</div>` : ''}`);
   if (IN_CAP[b.type]) row('Råvaror', list(b.in) || 'Inga', lacksInput(b) ? `Arbetet står still tills någon hämtat ${Object.keys(IN_CAP[b.type]).filter(k => (b.in?.[k] || 0) < 0.01).map(k => STORE_NAMES[k]).join(' och ')}.` : '');
-  if (OUT_CAP[b.type]) row(`Väntar på bärare: ${Math.floor(sumGoods(b.out))} av ${outCap(b)}`, list(b.out) || 'Inget än', pileFull(b) ? 'Fullt. Arbetet står still tills någon hämtar.' : '');
+  if (STORE_CAP[b.type]?.wood || STORE_CAP[b.type]?.fish) {
+    settleStores();
+    const full = STOCK_KEYS.filter(key => capIn(b, key) && roomIn(b, key) < 1).map(key => STORE_NAMES[key]);
+    row(b.type === 'castle' ? 'Borgens lager' : 'Innehåll', list(b.stock) || 'Tomt', full.length ? `Fullt med ${full.join(' och ')}.` : '');
+  }
+  if (b.type === 'harbor') {
+    if (sumGoods(b.out) >= 1) row('Köpt, väntar på att bäras hem', list(b.out));
+  } else if (OUT_CAP[b.type]) row(`Väntar på bärare: ${Math.floor(sumGoods(b.out))} av ${outCap(b)}`, list(b.out) || 'Inget än', pileFull(b) ? 'Fullt. Arbetet står still tills någon hämtar.' : '');
   if (HOUSEKEEPERS[b.type]) row(`Skafferi · ${keepersOf(b)} sköter hushållet`, list(b.pantry) || 'Tomt', b.hungry > 5 ? 'Huset har ingen mat.' : b.cold ? 'Huset fryser. Det finns inget att elda med.' : '');
-  if (b.type === 'castle') row('Hushåll', 'Borgens folk äter och eldar direkt ur lagret.');
-  if (b.type === 'market') row('Varor på marknaden', list(b.shelf) || 'Inga än. Marknadsfolket hämtar från lager och producenter.');
+  if (b.type === 'castle') row('Hushåll', 'Borgens folk äter och eldar ur borgens eget lager. Bärarna fyller på från de andra lagren.');
+  if (MARKET_SIZE[b.type]) row('Varor på marknaden', list(b.shelf) || 'Inga än. Marknadsfolket hämtar från lager och producenter.');
+  if (HERD_CAP[b.type]) herdRows(b, row, list);
   return rows.length ? `<div class="house-folk">${rows.join('')}</div>` : '';
 }
