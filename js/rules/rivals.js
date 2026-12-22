@@ -5,7 +5,7 @@
 const RIVAL = {
   version: 1,
   maxUnits: CONFIG.raids.shipCrew * CONFIG.raids.maxShips, // så många som får plats på skeppen
-  missions: ['loot', 'burn', 'kidnap', 'castle'],
+  missions: ['led', 'loot', 'burn', 'kidnap', 'castle'], // led: anfallaren styr själv (landing.js). Datorn väljer bland de andra.
   calmTurns: 4,     // så många dagar fritt från vikingar som måste finnas kvar när soldaterna landstiger
   maxLoot: 400,     // tak per vara i ett svarsbrev
   nameLength: 32
@@ -90,7 +90,7 @@ function receiveRivalReport(letter) {
   for (let i = 0; i < dead; i++) removeResident(state);
 
   const loot = {};
-  for (const key of ['gold', 'wood', 'bread', 'stone']) {
+  for (const key of ['gold', ...STOCK_KEYS]) {
     const n = Math.floor(Number(letter.loot?.[key]));
     if (!home.length || !(n > 0)) continue;
     loot[key] = addGoods(key, Math.min(RIVAL.maxLoot, n), harbor); // det som inte får plats i lagren går förlorat
@@ -163,9 +163,10 @@ function landRivalRaid(raid) {
     for (const tile of disembarkTiles(ship, taken)) spots.push([tile, ship]);
     ship.phase = 'ashore';
     ship.t = 0;
+    if (ship.home) ship.path = ship.home;
   }
   const target = pickRaidTarget(raid.mission, new Set()) || { x: state.castle.x, y: state.castle.y };
-  const mission = raid.mission === 'loot' || raid.mission === 'castle' ? raid.mission : target.keep || 'loot';
+  const mission = ['led', 'loot', 'castle'].includes(raid.mission) ? raid.mission : target.keep || 'loot';
   raid.units.forEach((u, i) => {
     const [tile, ship] = spots[i];
     state.enemies.push({
@@ -185,7 +186,9 @@ function landRivalRaid(raid) {
       wave: raidWave(state.turn),
       wrecksLeft: mission === 'castle' ? 4 : 1,
       raid: raid.id,
-      crew: i
+      crew: i,
+      type: u.type,
+      shod: u.shod
     });
   });
   raid.phase = 'ashore';
@@ -209,6 +212,11 @@ function finishRivalRaid(raid) {
     for (const e of state.enemies) if (e.raid === raid.id && e.hp > 0) boardRival(e);
   } else {
     raid.survivors = raid.units.map((u, i) => ({ i, hp: Math.ceil(u.hp) }));
+  }
+  // Stupade alla ligger bytet kvar i de övergivna skeppen, och byn hämtar hem det
+  if (!raid.survivors.length && !state.defeat) {
+    for (const [key, n] of Object.entries(raid.loot)) addGoods(key, n);
+    raid.loot = {};
   }
   state.rivalRaids = rivalRaids().filter(r => r !== raid);
   outbox().push({

@@ -51,7 +51,11 @@ function launchShips(turn, seconds, rival = null) {
   if (!spots.length) return [];
   const size = rival ? rival.units.length : getRaidSize(turn);
   const count = Math.min(r.maxShips, Math.ceil(size / r.shipCrew));
-  const first = spots[(turn * 11) % spots.length];
+  // En spelare som styr sina egna soldater kan välja strand (rival.near)
+  const near = rival?.near;
+  const first = near
+    ? spots.reduce((a, b) => Math.hypot(b.land.x - near.x, b.land.y - near.y) < Math.hypot(a.land.x - near.x, a.land.y - near.y) ? b : a)
+    : spots[(turn * 11) % spots.length];
   const gap = (a, b) => Math.hypot(a.water.x - b.water.x, a.water.y - b.water.y);
   const picked = [];
   for (const s of [...spots].sort((a, b) => gap(a, first) - gap(b, first))) {
@@ -147,11 +151,12 @@ function updateShips(dt) {
     }
   }
   updateRivalRaids();
+  updateLanding(dt);
   const landing = (state.rivalRaids || []).find(r => r.phase === 'sailing');
   if (landing && !state.defeat && state.ships.filter(s => s.raid === landing.id).every(s => s.t >= s.secs)) landRivalRaid(landing);
   for (const ship of state.ships || []) {
     if (ship.phase === 'ashore') {
-      if (state.enemies.some(e => e.ship === ship.id && e.hp > 0)) continue;
+      if (state.enemies.some(e => e.hp > 0 && (e.ship === ship.id || e.mission === 'led' && e.raid === ship.raid))) continue; // styrda soldater seglar hem tillsammans
       ship.phase = ship.aboard > 0 ? 'out' : 'sink';
       ship.t = 0;
       ship.secs = ship.aboard > 0 ? shipPathLength(ship.path) / CONFIG.raids.shipSpeed : 8;

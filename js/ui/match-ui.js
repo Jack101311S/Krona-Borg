@@ -4,13 +4,7 @@ const MATCH_NAMES = ['Birka', 'Sigtuna', 'Uppåkra', 'Visby', 'Skara', 'Tumba', 
 const MATCH_TITLES = ['Jarlen av', 'Drottningen av', 'Fogden i', 'Hövdingen i', 'Riddaren av', 'Väktaren av'];
 const pickOne = list => list[Math.floor(Math.random() * list.length)];
 const matchName = `${pickOne(MATCH_TITLES)} ${pickOne(MATCH_NAMES)}`;
-const MISSION_TEXT = {
-  loot: ['Plundra', 'Tar guld, trä och bröd och seglar hem.'],
-  burn: ['Bränn', 'Tänder eld på ett hus och seglar hem.'],
-  kidnap: ['Röva bort', 'Tar med sig invånare som flyttar in hos dig.'],
-  castle: ['Storma borgen', 'Faller borgen har du vunnit. De slåss till slutet.']
-};
-let raidPlan = { sword: 0, archer: 0, mission: 'loot' };
+let raidPlan = { sword: 0, archer: 0 };
 const pendingInvite = (location.hash.match(/^#match=([a-z0-9]{20})$/) || [])[1] || null;
 
 /* --- Före matchen --- */
@@ -104,18 +98,18 @@ function updateMatchBar() {
   const m = state?.match;
   if (!m) return;
   const calm = matchCalmLeft();
+  updateVisitButton();
   document.getElementById('matchFoe').textContent = `Mot ${m.foe}`;
   document.getElementById('matchTime').textContent = clockText(matchSecondsLeft());
   document.getElementById('matchNote').textContent = matchLink?.note() || (calm > 0 ? `Fred i ${clockText(calm)}`
     : awaySoldiers() ? `${awaySoldiers()} soldater ute` : 'Skicka soldater');
 }
 
-const missionButton = id => `<button type="button" class="act-btn ${raidPlan.mission === id ? 'primary' : ''}" data-mission="${id}" aria-pressed="${raidPlan.mission === id}">${MISSION_TEXT[id][0]}</button>`;
 function matchSheetHtml() {
   const count = type => state.units.filter(u => u.type === type).length;
   for (const type of ['sword', 'archer']) raidPlan[type] = Math.min(raidPlan[type], count(type));
   const total = raidPlan.sword + raidPlan.archer;
-  const problem = matchRaidProblem() || (finishedHarbors().length ? null : 'Bygg en hamn för att skicka soldater') || (state.units.length ? null : 'Du har inga soldater hemma. Värva i kasernen.');
+  const problem = matchRaidProblem() || (finishedHarbors().length ? null : 'Bygg en hamn för att skicka soldater') || (ledAway() ? 'Dina skepp är redan ute' : null) || (state.units.length ? null : 'Du har inga soldater hemma. Värva i kasernen.');
   const row = type => `
     <div class="staff-row">
       <button type="button" class="act-btn staff-btn" data-raid="${type}:-1" ${raidPlan[type] <= 0 ? 'disabled' : ''} aria-label="Färre">${svgIcon('minus', 18)}</button>
@@ -132,8 +126,7 @@ function matchSheetHtml() {
       <button type="button" class="close-x" id="sheetCloseBtn" aria-label="Stäng">&times;</button>
     </div>
     <div class="staff-box">${row('sword')}${row('archer')}</div>
-    <div class="action-row">${RIVAL.missions.map(missionButton).join('')}</div>
-    <div class="sheet-sub">${MISSION_TEXT[raidPlan.mission][1]}</div>
+    <div class="sheet-sub">Du styr dem själv på ön: plundra, bränn hus eller storma borgen. Faller den har du vunnit.</div>
     <div class="action-row"><button type="button" class="act-btn primary" id="raidSendBtn" ${problem || !total ? 'disabled' : ''}>${problem || (total ? `Skicka ${total} ${total === 1 ? 'soldat' : 'soldater'}` : 'Välj soldater')}</button></div>
     ${state.match.log.length ? `<div class="stat-grid">${state.match.log.map(l => `<div class="stat-box"><div class="stat-label">${l.text}</div><div class="stat-label">${clockText(l.at)}</div></div>`).join('')}</div>` : ''}
     <div class="action-row"><button type="button" class="act-btn danger" id="giveUpBtn">Ge upp matchen</button></div>`;
@@ -152,15 +145,10 @@ function openMatchSheet() {
     sound.click();
     openMatchSheet();
   }));
-  modal.querySelectorAll('[data-mission]').forEach(b => b.addEventListener('click', () => {
-    raidPlan.mission = b.dataset.mission;
-    sound.click();
-    openMatchSheet();
-  }));
   document.getElementById('raidSendBtn').addEventListener('click', () => {
     // De friskaste går först
     const crew = ['sword', 'archer'].flatMap(type => state.units.filter(u => u.type === type).sort((a, b) => b.hp - a.hp).slice(0, raidPlan[type]));
-    if (!sendMatchRaid(crew.map(u => u.id), raidPlan.mission)) return;
+    if (!sendMatchRaid(crew.map(u => u.id))) return;
     raidPlan.sword = raidPlan.archer = 0;
     sound.build();
     closeAllDrawers();

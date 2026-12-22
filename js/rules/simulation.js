@@ -241,7 +241,7 @@ function updateClockButtons() {
 function saveGame(silent = false) {
   try {
     if (simQuiet) return;
-    if (!state) return;
+    if (!state || state.visit) return;
     localStorage.setItem(state.match ? CONFIG.matchSaveKey : CONFIG.saveKey, JSON.stringify({ ...state, inHands: goodsInHands() }));
     if (!silent) showToast('Riket är sparat');
     refreshLoadButton();

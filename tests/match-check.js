@@ -49,7 +49,7 @@ const admin = (sub, method = 'GET', body) => fetch(`${DB}/${sub}.json?ns=${NS}`,
     // Bilden ritas bara när den ska fotograferas: programvarurendering av flera sidor samtidigt tar annars all tid
     const loaded = async page => {
       await page.waitForFunction(() => window.View3D, null, { timeout: 60000 });
-      await page.evaluate(() => { const draw = View3D.render; View3D.render = () => {}; window.drawOnce = () => { for (let i = 0; i < 3; i++) draw(0.016); }; });
+      await page.evaluate(() => { const draw = View3D.render; View3D.render = () => {}; window.drawOnce = () => { for (let i = 0; i < 3; i++) if (visit?.on) onVisit(() => draw(0.016)); else draw(0.016); }; });
     };
     const photo = async (page, name) => {
       if (!shots) return;
@@ -134,7 +134,6 @@ const admin = (sub, method = 'GET', body) => fetch(`${DB}/${sub}.json?ns=${NS}`,
     await Promise.all([setUp(a, 21), setUp(b, 0)]);
     await a.click('#matchBar');
     for (let i = 0; i < 21; i++) await a.click('[data-raid="sword:1"]');
-    await a.click('[data-mission="castle"]');
     await photo(a, 'skicka.png');
     await a.click('#raidSendBtn');
     check('soldaterna har lämnat byn', await a.evaluate(() => state.units.length === 0 && awaySoldiers() === 21));
@@ -149,10 +148,29 @@ const admin = (sub, method = 'GET', body) => fetch(`${DB}/${sub}.json?ns=${NS}`,
     await inMatch(b);
     const after = await b.evaluate(() => ({ simmed: state.match.simmed, ships: state.ships.filter(s => s.raid).length + state.enemies.length, raids: state.rivalRaids.length }));
     check('matchen fortsätter efter en omladdning, och räden finns kvar en gång', after.simmed >= before && after.ships > 0 && after.raids === 1);
+    // Anfallaren ser ön, går över dit och stormar borgen med knapparna
+    await a.waitForFunction(() => visit?.state && visit.tick, null, { timeout: 15000 });
+    const sizes = await admin(`rooms/${ia.room}/live`);
+    const [live] = Object.values(sizes || {}).filter(x => x.map);
+    console.log(`     karta ${(live.map.length / 1024).toFixed(1)} kB, ögonblick ${(live.tick.length / 1024).toFixed(1)} kB`);
+    await a.click('#visitBtn');
+    await b.evaluate(() => { for (let i = 0; i < 900 && !state.enemies.some(e => e.raid); i++) simulate(0.1); });
+    await a.waitForFunction(() => visit.tick.ph === 'ashore', null, { timeout: 15000 });
+    await photo(a, 'i-land.png');
+    await a.click('#multiTileActions button:has-text("Storma")');
+    await a.evaluate(() => {
+      const c = visit.state.castle;
+      View3D.focusOn(c.x, c.y);
+      View3D.camera.updateMatrixWorld();
+      drawOnce();
+      handleTap(View3D.project(c.x + 1, c.y + 1, 0.3));
+    });
+    check('ordern når den som anfalls', await b.waitForFunction(() => state.enemies.some(e => e.order?.k === 'storm'), null, { timeout: 15000 }).then(() => true, () => false));
     await b.evaluate(() => { while (!state.defeat && state.rivalRaids.length) simulate(0.1); });
     const [ea, eb] = await Promise.all([ended(a), ended(b)]);
     check('den som fäller borgen vinner', ea.won === true && ea.reason === 'castle' && ea.title === 'Du vann' && ea.shown === 'flex', ea.text);
     check('den andra förlorar', eb.won === false && eb.title === 'Du förlorade', eb.text);
+    check('man är hemma igen när matchen är slut', await a.evaluate(() => !visit && !document.body.classList.contains('visiting')));
     await photo(a, 'vinst.png');
     const kept = await a.evaluate(() => ({ own: localStorage.getItem(CONFIG.saveKey), match: localStorage.getItem(CONFIG.matchSaveKey) }));
     check('det sparade riket är orört och matchen är bortstädad', kept.own === own && kept.match === null);

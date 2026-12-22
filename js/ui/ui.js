@@ -1174,7 +1174,9 @@ function loop(now) {
   lastFrame = now;
   const dt = Number.isFinite(rawDt) ? Math.max(0.001, Math.min(0.05, rawDt)) : 0.016;
   tickGame(dt);
-  window.View3D?.render(dt);
+  advanceVisit(dt);
+  if (visit?.on) onVisit(() => window.View3D?.render(dt));
+  else window.View3D?.render(dt);
   requestAnimationFrame(loop);
 }
 
@@ -1244,6 +1246,10 @@ window.addEventListener('pointerup', (e) => {
   rightStart = null;
   tapStart = null;
 
+  if (box && e.button === 0 && visit?.on) {
+    onVisit(() => selectVisitors(getBoxSelection(box).unitIds));
+    return;
+  }
   if (box && e.button === 0 && state && window.View3D) {
     const sel = getBoxSelection(box);
     if (sel.unitIds.length > 0) {
@@ -1310,6 +1316,7 @@ window.addEventListener('keydown', (e) => {
 
 function handleTap(pt) {
   if (!state || !window.View3D) return;
+  if (visit?.on) { onVisit(() => visitTap(pt)); return; }
   const cell = window.View3D.pick(pt.x, pt.y);
   if (cell) {
     if (selectedBuildId) {
@@ -1406,6 +1413,7 @@ document.getElementById('openBuildBtn').addEventListener('click', () => {
   sound.click();
   const drawer = document.getElementById('buildDrawer');
   const willOpen = !drawer.classList.contains('open');
+  leaveVisit(); // man bygger hemma
   closeAllDrawers();
   if (willOpen) {
     drawer.classList.add('open');
