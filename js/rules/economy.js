@@ -249,7 +249,7 @@ function computeEconomy(s = state) {
   const tax = taxInfo(s.taxRate);
 
   let goldInc = 0;
-  let goldExp = (s.units || []).length * UNIT_UPKEEP;
+  let goldExp = soldierCount(s) * UNIT_UPKEEP;
   const wf = getWorkforce(s);
   const { idle } = wf;
   // Skatt kommer bara in om det finns en skattkammare med någon som jobbar där
@@ -473,7 +473,7 @@ function computeEconomy(s = state) {
       for (const t of groupBuildings(s, g)) n += wf.staffed.get(`${t.x},${t.y}`) || 0;
       addWage(g.id, n, 1);
     }
-    addWage('soldier', (s.units || []).length, SOLDIER_WAGE_MULT);
+    addWage('soldier', soldierCount(s), SOLDIER_WAGE_MULT);
     happyDelta += wageHappy / Math.max(1, s.pop);
     happyDelta -= 0.5 * Math.min(1, unpaidWorkers / Math.max(1, s.pop));
     goldExp += wageCost;
@@ -1721,7 +1721,7 @@ function jobList(s = state) {
 
 function getWorkforce(s = state) {
   ensureJobOrder(s);
-  const soldiers = (s.units || []).length;
+  const soldiers = soldierCount(s);
   let free = Math.max(0, s.pop - soldiers);
   // Hushållens egna folk räknas bort först: de sköter hemmet på heltid
   const keepers = [];
@@ -1867,12 +1867,12 @@ function wageButton(id) {
   return `<button type="button" class="act-btn staff-btn wage-btn${lvl ? ' paid' : ''}" data-wage="${id}" aria-label="Lön ${L.name}" title="${tip}">${svgIcon('gold', 16)} ${L.name}</button>`;
 }
 function soldierWageRow() {
-  if (!(state.units || []).length && !finishedBarracks().length) return '';
+  if (!soldierCount() && !finishedBarracks().length) return '';
   return `<div class="staff-box wage-row">
       <span></span>
       <div class="job-name">${svgIcon('tower', 18)} Soldater</div>
       <span></span>
-      <div class="staff-mid">${(state.units || []).length}</div>
+      <div class="staff-mid">${soldierCount()}</div>
       <span></span>
       ${wageButton('soldier')}
   </div>`;

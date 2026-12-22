@@ -23,7 +23,7 @@ function hideEndScreen() {
 // Kontrolleras efter varje tur
 function checkOutcome() {
   if (!state.defeat) return;
-  if (simQuiet) return;
+  if (simQuiet || state.match) return; // en match avslutas av endMatch
   // Ett förlorat rike ska inte gå att ladda igen
   try { localStorage.removeItem(CONFIG.saveKey); } catch (e) {}
   refreshLoadButton();
@@ -155,11 +155,16 @@ function simulate(dt) {
 }
 
 function tickGame(dt) {
-  if (!isRunning()) return;
-  // Vid 2× körs två vanliga steg, så att rörelser och strider räknas lika noga
-  const steps = Math.ceil(gameSpeed);
-  for (let i = 0; i < steps && !state.defeat; i++) simulate(dt * gameSpeed / steps);
-  if (state.defeat) {
+  if (state?.match) {
+    if (state.match.over) return;
+    simulateMatch();
+  } else {
+    if (!isRunning()) return;
+    // Vid 2× körs två vanliga steg, så att rörelser och strider räknas lika noga
+    const steps = Math.ceil(gameSpeed);
+    for (let i = 0; i < steps && !state.defeat; i++) simulate(dt * gameSpeed / steps);
+  }
+  if (state.defeat && !state.match) {
     updateHud();
     checkOutcome();
     return;
@@ -168,6 +173,7 @@ function tickGame(dt) {
   if (hudTimer >= 0.25) {
     hudTimer = 0;
     refreshLive();
+    if (state.match) { updateMatchBar(); updateMatch(); }
   }
   saveTimer += dt;
   if (saveTimer >= 5) {
@@ -199,12 +205,14 @@ function refreshOpenSheet() {
   if (!activeSheet) return;
   const modal = document.getElementById('sheetModal');
   const top = modal.scrollTop;
-  if (activeSheet.type === 'tile') openTileSheet(activeSheet.x, activeSheet.y);
+  if (activeSheet.type === 'match') openMatchSheet();
+  else if (activeSheet.type === 'tile') openTileSheet(activeSheet.x, activeSheet.y);
   else openHudSheet(activeSheet.key);
   modal.scrollTop = top;
 }
 
 function setPaused(value) {
+  if (state?.match) return; // en match följer serverns klocka
   paused = value;
   updateClockButtons();
 }
@@ -234,7 +242,7 @@ function saveGame(silent = false) {
   try {
     if (simQuiet) return;
     if (!state) return;
-    localStorage.setItem(CONFIG.saveKey, JSON.stringify({ ...state, inHands: goodsInHands() }));
+    localStorage.setItem(state.match ? CONFIG.matchSaveKey : CONFIG.saveKey, JSON.stringify({ ...state, inHands: goodsInHands() }));
     if (!silent) showToast('Riket är sparat');
     refreshLoadButton();
   } catch (e) {
@@ -242,9 +250,10 @@ function saveGame(silent = false) {
   }
 }
 
-function loadGame() {
+const loadMatch = () => loadGame(CONFIG.matchSaveKey);
+function loadGame(key = CONFIG.saveKey) {
   try {
-    const raw = localStorage.getItem(CONFIG.saveKey);
+    const raw = localStorage.getItem(key);
     if (!raw) return false;
     const parsed = JSON.parse(raw);
     if (!parsed || !parsed.tiles) return false;

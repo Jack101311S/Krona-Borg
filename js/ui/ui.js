@@ -753,7 +753,7 @@ function openHudSheet(key) {
       </div>
       <div class="stat-grid">
         <div class="stat-box"><div class="stat-label">Arbetar i byggnader</div><div class="stat-num">${getWorkforce().working}</div></div>
-        <div class="stat-box"><div class="stat-label">Soldater</div><div class="stat-num">${state.units.length}</div></div>
+        <div class="stat-box"><div class="stat-label">Soldater</div><div class="stat-num">${soldierCount()}</div></div>
         <div class="stat-box"><div class="stat-label">Sköter hushåll</div><div class="stat-num">${getWorkforce().keepers.length}</div></div>
         <div class="stat-box"><div class="stat-label">Lediga</div><div class="stat-num">${getWorkforce().free}</div></div>
         <div class="stat-box"><div class="stat-label">Byggnader utan arbetare</div><div class="stat-num ${econ.idle.size ? 'neg' : ''}">${econ.idle.size}</div></div>
@@ -992,7 +992,10 @@ function updateWarnBanner(econ) {
   const lines = [];
   const raidInfo = getNextRaidTurnInfo();
   const nEnemies = state.enemies.length;
-  if (nEnemies > 0) {
+  const rival = (state.rivalRaids || []).find(r => r.phase !== 'waiting');
+  if (rival) {
+    lines.push(rival.phase === 'ashore' ? `Soldater från ${rival.name} anfaller` : `Skepp från ${rival.name} i sikte`);
+  } else if (nEnemies > 0) {
     lines.push(nEnemies === 1 ? 'En viking anfaller' : 'Vikingarna anfaller');
   } else if (raidInfo.turnsLeft <= CONFIG.raids.sightTurns) {
     lines.push(`${incomingShips().length ? 'Vikingaskepp i sikte, de' : 'Vikingarna'} landstiger om ${raidDaysText(raidInfo.turnsLeft)}`);

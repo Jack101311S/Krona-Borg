@@ -82,7 +82,7 @@ function villagerJobSlots(s, wf) {
 }
 function syncVillagers(s = state) {
   if (!s || !s.castle) { villagers = []; return; }
-  const count = Math.max(0, s.pop - (s.units || []).length);
+  const count = Math.max(0, s.pop - soldierCount(s));
   const wf = getWorkforce(s);
   const slots = villagerJobSlots(s, wf).slice(0, count);
 
@@ -731,7 +731,7 @@ function syncPop(s = state, homes = homeListOf(s)) {
   }
 }
 function trimUnits(s = state) {
-  while ((s.units || []).length > s.pop) s.units.pop();
+  while ((s.units || []).length && soldierCount(s) > s.pop) s.units.pop();
 }
 // Ny invånare flyttar in. Utan angivet hem blir det bostaden med plats och högst glädje.
 function addResident(s = state, home = null) {

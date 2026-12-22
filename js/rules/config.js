@@ -14,6 +14,7 @@ const CONFIG = {
   lumberClearMult: 1.5,
   mountainCost: 25,
   saveKey: 'krona_och_borg_iso_v7',
+  matchSaveKey: 'krona_och_borg_match_v1', // en pågående match skriver aldrig över det egna riket
   seasonDays: 8,
   breadFill: 2 / 3,   // hur mycket ett bröd mättar. Bagerierna ger mer bröd, men folk blir inte mer mätta av det.
   // Skördekurva per råvara och årstid. Allt skördas på hösten, en gång om året.
