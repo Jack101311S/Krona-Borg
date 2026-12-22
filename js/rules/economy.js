@@ -115,6 +115,13 @@ function getBuildingTileEffect(x, y, overrideLevel = null, s = state) {
     const meat = Math.round(PROD.pasture.meat * lvlMult * harvestOf('meat', season) * scaleMult);
     const feed = PROD.pasture.wheat * lvlMult * scale;
     lines.push(`Fåren äter ${goods(feed)} vete/årstid · +${goods(meat)} kött/årstid (${season.name}) · +${perSeason(PROD.pasture.happy * scale)} glädje`);
+  } else if (b.type === 'cowpasture') {
+    const meat = Math.round(PROD.cowpasture.meat * lvlMult * harvestOf('meat', season) * scaleMult);
+    lines.push(`Korna äter ${goods(PROD.cowpasture.wheat * lvlMult * scale)} vete/årstid · +${goods(PROD.cowpasture.hides * lvlMult * scaleMult)} hudar och +${goods(meat)} kött/årstid (${season.name})`);
+  } else if (b.type === 'tannery') {
+    const homes = auraHomeStats(s, x, y, b);
+    lines.push(`-${goods(PROD.tannery.hides * lvlMult * scale)} hudar −${goods(PROD.tannery.wood * lvlMult * scale)} trä → +${goods(PROD.tannery.leather * lvlMult * scaleMult)} läder/årstid`);
+    lines.push(`Lukten ger ${perSeason(HAPPY_AURA.tannery * lvlMult * scale)} glädje inom ${auraRangeOf(b).toFixed(1)} rutor (${homes.reached} bostäder)`);
   } else if (b.type === 'well') {
     const homes = auraHomeStats(s, x, y, b);
     const farms = auraFarmCount(s, x, y, b);
@@ -279,6 +286,7 @@ function computeEconomy(s = state) {
   let charcoalInc = 0, charcoalUsed = 0;
   let toolsInc = 0, toolsUsed = 0;
   let weaponsInc = 0, armorInc = 0;
+  let hidesInc = 0, hidesUsed = 0, leatherInc = 0;
   let toolWork = false;
   let woodUsed = 0;
   // === KRONA-JARN END: ECON_LISTS ===
@@ -357,6 +365,17 @@ function computeEconomy(s = state) {
         meatInc += gives;
         happyDelta += PROD.pasture.happy * scale * run;
         addYield(x, y, gives, 'kött', '#fda4af');
+      } else if (b.type === 'cowpasture') {
+        // Som fåren: korna äter även när ingen har hämtat det de ger
+        const feed = PROD.cowpasture.wheat * lvlMult * scale;
+        const hides = PROD.cowpasture.hides * lvlMult * scaleMult;
+        const meat = Math.round(PROD.cowpasture.meat * lvlMult * harvestOf('meat', season) * scaleMult);
+        const run = flow(b, { wheat: feed }, { hides, meat }, true);
+        const gives = pileFull(b) ? 0 : run;
+        wheatUsed += feed * run;
+        hidesInc += hides * gives;
+        meatInc += meat * gives;
+        addYield(x, y, meat * gives, 'kött', '#fda4af');
       // === KRONA-MAT END: ECON_BUILDINGS ===
       } else if (b.type === 'lumber') {
         const wood = lumberSeasonWood(s, b, lvlMult, season, scaleMult);
@@ -379,6 +398,14 @@ function computeEconomy(s = state) {
         charcoalInc += charcoal * run;
         if (run) toolWork = true;
         addYield(x, y, charcoal * run, 'träkol', '#a8a29e');
+      } else if (b.type === 'tannery') {
+        const hides = PROD.tannery.hides * lvlMult * scale, wood = PROD.tannery.wood * lvlMult * scale;
+        const leather = PROD.tannery.leather * lvlMult * scaleMult;
+        const run = flow(b, { hides, wood }, { leather });
+        hidesUsed += hides * run;
+        woodUsed += wood * run;
+        leatherInc += leather * run;
+        addYield(x, y, leather * run, 'läder', '#d6a26a');
       } else if (b.type === 'ironmine') {
         const iron = Math.round(PROD.ironmine.iron * lvlMult * scaleMult * jarnToolMult(s, 'ironmine'));
         const run = flow(b, {}, { iron });
@@ -472,6 +499,9 @@ function computeEconomy(s = state) {
   woodUsed *= OUTPUT;
   ironUsed *= OUTPUT;
   charcoalUsed *= OUTPUT;
+  hidesInc *= OUTPUT;
+  hidesUsed *= OUTPUT;
+  leatherInc *= OUTPUT;
   // === KRONA-MAT END: ECON_SCALE ===
   if ((s.tools || 0) > 0 && toolWork) toolsUsed = 1 / CONFIG.seasonDays;
   yields.sort((a, b) => a.y - b.y || a.x - b.x);
@@ -573,6 +603,12 @@ function computeEconomy(s = state) {
     toolsNet: toolsInc - toolsUsed,
     weaponsInc,
     armorInc,
+    hidesInc,
+    hidesUsed,
+    hidesNet: hidesInc - hidesUsed,
+    leatherInc,
+    leatherUsed: usedAtHome.leather || 0,
+    leatherNet: leatherInc - (usedAtHome.leather || 0),
     happyDelta,
     happyTarget, healthTarget, rawHappy, rawHealth, heatShort, homeTargets,
     flows, castleUsed,
@@ -1139,8 +1175,7 @@ function vacateUnitsForBuild(x, y) {
   if (!u) return;
   const spot = findVacateTile(x, y);
   if (!spot) return;
-  const d = UNIT_DEFS[u.type];
-  moveTo(u, spot.x, spot.y, (spot.building ? 0.5 : 1) / d.speed);
+  moveTo(u, spot.x, spot.y, (spot.building ? 0.5 : 1) / unitSpeed(u));
 }
 
 function isWoodRoad(tile) {
@@ -1310,6 +1345,8 @@ const PROD = {
   fishery:   { fish: 4 },
   orchard:   { apples: 4 },
   pasture:   { meat: 2, wheat: 1.5, happy: 0.3 }, // fåren äter vete året om, hungriga får ger mindre kött
+  cowpasture: { meat: 2, hides: 1, wheat: 2.5 },
+  tannery:   { hides: 2, wood: 1, leather: 2 }, // två kohagar räcker till ett garveri
   lumber:    { wood: 4 },
   quarry:    { stone: 3 },
   charcoal:  { wood: 4, charcoal: 3 },
@@ -1328,13 +1365,13 @@ const yearOf = turn => Math.floor((turn - 1) / (CONFIG.seasonDays * CONFIG.seaso
 const STORE_CAP = {
   castle:    { gold: 150, wood: 120, stone: 120, wheat: 120, bread: 120,
     fish: 120, apples: 120, meat: 120, beer: 120,
-    iron: 120, charcoal: 120, tools: 120, weapons: 120, armor: 120
+    iron: 120, charcoal: 120, tools: 120, weapons: 120, armor: 120, hides: 120, leather: 120
   },
   treasury:  { gold: 900 },
-  warehouse: { wood: 180, stone: 180, iron: 180, charcoal: 180, tools: 180, weapons: 180, armor: 180 },
+  warehouse: { wood: 180, stone: 180, iron: 180, charcoal: 180, tools: 180, weapons: 180, armor: 180, hides: 180, leather: 180 },
   granary:   { wheat: 180, bread: 180, fish: 180, apples: 180, meat: 180, beer: 180 },
   // === NYA-BYGGNADER START: STORE_CAP ===
-  bigwarehouse: { wood: 480, stone: 480, iron: 480, charcoal: 480, tools: 480, weapons: 480, armor: 480 },
+  bigwarehouse: { wood: 480, stone: 480, iron: 480, charcoal: 480, tools: 480, weapons: 480, armor: 480, hides: 480, leather: 480 },
   biggranary:   { wheat: 480, bread: 480, fish: 480, apples: 480, meat: 480, beer: 480 },
   // Bevarande lager: det som ligger här surnar inte (se spoilFresh)
   smokehouse:   { fish: 90, apples: 90, meat: 90 },
@@ -1362,7 +1399,7 @@ function spoilFresh(s = state) {
 }
 const STORE_NAMES = { gold: 'guld', wood: 'trä', stone: 'sten', wheat: 'vete', bread: 'bröd',
   fish: 'fisk', apples: 'äpplen', meat: 'kött', beer: 'öl',
-  iron: 'järn', charcoal: 'träkol', tools: 'verktyg', weapons: 'vapen', armor: 'rustning'
+  iron: 'järn', charcoal: 'träkol', tools: 'verktyg', weapons: 'vapen', armor: 'rustning', hides: 'hudar', leather: 'läder'
 };
 const HUD_RES = [
   { id: 'Gold', key: 'gold', name: 'Guld', inspect: 'gold', icon: 'gold' },
@@ -1378,12 +1415,14 @@ const HUD_RES = [
   { id: 'Charcoal', key: 'charcoal', name: 'Träkol', inspect: 'charcoal', icon: 'charcoal' },
   { id: 'Tools', key: 'tools', name: 'Verktyg', inspect: 'tools', icon: 'tools' },
   { id: 'Weapons', key: 'weapons', name: 'Vapen', inspect: 'weapons', icon: 'weapons' },
-  { id: 'Armor', key: 'armor', name: 'Rustning', inspect: 'armor', icon: 'armor' }
+  { id: 'Armor', key: 'armor', name: 'Rustning', inspect: 'armor', icon: 'armor' },
+  { id: 'Hides', key: 'hides', name: 'Hudar', inspect: 'hides', icon: 'hides' },
+  { id: 'Leather', key: 'leather', name: 'Läder', inspect: 'leather', icon: 'leather' }
 ];
 // Samlingsrutor i toppraden: en ruta för all mat och en för utrustning
 const HUD_GROUPS = [
   { id: 'Food', key: 'food', name: 'Mat', icon: 'bread', members: ['bread', 'fish', 'apples', 'meat', 'beer'] },
-  { id: 'Gear', key: 'gear', name: 'Utrustning', icon: 'tools', members: ['tools', 'armor', 'weapons'] }
+  { id: 'Gear', key: 'gear', name: 'Utrustning', icon: 'tools', members: ['tools', 'armor', 'weapons', 'leather', 'hides'] }
 ];
 const hudGroupOf = key => HUD_GROUPS.find(g => g.members.includes(key));
 // Ordningen i toppraden: en vanlig resurs eller en samlingsruta
@@ -1402,7 +1441,9 @@ const RES_BLURB = {
   charcoal: 'Kolmilor gör träkol av trä. Smedjan tar träkol, och husen eldar med det.',
   tools: 'Smedjan gör verktyg. De ger mer produktion.',
   weapons: 'Smedjan gör vapen. Soldater blir starkare.',
-  armor: 'Smedjan gör rustning. Soldater tål mer.'
+  armor: 'Smedjan gör rustning. Soldater tål mer.',
+  hides: 'Kohagar ger hudar. Garveriet gör läder av dem.',
+  leather: 'Garveriet gör läder. Det blir skor åt invånarna, rustning och skor åt nya soldater och seldon åt Teamsterns hästar.'
 };
 function storeCap(key, s = state) {
   if (!s.castle) return Infinity;
@@ -1527,6 +1568,7 @@ const JOBS = { castle: 2, warehouse: 2, bigwarehouse: 4, granary: 2, biggranary:
   lumber: 2, quarry: 2, lodge: 2, charcoal: 2, ironmine: 2, smithy: 2,
   treasury: 1, market: 2, bigmarket: 4, tavern: 1, brewery: 2, church: 1, cathedral: 2, infirmary: 2, bathhouse: 1, harbor: 2,
   teamster: 2, stable: 1,
+  cowpasture: 2, tannery: 2,
   tower: 1 };
 const CARRIER_TYPES = ['castle', 'warehouse', 'bigwarehouse', 'granary', 'biggranary'];
 const JOB_GROUP_DEFS = [
@@ -1539,12 +1581,14 @@ const JOB_GROUP_DEFS = [
   { id: 'fishery', name: 'Fiske', icon: 'fishery', types: ['fishery'] },
   { id: 'orchard', name: 'Äpplen', icon: 'orchard', types: ['orchard'] },
   { id: 'pasture', name: 'Får', icon: 'pasture', types: ['pasture'] },
+  { id: 'cowpasture', name: 'Kor', icon: 'cowpasture', types: ['cowpasture'] },
   { id: 'stable', name: 'Stall', icon: 'stable', types: ['stable'] },
   { id: 'wood', name: 'Virke', icon: 'lumber', types: ['lumber'], extra: 'chop' },
   { id: 'quarry', name: 'Sten', icon: 'quarry', types: ['quarry'] },
   { id: 'charcoal', name: 'Kolmila', icon: 'charcoal', types: ['charcoal'] },
   { id: 'ironmine', name: 'Järn', icon: 'ironmine', types: ['ironmine'] },
   { id: 'smithy', name: 'Smedja', icon: 'smithy', types: ['smithy'] },
+  { id: 'tannery', name: 'Garveri', icon: 'tannery', types: ['tannery'] },
   { id: 'treasury', name: 'Skatt', icon: 'treasury', types: ['treasury'] },
   { id: 'market', name: 'Marknad', icon: 'market', types: ['market', 'bigmarket'] },
   { id: 'tavern', name: 'Värdshus', icon: 'tavern', types: ['tavern'] },
@@ -1563,7 +1607,7 @@ const WAGE_LEVELS = [
   { name: 'Hög', eff: 1.3, cost: 0.54, happy: 0.8 }
 ];
 const SOLDIER_WAGE_MULT = 3; // soldater är yrkesmän och kostar mer
-const WAGE_GROUPS = new Set(['farm', 'mill', 'bakery', 'fishery', 'orchard', 'pasture', 'wood', 'quarry', 'ironmine', 'smithy', 'tower']);
+const WAGE_GROUPS = new Set(['farm', 'mill', 'bakery', 'fishery', 'orchard', 'pasture', 'wood', 'quarry', 'ironmine', 'smithy', 'cowpasture', 'tannery', 'tower']);
 const WAGE_DEFAULT = { tower: 1, soldier: 1 };
 function wageLevel(s, id) {
   const v = s.wages && s.wages[id];

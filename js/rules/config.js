@@ -216,6 +216,17 @@ const BUILD_DEFS = {
     popCap: 0,
     size: [2, 2]
   },
+  cowpasture: {
+    id: 'cowpasture',
+    cat: 'food',
+    name: 'Kohage',
+    shortDesc: 'Korna ger hudar till garveriet året om och kött på hösten. De äter mer vete än fåren, och hungriga kor ger ingenting. Tar 2×2 rutor.',
+    get yieldText() { return `-${goods(PROD.cowpasture.wheat)} vete → +${goods(PROD.cowpasture.hides)} hudar · kött på hösten`; },
+    cost: { gold: 5, wood: 15 },
+    maxHp: 90,
+    popCap: 0,
+    size: [2, 2]
+  },
   well: {
     id: 'well',
     cat: 'society',
@@ -384,6 +395,18 @@ const BUILD_DEFS = {
     popCap: 0
   },
   // === KRONA-JARN START: BUILD_DEFS ===
+  tannery: {
+    id: 'tannery',
+    cat: 'industry',
+    name: 'Garveri',
+    get shortDesc() { return `Gör läder av hudar och lite trä. Läder blir skor åt invånarna, rustning och skor åt nya soldater och seldon åt Teamsterns hästar. Garveriet luktar: bostäder inom ${BUILD_DEFS.tannery.auraRange} rutor blir mindre glada. Tar 2×1 rutor.`; },
+    get yieldText() { return `-${goods(PROD.tannery.hides)} hudar → +${goods(PROD.tannery.leather)} läder`; },
+    cost: { gold: 5, wood: 15, stone: 5 },
+    maxHp: 120,
+    popCap: 0,
+    size: [2, 1],
+    auraRange: 3
+  },
   charcoal: {
     id: 'charcoal',
     cat: 'industry',
@@ -645,13 +668,14 @@ const BUILD_DEFS = {
     size: [2, 2]
   }
 };
-const HAPPY_AURA = { church: 2.2, tavern: 1.2, bathhouse: 1.6, bakery: 0.4, bigbakery: 0.5, manor: 0.4, cathedral: 5.5, park: 0.6, square: 1.2, rider: 0.7, guardian: 0.5 };
+// Garveriets lukt drar ner glädjen. Bara den värsta räknas för varje bostad.
+const HAPPY_AURA = { church: 2.2, tavern: 1.2, bathhouse: 1.6, bakery: 0.4, bigbakery: 0.5, manor: 0.4, cathedral: 5.5, park: 0.6, square: 1.2, rider: 0.7, guardian: 0.5, tannery: -0.6 };
 const HOME_TYPES = { house: 1, townhouse: 1, manor: 1, castle: 1 };
 
 // === BALANS START: UPKEEP_COSTS ===
 // Underhåll i guld per dag (före OUTPUT) för byggnader som har folk i tjänst. Torn och soldater har egna poster.
 const UPKEEP = { church: 2, cathedral: 5, infirmary: 5, bathhouse: 2, barracks: 3, harbor: 2, market: 2, bigmarket: 5, treasury: 1, lodge: 2,
-  smithy: 2, brewery: 1, park: 1, square: 1, saltcellar: 1 };
+  smithy: 2, brewery: 1, park: 1, square: 1, saltcellar: 1, tannery: 1 };
 // === BALANS END: UPKEEP_COSTS ===
 
 // Trämur och stenmur är två slags mur: de kopplar ihop sig och stoppar fiender på samma sätt

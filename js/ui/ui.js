@@ -36,6 +36,10 @@ function svgIcon(name, size = 20) {
     tools: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M8 4l2 2-6 6-2-2 6-6Z" fill="#94a3b8" stroke="#1e293b" stroke-width="1.5"/><path d="M14 8l8 8-3 3-8-8" fill="#b45309" stroke="#7c2d12" stroke-width="1.6" stroke-linejoin="round"/></svg>`,
     weapons: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M20 3l-1 5-9 9-3-3 9-9 4-2Z" fill="#e2e8f0" stroke="#1e293b" stroke-width="1.6" stroke-linejoin="round"/><path d="M4 13l7 7" stroke="#b45309" stroke-width="2.4" stroke-linecap="round"/></svg>`,
     armor: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M12 3l8 3v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6l8-3Z" fill="#94a3b8" stroke="#1e293b" stroke-width="1.7"/><path d="M12 7v10M8 11h8" stroke="#e2e8f0" stroke-width="1.5"/></svg>`,
+    cowpasture: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M6.500 8C3.500 8 2 6 2.500 3.500 4 5 5.500 5.500 8 5.800M17.500 8c3 0 4.500-2 4-4.500C20 5 18.500 5.500 16 5.800" fill="#f5ecd6" stroke="#3b2415" stroke-width="1.4" stroke-linejoin="round"/><path d="M7 6.500c3-1.500 7-1.500 10 0l-1 8.500H8L7 6.500Z" fill="#8f4526" stroke="#3b2415" stroke-width="1.6" stroke-linejoin="round"/><rect x="7" y="14" width="10" height="7" rx="3.300" fill="#e3b7a4" stroke="#3b2415" stroke-width="1.6"/><circle cx="9.500" cy="10.500" r="1" fill="#15100c"/><circle cx="14.500" cy="10.500" r="1" fill="#15100c"/><circle cx="10.300" cy="17.500" r=".9" fill="#7a4a3a"/><circle cx="13.700" cy="17.500" r=".9" fill="#7a4a3a"/></svg>`,
+    tannery: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M3 21V3.500M21 21V3.500M1.500 5h21M1.500 19h21" stroke="#6b3f1d" stroke-width="2" stroke-linecap="round"/><path d="M10.500 6.500h3l.5 2 3.500-1 .5 2.500-2.500 1.500.3 2.500 2.200 1.500-1.500 2-2.500-1-2 1-2-1-2.500 1L6 15.500 8.200 14l.3-2.500L6 10l.5-2.500 3.500 1 .5-2Z" fill="#b5743f" stroke="#3b2415" stroke-width="1.4" stroke-linejoin="round"/></svg>`,
+    hides: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M10 2.500h4l.8 3L20 4l1 3.500-3.500 2.500.5 5 3 3-2.500 3-3.500-2-3 1.500-3-1.500-3.500 2L3 18l3-3 .5-5L3 7.500 4 4l5.200 1.500.8-3Z" fill="#e3cba2" stroke="#3b2415" stroke-width="1.6" stroke-linejoin="round"/></svg>`,
+    leather: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M10 2.500h4l.8 3L20 4l1 3.500-3.500 2.500.5 5 3 3-2.500 3-3.500-2-3 1.500-3-1.500-3.500 2L3 18l3-3 .5-5L3 7.500 4 4l5.200 1.500.8-3Z" fill="#a35f33" stroke="#3b2415" stroke-width="1.6" stroke-linejoin="round"/></svg>`,
     // === KRONA-JARN END: SVG ===
     road: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="3" fill="#b45309" stroke="#78350f" stroke-width="1.8"/><path d="M12 6v4M12 14v4" stroke="#fde68a" stroke-width="2.2" stroke-linecap="round"/></svg>`,
     stoneroad: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="3" fill="#94a3b8" stroke="#1e293b" stroke-width="1.8"/><path d="M12 6v4M12 14v4" stroke="#f8fafc" stroke-width="2.2" stroke-linecap="round"/></svg>`,
@@ -335,7 +339,7 @@ function closeAllDrawers() {
 
 const RES_NAMES = { gold: 'guld', wood: 'trä', stone: 'sten', wheat: 'vete', bread: 'bröd',
   fish: 'fisk', apples: 'äpplen', meat: 'kött', beer: 'öl',
-  iron: 'järn', charcoal: 'träkol', tools: 'verktyg', weapons: 'vapen', armor: 'rustning'
+  iron: 'järn', charcoal: 'träkol', tools: 'verktyg', weapons: 'vapen', armor: 'rustning', hides: 'hudar', leather: 'läder'
 };
 const RES_KEYS = { guld: 'gold', trä: 'wood', sten: 'stone', vete: 'wheat', bröd: 'bread', öl: 'beer',
   järn: 'iron', träkol: 'charcoal', verktyg: 'tools', vapen: 'weapons', rustning: 'armor'
@@ -646,7 +650,7 @@ function joyColorRgb(v) {
 function joyCss(v) {
   return 'rgb(' + joyColorRgb(v).map(c => Math.round(c * 255)).join(',') + ')';
 }
-const SERVICE_NAMES = { church: 'Kyrka', tavern: 'Värdshus', bathhouse: 'Badhus', food: 'Maten i skafferiet', fuel: 'Värmen i huset', beer: 'Öl i skafferiet', bakery: 'Bageri', bigbakery: 'Stort bageri', manor: 'Herrgård', cathedral: 'Domkyrka', park: 'Park', square: 'Torg', rider: 'Ryttarkungen', guardian: 'Väktaren' };
+const SERVICE_NAMES = { church: 'Kyrka', tavern: 'Värdshus', bathhouse: 'Badhus', food: 'Maten i skafferiet', fuel: 'Värmen i huset', beer: 'Öl i skafferiet', bakery: 'Bageri', bigbakery: 'Stort bageri', tannery: 'Lukt från garveriet', manor: 'Herrgård', cathedral: 'Domkyrka', park: 'Park', square: 'Torg', rider: 'Ryttarkungen', guardian: 'Väktaren' };
 // Husrutan: husets glädje, vad som höjer och sänker den, samt de boende och deras hälsa
 function houseFolkHtml(b) {
   const B = CONFIG.balance;
