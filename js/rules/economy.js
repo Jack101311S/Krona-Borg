@@ -152,9 +152,7 @@ function getBuildingTileEffect(x, y, overrideLevel = null, s = state) {
     lines.push(`+${goods(g)} guld/årstid · +${perSeason(h)} glädje inom ${auraRangeOf(b).toFixed(1)} rutor (${homes.reached} bostäder)`);
   // === KRONA-STAD START: TILE_EFFECT ===
   } else if (b.type === 'market') {
-    const h = HAPPY_AURA.market * lvlMult * scale;
-    const homes = auraHomeStats(s, x, y, b);
-    lines.push(`+${perSeason(h)} glädje inom ${auraRangeOf(b).toFixed(1)} rutor (${homes.reached} bostäder) · Fest för ${FEST_COST.gold} guld`);
+    lines.push(`Varor nära hemmen, gratis för hushållen · Fest för ${FEST_COST.gold} guld`);
   } else if (b.type === 'brewery') {
     const reqWheat = Math.max(1, Math.round(PROD.brewery.wheat * lvlMult * scale));
     const outBeer = Math.round(PROD.brewery.beer * lvlMult * scaleMult);
@@ -201,7 +199,8 @@ function getBuildingTileEffect(x, y, overrideLevel = null, s = state) {
   // === BALANS END: TILE_CAP ===
   if (UPKEEP[b.type]) lines.push(`Underhåll ${goods(UPKEEP[b.type])} guld/årstid`);
   let summary = lines.join(' · ');
-  if (cap) {
+  if (cap && CARRIER_TYPES.includes(b.type)) summary += ` · ${got} bärare av ${cap}`;
+  else if (cap) {
     if (lvl !== b.level) summary = `Med ${cap} arbetare: ${summary}`;
     else if (!got) summary = `Står still: 0/${cap} arbetare`;
     else if (got < cap) summary = `${got}/${cap} arbetare · ${summary}`;
@@ -250,23 +249,25 @@ function computeEconomy(s = state) {
   let healthDelta = 0;
   let healMult = 1;
   let infirmCap = 0; // BALANS: sjukstugor räcker till ett visst antal invånare
-  const satietyNeed = s.pop * 0.45 * season.needMult * OUTPUT;
   // === KRONA-MAT END: ECON_VARS ===
   let woodInc = 0;
   let stoneInc = 0;
   let happyDelta = tax.happyDelta;
   const taxGold = goldInc;
   const yields = [];   // vad varje byggnad faktiskt producerar denna tur
-  const bakeries = []; // bakar efter att all veteskörd är räknad
+  const flows = [];    // vad varje byggnad gör per dag i full gång (se flowPlaces)
+  // Full trave eller slut på råvaror: då står arbetet still och räknas som noll
+  const flow = (b, use, out, always = false) => {
+    const scaled = o => Object.fromEntries(Object.entries(o).map(([key, n]) => [key, n * OUTPUT]));
+    flows.push({ b, use: scaled(use), out: scaled(out), always });
+    const need = Object.keys(use).some(key => (b.in?.[key] || 0) < 0.01);
+    return need || (!always && pileFull(b)) ? 0 : 1;
+  };
   // === KRONA-STAD START: ECON_STATE ===
-  const breweries = [];
-  const pastures = [];
   let beerInc = 0;
   let beerUsed = 0;
   // === KRONA-STAD END: ECON_STATE ===
   // === KRONA-JARN START: ECON_LISTS ===
-  const charcoals = [];
-  const smithies = [];
   let ironInc = 0, ironUsed = 0;
   let charcoalInc = 0, charcoalUsed = 0;
   let toolsInc = 0, toolsUsed = 0;
@@ -279,9 +280,6 @@ function computeEconomy(s = state) {
     if (n > 0) yields.push({ x, y, text: `+${n} ${unit}`, color });
   };
 
-  // === KRONA-MAT START: BREAD_HAPPY_MOVED ===
-  // Brödglädje räknas efter rätterna (nedan), så fisk/äpple/kött kan ersätta bröd.
-  // === KRONA-MAT END: BREAD_HAPPY_MOVED ===
 
   if (season.id === 'winter') happyDelta -= 0.8;
   if (season.id === 'spring') happyDelta += 0.3;
@@ -311,61 +309,87 @@ function computeEconomy(s = state) {
         }
         bonus += wellsCovering(wells, x, y) * PROD.farm.wellBonus;
         const w = Math.round((PROD.farm.wheat + bonus) * lvlMult * harvestOf('wheat', season) * scaleMult * jarnToolMult(s, 'farm'));
-        wheatInc += w;
-        if (w) toolWork = true;
-        addYield(x, y, w, 'vete', '#fde047');
+        const run = flow(b, {}, { wheat: w });
+        wheatInc += w * run;
+        if (w * run) toolWork = true;
+        addYield(x, y, w * run, 'vete', '#fde047');
       } else if (b.type === 'mill') {
         let nearFarms = 0;
         for (const nb of adj) {
           if (nb.building && !nb.building.build && nb.building.type === 'farm') nearFarms++;
         }
         const w = Math.round((PROD.mill.wheat + nearFarms * PROD.mill.perFarm) * lvlMult * harvestOf('wheat', season) * scaleMult);
-        wheatInc += w;
-        addYield(x, y, w, 'vete', '#fde047');
+        const run = flow(b, {}, { wheat: w });
+        wheatInc += w * run;
+        addYield(x, y, w * run, 'vete', '#fde047');
       } else if (b.type === 'bakery') {
         const reqWheat = Math.max(1, Math.round(PROD.bakery.wheat * lvlMult * scale));
-        bakeries.push({ x, y, reqWheat, fullBread: PROD.bakery.bread * lvlMult * scaleMult });
+        const bread = PROD.bakery.bread * lvlMult * scaleMult;
+        const run = flow(b, { wheat: reqWheat }, { bread });
+        wheatUsed += reqWheat * run;
+        breadInc += bread * run;
+        addYield(x, y, bread * run, 'bröd', '#4ade80');
       // === KRONA-MAT START: ECON_BUILDINGS ===
       } else if (b.type === 'fishery') {
         const fish = Math.round(PROD.fishery.fish * lvlMult * harvestOf('fish', season) * scaleMult);
-        fishInc += fish;
-        addYield(x, y, fish, 'fisk', '#7dd3fc');
+        const run = flow(b, {}, { fish });
+        fishInc += fish * run;
+        addYield(x, y, fish * run, 'fisk', '#7dd3fc');
       } else if (b.type === 'orchard') {
         const apples = Math.round(PROD.orchard.apples * lvlMult * harvestOf('apples', season) * scaleMult);
-        applesInc += apples;
-        addYield(x, y, apples, 'äpplen', '#f87171');
+        const run = flow(b, {}, { apples });
+        applesInc += apples * run;
+        addYield(x, y, apples * run, 'äpplen', '#f87171');
       } else if (b.type === 'pasture') {
-        // Fåren äter vete efter att folket fått sitt (nedan). Hungriga får ger mindre kött och glädje.
-        pastures.push({ x, y, reqWheat: PROD.pasture.wheat * lvlMult * scale,
-          fullMeat: PROD.pasture.meat * lvlMult * harvestOf('meat', season) * scaleMult, happy: PROD.pasture.happy * scale });
+        // Fåren äter vete ur sin krubba året om, även när köttet inte är hämtat. Hungriga får ger varken kött eller glädje.
+        const feed = PROD.pasture.wheat * lvlMult * scale;
+        const meat = Math.round(PROD.pasture.meat * lvlMult * harvestOf('meat', season) * scaleMult);
+        const run = flow(b, { wheat: feed }, { meat }, true);
+        const gives = pileFull(b) ? 0 : meat * run;
+        wheatUsed += feed * run;
+        meatInc += gives;
+        happyDelta += PROD.pasture.happy * scale * run;
+        addYield(x, y, gives, 'kött', '#fda4af');
       // === KRONA-MAT END: ECON_BUILDINGS ===
       } else if (b.type === 'lumber') {
         const wood = lumberSeasonWood(s, b, lvlMult, season, scaleMult);
-        woodInc += wood;
-        if (wood) toolWork = true;
-        addYield(x, y, wood, 'trä', '#fdba74');
+        const run = flow(b, {}, { wood });
+        woodInc += wood * run;
+        if (wood * run) toolWork = true;
+        addYield(x, y, wood * run, 'trä', '#fdba74');
       } else if (b.type === 'quarry') {
         const stone = Math.round(PROD.quarry.stone * lvlMult * scaleMult * jarnToolMult(s, 'quarry'));
-        stoneInc += stone;
-        if (stone) toolWork = true;
-        addYield(x, y, stone, 'sten', '#e2e8f0');
+        const run = flow(b, {}, { stone });
+        stoneInc += stone * run;
+        if (stone * run) toolWork = true;
+        addYield(x, y, stone * run, 'sten', '#e2e8f0');
       // === KRONA-JARN START: COMPUTE ===
       } else if (b.type === 'charcoal') {
         const reqWood = Math.max(1, Math.round(PROD.charcoal.wood * lvlMult * scale));
-        charcoals.push({ x, y, reqWood, fullOut: PROD.charcoal.charcoal * lvlMult * scaleMult * jarnToolMult(s, 'charcoal') });
+        const charcoal = PROD.charcoal.charcoal * lvlMult * scaleMult * jarnToolMult(s, 'charcoal');
+        const run = flow(b, { wood: reqWood }, { charcoal });
+        woodUsed += reqWood * run;
+        charcoalInc += charcoal * run;
+        if (run) toolWork = true;
+        addYield(x, y, charcoal * run, 'träkol', '#a8a29e');
       } else if (b.type === 'ironmine') {
         const iron = Math.round(PROD.ironmine.iron * lvlMult * scaleMult * jarnToolMult(s, 'ironmine'));
-        ironInc += iron;
-        if (iron) toolWork = true;
-        addYield(x, y, iron, 'järn', '#fb923c');
+        const run = flow(b, {}, { iron });
+        ironInc += iron * run;
+        if (iron * run) toolWork = true;
+        addYield(x, y, iron * run, 'järn', '#fb923c');
       } else if (b.type === 'smithy') {
-        smithies.push({
-          x, y,
-          craft: b.craft || 'tools',
-          reqIron: Math.max(1, Math.round(PROD.smithy.iron * lvlMult * scale)),
-          reqCoal: Math.max(1, Math.round(PROD.smithy.charcoal * lvlMult * scale)),
-          fullOut: PROD.smithy.out * lvlMult * scaleMult
-        });
+        const craft = b.craft || 'tools';
+        const iron = Math.max(1, Math.round(PROD.smithy.iron * lvlMult * scale));
+        const charcoal = Math.max(1, Math.round(PROD.smithy.charcoal * lvlMult * scale));
+        const made = PROD.smithy.out * lvlMult * scaleMult;
+        const run = flow(b, { iron, charcoal }, { [craft]: made });
+        ironUsed += iron * run;
+        charcoalUsed += charcoal * run;
+        if (craft === 'weapons') weaponsInc += made * run;
+        else if (craft === 'armor') armorInc += made * run;
+        else toolsInc += made * run;
+        addYield(x, y, made * run, STORE_NAMES[craft], '#cbd5e1');
       // === KRONA-JARN END: COMPUTE ===
       } else if (b.type === 'tavern') {
         const g = Math.round(PROD.tavern.gold * lvlMult * scaleMult);
@@ -374,7 +398,11 @@ function computeEconomy(s = state) {
       // === KRONA-STAD START: COMPUTE ===
       } else if (b.type === 'brewery') {
         const reqWheat = Math.max(1, Math.round(PROD.brewery.wheat * lvlMult * scale));
-        breweries.push({ x, y, reqWheat, fullBeer: PROD.brewery.beer * lvlMult * scaleMult });
+        const beer = PROD.brewery.beer * lvlMult * scaleMult;
+        const run = flow(b, { wheat: reqWheat }, { beer });
+        wheatUsed += reqWheat * run;
+        beerInc += beer * run;
+        addYield(x, y, beer * run, 'öl', '#b45309');
       } else if (b.type === 'infirmary') {
         infirmCap += PROD.infirmary.people * lvlMult * scale;
         healMult = 0.25;
@@ -421,131 +449,55 @@ function computeEconomy(s = state) {
   applesInc *= OUTPUT;
   meatInc *= OUTPUT;
   ironInc *= OUTPUT;
+  breadInc *= OUTPUT;
+  beerInc *= OUTPUT;
+  charcoalInc *= OUTPUT;
+  toolsInc *= OUTPUT;
+  weaponsInc *= OUTPUT;
+  armorInc *= OUTPUT;
+  wheatUsed *= OUTPUT;
+  woodUsed *= OUTPUT;
+  ironUsed *= OUTPUT;
+  charcoalUsed *= OUTPUT;
   // === KRONA-MAT END: ECON_SCALE ===
-
-  // Bagerierna delar på samma vetelager; räcker det inte bakas det mindre
-  let wheatLeft = s.wheat + wheatInc;
-  for (const bk of bakeries) {
-    const need = bk.reqWheat * OUTPUT;
-    const used = Math.min(need, wheatLeft);
-    wheatLeft -= used;
-    wheatUsed += used;
-    const share = bk.fullBread * used / need;
-    breadInc += share * OUTPUT;
-    addYield(bk.x, bk.y, share, 'bröd', '#4ade80');
-  }
-  // === KRONA-STAD START: BEER_COOK ===
-  for (const br of breweries) {
-    const need = br.reqWheat * OUTPUT;
-    const used = Math.min(need, wheatLeft);
-    wheatLeft -= used;
-    wheatUsed += used;
-    const share = need > 0 ? br.fullBeer * used / need : 0;
-    beerInc += share * OUTPUT;
-    addYield(br.x, br.y, share, 'öl', '#b45309');
-  }
-  for (const pa of pastures) {
-    const need = pa.reqWheat * OUTPUT;
-    const used = Math.min(need, Math.max(0, wheatLeft));
-    wheatLeft -= used;
-    wheatUsed += used;
-    const fed = need > 0 ? used / need : 1;
-    const meat = Math.round(pa.fullMeat * fed);
-    meatInc += meat * OUTPUT;
-    addYield(pa.x, pa.y, meat, 'kött', '#fda4af');
-    happyDelta += pa.happy * fed;
-  }
-  if ((s.beer || 0) + beerInc > 0) {
-    beerUsed = Math.min((s.beer || 0) + beerInc, s.pop * 0.05 * OUTPUT);
-    if (beerUsed > 0) happyDelta += 0.45;
-  }
-  // === KRONA-STAD END: BEER_COOK ===
-  // === KRONA-JARN START: COMPUTE_CONVERT ===
-  let woodLeft = (s.wood || 0) + woodInc;
-  for (const ck of charcoals) {
-    const need = ck.reqWood * OUTPUT;
-    const used = Math.min(need, woodLeft);
-    woodLeft -= used;
-    woodUsed += used;
-    const share = need ? ck.fullOut * used / need : 0;
-    charcoalInc += share * OUTPUT;
-    if (share) toolWork = true;
-    addYield(ck.x, ck.y, share, 'träkol', '#a8a29e');
-  }
-  let ironLeft = (s.iron || 0) + ironInc;
-  let charcoalLeft = (s.charcoal || 0) + charcoalInc;
-  for (const sm of smithies) {
-    const needI = sm.reqIron * OUTPUT;
-    const needC = sm.reqCoal * OUTPUT;
-    const share = Math.min(1, needI ? ironLeft / needI : 1, needC ? charcoalLeft / needC : 1);
-    const usedI = needI * share;
-    const usedC = needC * share;
-    ironLeft -= usedI;
-    charcoalLeft -= usedC;
-    ironUsed += usedI;
-    charcoalUsed += usedC;
-    const made = sm.fullOut * share;
-    const madeOut = made * OUTPUT;
-    if (sm.craft === 'weapons') weaponsInc += madeOut;
-    else if (sm.craft === 'armor') armorInc += madeOut;
-    else toolsInc += madeOut;
-    addYield(sm.x, sm.y, made, sm.craft === 'weapons' ? 'vapen' : sm.craft === 'armor' ? 'rustning' : 'verktyg', '#cbd5e1');
-  }
   if ((s.tools || 0) > 0 && toolWork) toolsUsed = 1 / CONFIG.seasonDays;
-  // === BALANS START: HEAT ===
-  // På vintern går ved åt till värme. Räcker inte veden fryser folk.
-  const B = CONFIG.balance;
-  let heatNeed = 0, heatShort = false;
-  if (season.id === 'winter' && s.pop > 0) {
-    heatNeed = s.pop * B.heatPerPop * OUTPUT;
-    const used = Math.min(heatNeed, Math.max(0, woodLeft));
-    woodLeft -= used;
-    woodUsed += used;
-    heatShort = used < heatNeed - 1e-9;
-  }
-  // === BALANS END: HEAT ===
-  // === KRONA-JARN END: COMPUTE_CONVERT ===
   yields.sort((a, b) => a.y - b.y || a.x - b.x);
 
-  // === KRONA-MAT START: FOOD_MEALS ===
-  let remain = satietyNeed;
-  const takeMeal = (stock, inc, fill) => {
-    const avail = Math.max(0, stock || 0) + Math.max(0, inc);
-    const takeFill = Math.min(remain, avail * fill);
-    remain -= takeFill;
-    return fill ? takeFill / fill : 0;
-  };
-  breadUsed = takeMeal(s.bread, breadInc, CONFIG.breadFill);
-  applesUsed = takeMeal(s.apples, applesInc, 1);
-  fishUsed = takeMeal(s.fish, fishInc, 1);
-  meatUsed = takeMeal(s.meat, meatInc, 2);
-  const hasBread = (s.bread || 0) > 0 || breadInc > 0;
-  const hasFruit = (s.apples || 0) > 0 || applesInc > 0;
-  const hasProtein = (s.fish || 0) > 0 || (s.meat || 0) > 0 || fishInc > 0 || meatInc > 0;
-  const dishes = (hasBread ? 1 : 0) + (hasFruit ? 1 : 0) + (hasProtein ? 1 : 0);
-  if (dishes === 0) {
-    healthDelta -= 7.5;
-    happyDelta -= 10 / CONFIG.seasonDays;
-  } else if (dishes === 1) {
-    healthDelta -= 1.6;
-  } else if (dishes === 2) {
-    healthDelta += 0.35;
-  } else {
-    healthDelta += 1.1;
-    happyDelta += 0.5;
+  // Mat, värme och öl räknas hus för hus ur varje skafferi. Borgens folk tar direkt ur lagret.
+  const B = CONFIG.balance;
+  const larders = new Map();
+  const usedAtHome = {};
+  let castleUsed = {};
+  let heatShort = false, dishSum = 0, eaters = 0;
+  for (const { b } of aura.perHome) {
+    const isCastle = b.type === 'castle';
+    const folk = (b.folk || []).length;
+    const u = homeUse(isCastle ? s : b.pantry || {}, folk, season, 1, isCastle);
+    larders.set(b, u);
+    if (!folk) continue;
+    for (const [key, n] of Object.entries(u.used)) usedAtHome[key] = (usedAtHome[key] || 0) + n;
+    if (isCastle) castleUsed = u.used;
+    heatShort ||= u.cold;
+    dishSum += u.dishes * folk;
+    eaters += folk;
   }
-  if (hasBread) happyDelta += 0.6;
+  const dishes = eaters ? dishSum / eaters : 0;
+  breadUsed = usedAtHome.bread || 0;
+  applesUsed = usedAtHome.apples || 0;
+  fishUsed = usedAtHome.fish || 0;
+  meatUsed = usedAtHome.meat || 0;
+  beerUsed = usedAtHome.beer || 0;
+  woodUsed += usedAtHome.wood || 0;
+  charcoalUsed += usedAtHome.charcoal || 0;
   const hpNow = s.health == null ? 80 : s.health;
   if (hpNow > 70) happyDelta += 0.25;
   if (hpNow < 40) happyDelta -= 0.5;
-  // === KRONA-MAT END: FOOD_MEALS ===
 
   // === BALANS START: TARGETS ===
   // Sjukstugan räcker bara till så många invånare, sedan sjukdom
   // Sjukstugornas bidrag växer jämnt med antalet tills de räcker till alla invånare
   healthDelta += B.infirmaryMax * Math.min(1, infirmCap / Math.max(1, s.pop));
   if (season.id === 'winter') healthDelta -= B.winterCold;
-  if (heatShort) { healthDelta -= 1.5; happyDelta -= 0.8; }
   // Glädje och hälsa närmar sig ett mål i stället för att växa utan tak
   // rawHappy och rawHealth är de globala bidragen (lika för alla). Husets mål lägger till husets egen grundglädje
   // och lokala tjänster, invånarens mål lägger till husets brunn och invånarens konstitution.
@@ -553,6 +505,11 @@ function computeEconomy(s = state) {
   const homeTargets = [];
   let folkSum = 0, joyTargetSum = 0, hpTargetSum = 0;
   for (const ph of aura.perHome) {
+    // Skafferiet hör till huset: mat, värme och öl läggs till de lokala bidragen
+    const larder = larders.get(ph.b);
+    ph.happy += larder.happy;
+    ph.health += larder.health;
+    ph.parts = { ...ph.parts, ...larder.parts };
     const joyTarget = Math.max(5, Math.min(100, baseJoyOf(ph.b.type) + joyGain(rawHappy + ph.happy)));
     const hpBase = B.healthBase + B.healthScale * (rawHealth + ph.health);
     const folk = (ph.b.folk || []).length;
@@ -603,7 +560,8 @@ function computeEconomy(s = state) {
     weaponsInc,
     armorInc,
     happyDelta,
-    happyTarget, healthTarget, rawHappy, rawHealth, heatNeed, heatShort, homeTargets,
+    happyTarget, healthTarget, rawHappy, rawHealth, heatShort, homeTargets,
+    flows, castleUsed,
     idle,
     staffed: wf.staffed,
     // === KRONA-MAT START: ECON_RETURN ===
@@ -626,19 +584,24 @@ function canAfford(cost) {
   if (state && state.dev) return true;
   // === KRONA-MAT START: CAN_AFFORD ===
   for (const [key, n] of Object.entries(cost)) {
-    if (n && (state[key] || 0) < n) return false;
+    if (n && (state[key] || 0) + pileGoods(key) < n) return false;
   }
   return true;
   // === KRONA-MAT END: CAN_AFFORD ===
 }
 
-function payCost(cost) {
-  if (!cost) return;
-  if (state && state.dev) return; // developer mode: allt är gratis
+// at är byggplatsen: då tas trä och sten från det närmaste stället. Svarar varifrån det mesta kom.
+function payCost(cost, at = null) {
+  if (!cost) return null;
+  if (state && state.dev) return null; // developer mode: allt är gratis
+  let from = null;
   // === KRONA-MAT START: PAY_COST ===
   for (const [key, n] of Object.entries(cost)) {
-    if (n) state[key] = (state[key] || 0) - n;
+    if (!n) continue;
+    if (PILE_PAY.includes(key)) from = takeForBuild(key, n, at) || from;
+    else state[key] = (state[key] || 0) - n;
   }
+  return from;
   // === KRONA-MAT END: PAY_COST ===
 }
 
@@ -996,7 +959,7 @@ function ensureAutoChopForMill(s, millTile, want) {
   const mx = millTile.x, my = millTile.y;
   const mill = millTile.building;
   const mine = t => t.chop?.auto && t.chop.millX === mx && t.chop.millY === my;
-  if (want <= 0) {
+  if (want <= 0 || pileFull(mill)) {
     for (const t of chopSites(s)) {
       if (mine(t) && t.chop.workLeft === t.chop.work) delete t.chop;
     }
@@ -1047,12 +1010,18 @@ function finishChop(t) {
   const auto = Boolean(t.chop?.auto);
   delete t.chop;
   if (t.terrain === 'forest') t.terrain = 'grass';
-  const got = addGoods('wood', wood);
+  // Sågverkets egna träd hamnar i dess trave, det du själv markerat går till lagret
+  const mill = auto && state.tiles[millY]?.[millX]?.building;
+  let got = wood;
+  if (mill?.type === 'lumber' && !mill.build) {
+    got = Math.min(wood, Math.max(0, Math.floor(outCap(mill) - sumGoods(outOf(mill)))));
+    mill.out.wood = (mill.out.wood || 0) + got;
+  } else got = addGoods('wood', wood);
   if (auto && millX != null) millReplant(state, millX, millY, t);
   rebuildVillagers(state);
   if (simQuiet) return;
   spawnBurst(t.x, t.y, '#d6d3d1', 12);
-  spawnFloatingText(t.x, t.y, got ? `+${got} trä` : 'Lagret är fullt', '#fdba74');
+  spawnFloatingText(t.x, t.y, got ? `+${got} trä` : 'Fullt', '#fdba74');
   saveGame(true);
   updateUI();
   refreshOpenSheet();
@@ -1210,7 +1179,7 @@ function placeBuilding(x, y, buildId) {
   }
   // Soldater flyttar undan innan rutorna blir upptagna
   if (!simQuiet) for (const [px, py] of cells) vacateUnitsForBuild(px, py);
-  payCost(cost);
+  const src = payCost(cost, { x, y });
   bumpRaidWalk();
   tile.building = {
     type: buildId,
@@ -1235,7 +1204,7 @@ function placeBuilding(x, y, buildId) {
   }
   for (const [px, py] of cells.slice(1)) state.tiles[py][px].building = { type: 'part', at: { x, y }, level: 1, hp: 1, maxHp: 1 };
   // Borgen står direkt, allt annat måste byggas
-  if (buildId !== 'castle') tile.building.build = newConstruction(x, y, buildId);
+  if (buildId !== 'castle') tile.building.build = newConstruction(x, y, buildId, src);
 
   if (buildId === 'castle') {
     state.castle = { x, y };
@@ -1256,7 +1225,7 @@ function placeBuilding(x, y, buildId) {
   updateUI();
   showToast(buildId === 'castle'
     ? 'Borgen står. Skövla skog för trä, sedan åker och stuga.'
-    : `${def.name} påbörjad. Invånare bär material från lagret.`);
+    : `${def.name} påbörjad. Invånare bär dit material.`);
   return true;
 }
 // ---------- Tid: år med fyra årstider ----------
@@ -1270,7 +1239,7 @@ const OUTPUT = 0.35;
 const PROD = {
   farm:      { wheat: 4, millBonus: 3, waterBonus: 2, wellBonus: 2 },
   mill:      { wheat: 2, perFarm: 2 },
-  bakery:    { wheat: 15, bread: 22 },
+  bakery:    { wheat: 15, bread: 28 },
   brewery:   { wheat: 5, beer: 4 },
   fishery:   { fish: 4 },
   orchard:   { apples: 4 },
@@ -1366,10 +1335,10 @@ const RES_BLURB = {
   apples: 'Äppelgårdar ger äpplen. Folket äter. Obevarade äpplen surnar: rökbod och saltkällare bevarar.',
   meat: 'Fårhagar ger kött. Folket äter. Obevarat kött surnar: rökbod och saltkällare bevarar.',
   beer: 'Bryggeri gör öl av vete. Öl höjer glädjen.',
-  wood: 'Sågverk och skövling ger trä.',
+  wood: 'Sågverk och skövling ger trä. Bygget, kolmilan och husens eldstäder tar trä.',
   stone: 'Stenbrott ger sten.',
   iron: 'Järngruvor ger järn. Smedjan tar järn.',
-  charcoal: 'Kolmilor gör träkol av trä. Smedjan tar träkol.',
+  charcoal: 'Kolmilor gör träkol av trä. Smedjan tar träkol, och husen eldar med det.',
   tools: 'Smedjan gör verktyg. De ger mer produktion.',
   weapons: 'Smedjan gör vapen. Soldater blir starkare.',
   armor: 'Smedjan gör rustning. Soldater tål mer.'
@@ -1394,7 +1363,7 @@ function fullNote(keys) {
   const full = keys.filter(isFull).map(k => STORE_NAMES[k]);
   if (!full.length) return '';
   const where = keys.includes('gold') ? 'en skattkammare till' : keys.includes('wood') ? 'ett materiallager' : 'ett matlager';
-  return `<div class="sheet-sub neg">Fullt med ${full.join(' och ')}. Det nya går förlorat. Bygg ${where}.</div>`;
+  return `<div class="sheet-sub neg">Fullt med ${full.join(' och ')}. Bärarna får inte in mer, så det nya blir liggande hos producenterna. Bygg ${where}.</div>`;
 }
 // Närmaste ställe att hämta byggmaterial: ett materiallager eller borgen
 function nearestStore(x, y) {
@@ -1405,16 +1374,17 @@ function nearestStore(x, y) {
 
 // ---------- Byggen: invånare bär material från lager och spikar på plats ----------
 // Inget byggs av klockan. Tills lagren finns hämtas allt i borgen.
-function newConstruction(x, y, type) {
+function newConstruction(x, y, type, src = null) {
   const cost = BUILD_DEFS[type].cost || {};
   const heavy = (cost.wood || 0) + (cost.stone || 0);
   const small = type === 'road' || type === 'stoneroad' || isWallType(type);
-  const from = nearestStore(x, y);
+  const from = (src?.x != null && state.tiles[src.y][src.x].building) ? state.tiles[src.y][src.x] : nearestStore(x, y);
   const work = type === 'road' ? 2 : type === 'stoneroad' ? 3 : Math.max(4, Math.round(((cost.gold || 0) + heavy) / 2));
   state.buildCount = (state.buildCount || 0) + 1;
   return {
     n: state.buildCount,
     from: from.building.type,
+    src: { x: from.x, y: from.y }, // därifrån bärs materialet
     trips: small ? 1 : Math.max(1, Math.min(4, Math.ceil(heavy / 8))),
     delivered: 0,
     work,
@@ -1474,18 +1444,21 @@ function buildStatus(t) {
   const carrying = hands.find(v => v.carry);
   if (carrying) {
     const what = carrying.carry === 'stone' ? 'sten' : 'trä';
-    return `Bär ${what} från ${MAT_STORES.includes(c.from) ? 'materiallagret' : 'borgen'}`;
+    return `Bär ${what} från ${{ castle: 'borgen', lumber: 'sågverket', quarry: 'stenbrottet' }[c.from] || 'materiallagret'}`;
   }
-  return 'Går efter material i lagret';
+  return 'Går efter material';
 }
 
 // ---------- Folk: varje yrke är en rad, inte varje hus ----------
-const JOBS = { farm: 1, mill: 1, bakery: 3,
+const JOBS = { castle: 2, warehouse: 2, bigwarehouse: 4, granary: 2, biggranary: 4, // bärare
+  farm: 1, mill: 1, bakery: 3,
   fishery: 2, orchard: 2, pasture: 2,
   lumber: 2, quarry: 2, lodge: 2, charcoal: 2, ironmine: 2, smithy: 2,
-  treasury: 1, market: 1, tavern: 1, brewery: 2, church: 1, cathedral: 2, infirmary: 2, harbor: 2,
+  treasury: 1, market: 2, tavern: 1, brewery: 2, church: 1, cathedral: 2, infirmary: 2, harbor: 2,
   tower: 1 };
+const CARRIER_TYPES = ['castle', 'warehouse', 'bigwarehouse', 'granary', 'biggranary'];
 const JOB_GROUP_DEFS = [
+  { id: 'carry', name: 'Bärare', icon: 'warehouse', types: CARRIER_TYPES, extra: 'carry' },
   { id: 'build', name: 'Bygge', icon: 'lodge', types: ['lodge'], extra: 'sites' },
   { id: 'farm', name: 'Åker', icon: 'farm', types: ['farm'] },
   { id: 'mill', name: 'Kvarn', icon: 'mill', types: ['mill'] },
@@ -1543,6 +1516,7 @@ function defaultJobOrder() {
 function ensureJobOrder(s) {
   const all = defaultJobOrder();
   const cur = Array.isArray(s.jobOrder) ? s.jobOrder.filter(id => all.includes(id)) : [];
+  if (!cur.includes('carry')) cur.unshift('carry'); // gamla sparfiler: utan bärare stannar allt
   s.jobOrder = [...cur, ...all.filter(id => !cur.includes(id))];
   return s.jobOrder;
 }
@@ -1557,6 +1531,7 @@ function groupSpotCap(s, group) {
   for (const t of groupBuildings(s, group)) n += jobCap(t.building);
   if (group.extra === 'chop') n += chopSites(s).filter(t => !t.chop.auto).length;
   if (group.extra === 'sites') n = Math.max(n, buildSites(s).length * 3);
+  if (group.extra === 'carry') n = Math.min(n, goodsPlaces(s).makers.length); // högst en bärare per producent
   return n;
 }
 function groupMaxWorkers(s, group) {
@@ -1573,6 +1548,7 @@ function groupDemand(s, group) {
   return Math.min(n, groupMaxWorkers(s, group));
 }
 function groupHasWork(s, group) {
+  if (group.extra === 'carry') return goodsPlaces(s).makers.length > 0;
   if (groupBuildings(s, group).length) return true;
   if (group.extra === 'chop' && chopSites(s).length) return true;
   if (group.extra === 'sites' && buildSites(s).length) return true;
@@ -1617,6 +1593,13 @@ function getWorkforce(s = state) {
   ensureJobOrder(s);
   const soldiers = (s.units || []).length;
   let free = Math.max(0, s.pop - soldiers);
+  // Hushållens egna folk räknas bort först: de sköter hemmet på heltid
+  const keepers = [];
+  for (const h of homeListOf(s)) {
+    const n = Math.min(free, keepersOf(h.b));
+    for (let i = 0; i < n; i++) keepers.push(h);
+    free -= n;
+  }
   let working = 0;
   const idle = new Set();
   const staffed = new Map();
@@ -1634,7 +1617,7 @@ function getWorkforce(s = state) {
       free -= got;
       budget -= got;
       working += got;
-      if (want > 0 && got === 0) idle.add(`${t.x},${t.y}`);
+      if (want > 0 && got === 0 && group.extra !== 'carry') idle.add(`${t.x},${t.y}`);
     }
     if (group.extra === 'chop') {
       for (const t of places) ensureAutoChopForMill(s, t, staffed.get(`${t.x},${t.y}`) || 0);
@@ -1662,7 +1645,7 @@ function getWorkforce(s = state) {
       }
     }
   }
-  return { idle, working, soldiers, free: Math.max(0, free), staffed, building, eff };
+  return { idle, working, soldiers, free: Math.max(0, free), staffed, building, keepers, eff };
 }
 
 function adjustWanted(x, y, delta) {

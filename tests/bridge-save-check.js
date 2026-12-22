@@ -17,7 +17,7 @@ const env = new Function('localStorage', `
   const CONFIG = { saveKey: 'k', gridSize: 0 };
   let state = null;
   const addUnit = () => {}, normalizeTax = x => x, ensureJobOrder = () => {};
-  const rescueStuckEnemies = () => {}, recalcPop = () => {}, rebuildVillagers = () => {};
+  const rescueStuckEnemies = () => {}, recalcPop = () => {}, rebuildVillagers = () => {}, unpackGoods = () => {};
   ${blockedSrc}
   ${loadSrc}
   return { loadGame, getState: () => state };
