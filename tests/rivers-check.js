@@ -1,7 +1,8 @@
-// Kontrollerar flodgenereringen i index.html. Kör: node tests/rivers-check.js [antal seeds] [--ascii seed]
+// Kontrollerar flodgenereringen i js/rules/map.js. Kör: node tests/rivers-check.js [antal seeds] [--ascii seed]
 const fs = require('fs');
 const path = require('path');
-const src = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const read = file => fs.readFileSync(path.join(__dirname, '..', 'js', 'rules', file), 'utf8');
+const src = read('map.js') + read('economy.js');
 
 const cut = (from, to) => {
   const a = src.indexOf(from), b = src.indexOf(to, a);

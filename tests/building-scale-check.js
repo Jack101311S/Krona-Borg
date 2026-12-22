@@ -1,12 +1,13 @@
-// Kontrollerar byggnadernas skala och tomtmark i index.html.
+// Kontrollerar byggnadernas skala och tomtmark i js/view3d/.
 // Kör: node tests/building-scale-check.js [--shot ut.png]
 // Kräver Playwright och Chromium. Sätt THREE_DIR till en lokal three@0.160.0 (mappen med build/ och examples/)
 // om webbläsaren inte når CDN:en.
 const fs = require('fs');
 const path = require('path');
+const { pathToFileURL } = require('url');
 const { chromium } = require('playwright');
 
-const SRC = process.env.INDEX_HTML || path.join(__dirname, '..', 'index.html');
+const SRC = path.resolve(process.env.INDEX_HTML || path.join(__dirname, '..', 'index.html'));
 const THREE_DIR = process.env.THREE_DIR || '';
 const shotIdx = process.argv.indexOf('--shot');
 const shot = shotIdx >= 0 ? process.argv[shotIdx + 1] : null;
@@ -14,12 +15,6 @@ const SKIP = new Set(['part', 'road', 'stoneroad', 'castle', 'woodwall', 'wall']
 const EPS = 0.02;
 
 (async () => {
-  const html = fs.readFileSync(SRC, 'utf8').replace(
-    'window.View3D = {',
-    'window.__dbg = { THREE, makeBuilding, scene, TOP, W, mapSize, camera, controls, BUILD_LOOK: typeof BUILD_LOOK === "undefined" ? null : BUILD_LOOK };\nwindow.View3D = {'
-  );
-  const tmp = path.join(__dirname, '.building-scale-check.html');
-  fs.writeFileSync(tmp, html);
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] });
   try {
     const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
@@ -30,13 +25,14 @@ const EPS = 0.02;
         route.fulfill({ body: fs.readFileSync(path.join(THREE_DIR, rel)), contentType: 'text/javascript' });
       });
     }
-    await page.goto('file://' + tmp);
+    await page.goto(pathToFileURL(SRC).href);
     await page.waitForFunction(() => window.View3D, null, { timeout: 60000 });
     await page.click('#startNewBtn');
     await page.waitForTimeout(1000);
 
     const rows = await page.evaluate(({ skip, withShot }) => {
-      const d = window.__dbg, T = d.THREE;
+      // Skripten i js/view3d/ delar namn med sidan, så de går att läsa direkt härifrån
+      const d = { makeBuilding, scene, TOP, W, mapSize, camera, controls, BUILD_LOOK }, T = THREE;
       const out = [];
       const types = Object.keys(BUILD_DEFS).filter(t => !skip.includes(t));
       const root = new T.Group();
@@ -102,6 +98,5 @@ const EPS = 0.02;
     process.exitCode = failures ? 1 : 0;
   } finally {
     await browser.close();
-    fs.rmSync(tmp, { force: true });
   }
 })();
