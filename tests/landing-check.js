@@ -68,6 +68,7 @@ const shots = shotIdx >= 0 ? process.argv[shotIdx + 1] : null;
           syncPop(state);
           for (let i = 0; i < soldiers; i++) addUnit('sword');
           for (let i = 0; i < archers; i++) addUnit('archer');
+          state.boats = ['troop', 'troop', 'troop'].map((type, i) => ({ id: `t${i}`, type, left: 0 }));
           rebuildVillagers(state);
         }
       };
@@ -85,6 +86,7 @@ const shots = shotIdx >= 0 ? process.argv[shotIdx + 1] : null;
       const c = state.castle;
       const spot = state.tiles.flat().filter(t => t.terrain === 'grass' && !t.building).sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y));
       spot[30].building = { type: 'harbor', level: 1, hp: 50, maxHp: 50, rot: 0 };
+      state.boats = ['troop', 'troop', 'troop'].map((type, i) => ({ id: `t${i}`, type, left: 0 }));
       castleTile().building.folk = Array.from({ length: 21 }, newResident);
       syncPop(state);
       for (let i = 0; i < 21; i++) addUnit('sword');

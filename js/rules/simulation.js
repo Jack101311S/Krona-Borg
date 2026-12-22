@@ -146,6 +146,7 @@ function simulate(dt) {
   updateUnits(dt);
   updateEnemies(dt);
   updateShips(dt);
+  updateBoats(dt);
   if (!state.defeat) updateMigration(dt);
   state.dayTime = (state.dayTime || 0) + dt;
   if (state.dayTime >= CONFIG.daySeconds && !state.defeat) {

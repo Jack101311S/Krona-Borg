@@ -875,8 +875,12 @@ function startFlee(e) {
 }
 function raidSteal(e) {
   const wave = e.wave || 0;
+  // Soldater från en annan spelare tar inte mer än deras båtar rymmer
+  let room = e.raid ? Math.floor(shipRoom(raidOfEnemy(e))) : Infinity;
+  const full = room <= 0;
   const take = (key, n) => {
-    const got = Math.min(Math.floor(state[key] || 0), n);
+    const got = Math.max(0, Math.min(Math.floor(state[key] || 0), n, room));
+    room -= got;
     if (got > 0) addGoods(key, -got, e);
     return got;
   };
@@ -892,7 +896,7 @@ function raidSteal(e) {
   ].filter(Boolean);
   if (e.raid) e.loot = { gold, wood, bread, stone };
   shiftAllJoy(state, -3);
-  showToast(bits.length ? `Rånare stal ${bits.join(', ')}` : 'Rånarna fann tomma kistor');
+  showToast(bits.length ? `Rånare stal ${bits.join(', ')}` : full ? 'Rånarnas båtar var redan fulla' : 'Rånarna fann tomma kistor');
   startFlee(e);
 }
 function raidKidnap(e) {

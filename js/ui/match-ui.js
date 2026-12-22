@@ -4,7 +4,7 @@ const MATCH_NAMES = ['Birka', 'Sigtuna', 'Uppåkra', 'Visby', 'Skara', 'Tumba', 
 const MATCH_TITLES = ['Jarlen av', 'Drottningen av', 'Fogden i', 'Hövdingen i', 'Riddaren av', 'Väktaren av'];
 const pickOne = list => list[Math.floor(Math.random() * list.length)];
 const matchName = `${pickOne(MATCH_TITLES)} ${pickOne(MATCH_NAMES)}`;
-let raidPlan = { sword: 0, archer: 0 };
+let raidPlan = { sword: 0, archer: 0, cargo: Infinity }; // alla varubåtar följer med om man inte väljer annat
 const pendingInvite = (location.hash.match(/^#match=([a-z0-9]{20})$/) || [])[1] || null;
 
 /* --- Före matchen --- */
@@ -109,12 +109,14 @@ function matchSheetHtml() {
   const count = type => state.units.filter(u => u.type === type).length;
   for (const type of ['sword', 'archer']) raidPlan[type] = Math.min(raidPlan[type], count(type));
   const total = raidPlan.sword + raidPlan.archer;
-  const problem = matchRaidProblem() || (finishedHarbors().length ? null : 'Bygg en hamn för att skicka soldater') || (ledAway() ? 'Dina skepp är redan ute' : null) || (state.units.length ? null : 'Du har inga soldater hemma. Värva i kasernen.');
+  const cargo = freeBoats('cargo').length;
+  raidPlan.cargo = Math.min(raidPlan.cargo, cargo);
+  const problem = matchRaidProblem() || (finishedHarbors().length ? null : 'Bygg en hamn för att skicka soldater') || (ledAway() ? 'Dina skepp är redan ute' : null) || (boatSeats() ? null : boatCount('troop') ? 'Truppskeppet är inte klart' : 'Bygg ett truppskepp i hamnen') || (state.units.length ? null : 'Du har inga soldater hemma. Värva i kasernen.');
   const row = type => `
     <div class="staff-row">
       <button type="button" class="act-btn staff-btn" data-raid="${type}:-1" ${raidPlan[type] <= 0 ? 'disabled' : ''} aria-label="Färre">${svgIcon('minus', 18)}</button>
       <div class="staff-mid">${svgIcon(type, 20)} ${raidPlan[type]} av ${count(type)} ${type === 'sword' ? 'svärdsmän' : 'bågskyttar'}</div>
-      <button type="button" class="act-btn staff-btn" data-raid="${type}:1" ${raidPlan[type] >= count(type) || total >= RIVAL.maxUnits ? 'disabled' : ''} aria-label="Fler">${svgIcon('plus', 18)}</button>
+      <button type="button" class="act-btn staff-btn" data-raid="${type}:1" ${raidPlan[type] >= count(type) || total >= boatSeats() ? 'disabled' : ''} aria-label="Fler">${svgIcon('plus', 18)}</button>
     </div>`;
   return `
     <div class="sheet-header">
@@ -125,7 +127,13 @@ function matchSheetHtml() {
       </div>
       <button type="button" class="close-x" id="sheetCloseBtn" aria-label="Stäng">&times;</button>
     </div>
-    <div class="staff-box">${row('sword')}${row('archer')}</div>
+    <div class="staff-box">${row('sword')}${row('archer')}${cargo ? `
+    <div class="staff-row">
+      <button type="button" class="act-btn staff-btn" data-raid="cargo:-1" ${raidPlan.cargo <= 0 ? 'disabled' : ''} aria-label="Färre">${svgIcon('minus', 18)}</button>
+      <div class="staff-mid">${svgIcon('harbor', 20)} ${raidPlan.cargo} av ${cargo} ${cargo === 1 ? 'varubåt' : 'varubåtar'}</div>
+      <button type="button" class="act-btn staff-btn" data-raid="cargo:1" ${raidPlan.cargo >= cargo ? 'disabled' : ''} aria-label="Fler">${svgIcon('plus', 18)}</button>
+    </div>` : ''}</div>
+    ${boatSeats() ? `<div class="sheet-sub">Truppskeppen hemma rymmer ${boatSeats()} soldater. ${total ? `Du kan ta hem ${boatHold({ ...boatsFor(total), cargo: raidPlan.cargo })} varor.` : ''}</div>` : ''}
     <div class="sheet-sub">Du styr dem själv på ön: plundra, bränn hus eller storma borgen. Faller den har du vunnit.</div>
     <div class="action-row"><button type="button" class="act-btn primary" id="raidSendBtn" ${problem || !total ? 'disabled' : ''}>${problem || (total ? `Skicka ${total} ${total === 1 ? 'soldat' : 'soldater'}` : 'Välj soldater')}</button></div>
     ${state.match.log.length ? `<div class="stat-grid">${state.match.log.map(l => `<div class="stat-box"><div class="stat-label">${l.text}</div><div class="stat-label">${clockText(l.at)}</div></div>`).join('')}</div>` : ''}
@@ -148,8 +156,8 @@ function openMatchSheet() {
   document.getElementById('raidSendBtn').addEventListener('click', () => {
     // De friskaste går först
     const crew = ['sword', 'archer'].flatMap(type => state.units.filter(u => u.type === type).sort((a, b) => b.hp - a.hp).slice(0, raidPlan[type]));
-    if (!sendMatchRaid(crew.map(u => u.id))) return;
-    raidPlan.sword = raidPlan.archer = 0;
+    if (!sendMatchRaid(crew.map(u => u.id), 'led', raidPlan.cargo)) return;
+    raidPlan = { sword: 0, archer: 0, cargo: Infinity };
     sound.build();
     closeAllDrawers();
     updateUI();

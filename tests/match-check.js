@@ -80,6 +80,7 @@ const admin = (sub, method = 'GET', body) => fetch(`${DB}/${sub}.json?ns=${NS}`,
       const c = state.castle;
       const spot = state.tiles.flat().filter(t => t.terrain === 'grass' && !t.building).sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y));
       spot[30].building = { type: 'harbor', level: 1, hp: 50, maxHp: 50, rot: 0 };
+      state.boats = ['troop', 'troop', 'troop'].map((type, i) => ({ id: `t${i}`, type, left: 0 }));
       castleTile().building.folk = Array.from({ length: Math.max(6, n) }, newResident);
       syncPop(state);
       for (let i = 0; i < n; i++) addUnit('sword');

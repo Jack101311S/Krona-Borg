@@ -777,3 +777,5 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
   .visiting .warn-banner { display: none !important; }
   .in-match .toast { top: calc(var(--safe-top) + 200px); }
 }
+.boat-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.boat-row .act-btn { width: auto; flex: none; min-height: 44px; }

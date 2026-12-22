@@ -12,7 +12,6 @@ const LED = {
   steer: 90,     // så länge efter att skeppen siktats går det att välja en annan strand
   load: 15,      // så mycket bär en soldat
   grab: 5,       // så mycket tar en soldat åt gången
-  hold: 100,     // så mycket byte ryms på varje skepp
   chase: 4,      // den som står utan order möter fiender inom så många rutor
   remap: 40      // så många ändrade hus innan hela kartan skickas på nytt
 };
@@ -156,7 +155,7 @@ function ledSpread(e, ok = () => true) {
   return true;
 }
 
-const shipRoom = raid => LED.hold * state.ships.filter(s => s.raid === raid.id).length
+const shipRoom = raid => boatHold(raid.boats)
   - sumGoods(raid.loot) - state.enemies.reduce((n, e) => n + (e.raid === raid.id ? sumGoods(e.loot) : 0), 0);
 // Det som går att ta i ett hus: [vara, hur mycket, lådan den ligger i]
 function lootIn(b) {
@@ -311,13 +310,13 @@ function liveFrame() {
   const tick = {
     id: raid.id, m: liveBase.n, ph: raid.phase, day: [state.turn, state.seasonIdx, round2(state.dayTime)],
     left: Math.ceil(raid.phase === 'ashore' ? Math.max(0, LED.stay - (raid.time || 0)) : Math.max(0, ...ships.map(s => s.secs - s.t))),
-    loot: raid.loot, cap: raid.captives, hold: LED.hold * ships.length, aboard: raid.survivors.length,
+    loot: raid.loot, cap: raid.captives, hold: boatHold(raid.boats), aboard: raid.survivors.length,
     me: state.enemies.filter(e => e.raid === raid.id && e.hp > 0).map(e => [e.crew, ...steps(e), round2(e.atkCd), e.orderN || 0, e.order?.k || '', sumGoods(e.loot) + (e.captives || 0)]),
     foe: [
       ...state.units.map(u => [shortId(u), ...steps(u), round2(u.cd), unitMaxHp(u), u.type]),
       ...state.enemies.filter(e => e.raid !== raid.id && e.hp > 0).map(e => [`v${shortId(e)}`, ...steps(e), round2(e.atkCd), e.maxHp, 'viking'])
     ],
-    ships: ships.map(s => [s.phase, round2(s.t), round2(s.secs), s.path.map(p => [round2(p.x), round2(p.y)]), [s.land.x, s.land.y]]),
+    ships: ships.map(s => [s.phase, round2(s.t), round2(s.secs), s.path.map(p => [round2(p.x), round2(p.y)]), [s.land.x, s.land.y], s.kind]),
     houses: diff.join(';'), gone: gone.join(';')
   };
   return { map, tick };
@@ -424,10 +423,10 @@ function applyTick(tick, raid) {
     if (!job) u.dest = u.targetId = null;
   });
   showArrows(s);
-  tick.ships.forEach(([phase, t, secs, path, land], i) => {
+  tick.ships.forEach(([phase, t, secs, path, land, kind], i) => {
     const ship = s.ships[i] || (s.ships[i] = {});
     const jump = ship.phase !== phase || Math.abs((ship.t || 0) - t) > 1 || ship.secs !== secs;
-    Object.assign(ship, { phase, secs, path: path.map(([x, y]) => ({ x, y })), land: { x: land[0], y: land[1] } });
+    Object.assign(ship, { phase, secs, kind, path: path.map(([x, y]) => ({ x, y })), land: { x: land[0], y: land[1] } });
     if (jump) ship.t = t;
   });
   s.ships.length = tick.ships.length;

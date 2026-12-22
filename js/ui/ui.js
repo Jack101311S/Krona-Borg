@@ -166,6 +166,7 @@ const sound = new SoundEngine();
 
 function bindRecruitButtons(root) {
   root.querySelectorAll('[data-trade]').forEach(btn => btn.addEventListener('click', () => trade(...btn.dataset.trade.split(':'))));
+  root.querySelectorAll('[data-boat]').forEach(btn => btn.addEventListener('click', () => buildBoat(btn.dataset.boat)));
   root.querySelector('[data-buy-person]')?.addEventListener('click', buyPerson);
   root.querySelectorAll('[data-recruit]').forEach(btn => btn.addEventListener('click', () => recruit(btn.dataset.recruit)));
   // === KRONA-JARN START: BIND_CRAFT ===
@@ -935,7 +936,7 @@ function openTileSheet(x, y) {
 
     ${isBurning(b) ? `<div class="sheet-sub neg">${fireText(x, y)}</div>` : ''}
     ${JOBS[b.type] ? staffControls(x, y) : ''}
-    ${b.type === 'harbor' ? tradeSection(tradeGoodIds()) : ''}
+    ${b.type === 'harbor' ? (b.build ? '' : boatSection()) + tradeSection(tradeGoodIds()) : ''}
     ${MARKET_SIZE[b.type] ? festButton(x, y) : ''}
 
     <div class="effect-compare">

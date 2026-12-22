@@ -51,6 +51,7 @@ const THREE_DIR = process.env.THREE_DIR || '';
           Object.assign(state, { gold: 60, wood: 100, bread: 100, stone: 50, turn: 9, seasonIdx: 1 });
           syncPop(state);
           for (let i = 0; i < soldiers; i++) addUnit('sword');
+          state.boats = ['troop', 'troop', 'troop'].map((type, i) => ({ id: `t${i}`, type, left: 0 }));
           rebuildVillagers(state);
         },
         run(secs, stop = () => false) {

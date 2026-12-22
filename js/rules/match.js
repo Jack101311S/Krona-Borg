@@ -103,8 +103,8 @@ function updateMatch() {
   matchLink.update();
 }
 
-function sendMatchRaid(ids, mission = 'led') {
-  const letter = sendRivalRaid(ids, mission, matchLink?.name);
+function sendMatchRaid(ids, mission = 'led', cargo = 0) {
+  const letter = sendRivalRaid(ids, mission, matchLink?.name, cargo);
   if (!letter) return false;
   matchLink.send(letter);
   matchLog(`Du skickade ${letter.units.length} ${letter.units.length === 1 ? 'soldat' : 'soldater'}`);
