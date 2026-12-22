@@ -10,11 +10,13 @@
    Var något ska stå avgörs av botSpot: varje ruta får poäng av byggnadens egen poängfunktion.
    ============================================================================ */
 // BALANS: nivåerna skiljer bara i hur fort och hur hårt datorn spelar, aldrig i reglerna.
+// Inget styrs av klockan: datorn anfaller när byn är stor nog, soldaterna räcker och den tror att den vinner.
+// nerve är hur mycket starkare än motståndaren den vill vara först, 1 är djärvast.
 // maxPop * share måste räcka till guard + BOT_CREW.least soldater, annars anfaller nivån aldrig.
 const BOT_LEVELS = {
-  easy:   { name: 'Lugn', think: 9, sites: 2, maxPop: 60, tax: 15, festDays: 12, guard: 4, army: 12, share: 0.2, boomTurn: 90, probeTurn: 75, siegeTurn: 125, restTurns: 26 },
-  normal: { name: 'Listig', think: 5, sites: 4, maxPop: 110, tax: 25, festDays: 5, guard: 5, army: 26, share: 0.24, boomTurn: 82, probeTurn: 54, siegeTurn: 88, restTurns: 16 },
-  hard:   { name: 'Skoningslös', think: 3, sites: 7, maxPop: 170, tax: 40, festDays: 2, guard: 6, army: 42, share: 0.32, boomTurn: 86, probeTurn: 43, siegeTurn: 62, restTurns: 9 }
+  easy:   { name: 'Lugn', think: 9, sites: 2, maxPop: 60, tax: 15, festDays: 12, guard: 4, army: 12, share: 0.2, nerve: 1.6 },
+  normal: { name: 'Listig', think: 5, sites: 4, maxPop: 110, tax: 25, festDays: 5, guard: 5, army: 26, share: 0.24, nerve: 1.25 },
+  hard:   { name: 'Skoningslös', think: 3, sites: 7, maxPop: 170, tax: 40, festDays: 2, guard: 6, army: 42, share: 0.32, nerve: 1 }
 };
 const BOT_REACH = 24;          // så långt från borgen letar den byggplatser (rutor)
 const BOT_KEEP = 2;            // rutorna närmast borgen hålls fria för torn och soldater
@@ -202,8 +204,13 @@ const botCount = type => state.tiles.flat().filter(t => t.building?.type === typ
 const botDone = type => state.tiles.flat().filter(t => t.building?.type === type && !t.building.build).length;
 const botStock = key => (state[key] || 0) + goodsOutside(key).piles;
 
-// Först växer byn, sedan rustas det. En stor by kan börja tidigare.
-const botBooming = () => state.turn < botLevel().boomTurn && state.pop < botLevel().maxPop * 0.5;
+// Först växer byn, sedan rustas det. Har den slutat växa rustas det ändå.
+const BOT_STALL_DAYS = 12;
+const botBooming = () => {
+  const mind = botMind();
+  if (!mind.grew || state.pop > mind.grew.pop) mind.grew = { pop: state.pop, turn: state.turn };
+  return state.pop < botLevel().maxPop * 0.5 && state.turn - mind.grew.turn < BOT_STALL_DAYS;
+};
 
 function botRunWork() {
   const autumn = CONFIG.seasons[state.seasonIdx].id === 'autumn';
@@ -451,8 +458,6 @@ function botLearnReport(result) {
   if (lost >= 0.99) foe.size = Math.max(was * 1.2, sent * 0.7);
   else foe.size = Math.max(1, sent * (0.25 + lost * 1.1));
   foe.seen = state.turn;
-  // Gick det lätt slår den till igen snart, annars bygger den upp sig först
-  botMind().nextRaid = state.turn + (lost < 0.25 ? Math.ceil(botLevel().restTurns / 2) : botLevel().restTurns);
 }
 
 // Motståndarens soldater som har varit här: de som stupade försvarar inte sin egen borg längre
@@ -460,7 +465,6 @@ function botLearnVisit(sent, survived) {
   const foe = botFoe();
   // De som stupade här fattas där hemma, men några vaktar alltid borgen
   foe.size = Math.max(5, foe.size - (sent - survived) * 0.4);
-  if (survived < sent / 2) botMind().nextRaid = Math.min(botMind().nextRaid ?? Infinity, state.turn + 2);
 }
 
 function botRaid() {
@@ -469,7 +473,7 @@ function botRaid() {
   mind.raidTurn = state.turn;
   const foe = botFoe();
   if (state.turn > foe.seen) foe.size += 0.06; // motståndaren bygger också upp sig
-  if (state.turn < Math.max(L.probeTurn, mind.nextRaid || 0)) return;
+  if (botBooming()) return;
   if (awayRaids().length > 1 || state.enemies.length || state.rivalRaids?.length || !finishedHarbors().length) return;
   // Vikingarna får inte komma till ett tomt hem
   const vikings = getNextRaidTurnInfo().turnsLeft;
@@ -480,10 +484,10 @@ function botRaid() {
   // Den som försvarar har övertaget: utan rustning krävs ungefär dubbelt så många
   const edge = 2 - 0.6 * fit.filter(u => u.armored).length / Math.max(1, fit.length);
   let mission, size;
-  if (state.turn >= L.siegeTurn && foe.seen && ready >= Math.min(RIVAL.maxUnits, Math.max(BOT_CREW.siege, foe.size * edge + 2))) { mission = 'castle'; size = ready; }
+  if (foe.seen && ready >= Math.min(RIVAL.maxUnits, Math.max(BOT_CREW.siege, foe.size * edge * L.nerve + 2))) { mission = 'castle'; size = ready; }
   else if (awayRaids().length) return; // en mindre räd åt gången, men borgen stormas så fort styrkan räcker
   else if (!foe.seen) { mission = 'loot'; size = Math.min(ready, BOT_CREW.probe); }
-  else if (ready >= foe.size * 1.2 + 2) {
+  else if (ready >= foe.size * 1.2 * L.nerve + 2) {
     const kinds = ['burn', 'loot', 'kidnap'];
     mission = kinds[(mind.raids || 0) % kinds.length];
     size = Math.min(ready, Math.ceil(foe.size * 1.4 + 3));
