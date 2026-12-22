@@ -66,6 +66,10 @@ function animateBuildings(group, t, dt) {
   for (const m of a.movers) {
     if (m.kind === 'spin') m.mesh.rotation.z -= dt * (1.15 + Math.sin(t * 0.45 + own) * 0.4);
     else if (m.kind === 'swing') m.mesh.rotation.x = Math.sin(t * 2.1 + own) * 0.22 + Math.sin(t * 3.7 + own) * 0.06;
+    else if (m.kind === 'grate') {
+      const goal = !u.cell || gateOpen(u.cell.gx, u.cell.gy) ? GRATE_OPEN : 1;
+      m.mesh.scale.y += (goal - m.mesh.scale.y) * Math.min(1, dt * (goal === 1 ? 5 : 3));
+    }
     else if (m.kind === 'saw') m.mesh.position.y = m.y + Math.sin(t * 6 + own) * 0.038 * Math.min(1, Math.max(0, Math.sin(t * 0.7 + own) * 3 + 1.5));
     else {
       // Lyftkranen: blocket hissas upp och ner och gungar lite
@@ -379,19 +383,23 @@ function buildTerrain() {
     W(e.t.x + 0.5) + e.dx * out + (e.dy ? slide : 0), y,
     W(e.t.y + 0.5) + e.dy * out + (e.dx ? slide : 0)
   );
+  // Vallgraven har murade kanter i stället för gräs och stenar
+  const moatEdges = edges.filter(e => state.tiles[e.t.y + e.dy]?.[e.t.x + e.dx]?.moat);
+  drawMoatBanks(moatEdges);
+  const wild = edges.filter(e => !moatEdges.includes(e));
   for (const grade of [0, 1, 2]) {
-    const lips = edges.filter(e => (e.t.soil ?? 1) === grade);
+    const lips = wild.filter(e => (e.t.soil ?? 1) === grade);
     const lipMesh = instances(geo('lip', () => new THREE.BoxGeometry(1.04, 0.07, 0.075)), soilTurfHex(look.grass, grade), lips, (e, o) => {
       alongEdge(e, o, 0.485, 0, TOP - 0.025);
       o.rotation.y = e.turn;
     });
     trackClimate(lipMesh, lips, lookNow => soilTurfHex(lookNow.grass, grade));
   }
-  instances(geo('strata', () => new THREE.BoxGeometry(1.02, 0.06, 0.04)), '#7c5028', edges, (e, o) => {
+  instances(geo('strata', () => new THREE.BoxGeometry(1.02, 0.06, 0.04)), '#7c5028', wild, (e, o) => {
     alongEdge(e, o, 0.495, 0, 0.17 + (e.seed % 3) * 0.02);
     o.rotation.y = e.turn;
   });
-  const shoreStones = edges.flatMap(e => [0, 1].map(n => ({ e, n, r: seeded(e.seed * 11 + n)() })));
+  const shoreStones = wild.flatMap(e => [0, 1].map(n => ({ e, n, r: seeded(e.seed * 11 + n)() })));
   const pebbles = instances(geo('pebble', () => new THREE.IcosahedronGeometry(0.1, 0)), '#a2a5a3', shoreStones, ({ e, n, r }, o) => {
     alongEdge(e, o, 0.49 + r * 0.05, (n - 0.5) * 0.46 + (r - 0.5) * 0.16, 0.03 + r * 0.07);
     o.scale.set(0.6 + r * 0.8, 0.5 + ((r * 7) % 1) * 0.7, 0.6 + ((r * 3) % 1) * 0.6);
@@ -399,7 +407,7 @@ function buildTerrain() {
     return (r - 0.5) * 0.12;
   });
   trackClimate(pebbles, shoreStones, (lookNow, item, snow) => lerpHex('#a2a5a3', '#bac5ce', snow));
-  instances(geo('foam', () => new THREE.PlaneGeometry(1.02, 0.1, 8, 1).rotateX(-Math.PI / 2)), '#ffffff', edges, (e, o) => {
+  instances(geo('foam', () => new THREE.PlaneGeometry(1.02, 0.1, 8, 1).rotateX(-Math.PI / 2)), '#ffffff', wild, (e, o) => {
     alongEdge(e, o, 0.6, 0, 0.088);
     o.rotation.y = e.turn;
   }, foamMat, false);
@@ -814,7 +822,7 @@ function workSpot(gx, gy) {
   return { x, y, ax: workVec.x + half, ay: workVec.z + half };
 }
 function syncDoorPaths(entry, t, b) {
-  if (b.type === 'road' || isWallType(b.type)) return;
+  if (isPassage(b.type) || isWallType(b.type) || b.type === 'moat') return;
   if (entry.candRot !== (b.rot || 0)) {
     entry.candRot = b.rot || 0;
     entry.cands = doorCandidates(t, b, b.type === 'castle' ? b.level : variantFor(b.type, t.x, t.y));
@@ -854,7 +862,7 @@ function syncWorld() {
       const b = t.building;
       if (!b || b.type === 'part') continue;
       const key = `${t.x},${t.y}`;
-      const mask = b.type === 'road' || isWallType(b.type) ? linkMask(b.type, t.x, t.y) : 0;
+      const mask = buildMask(b.type, t.x, t.y, true);
       const bsig = `${b.type}.${b.level}.${mask}.${b.build ? 'site' : ''}`;
       seen.add(key);
       let entry = buildings.get(key);
@@ -922,8 +930,7 @@ function syncGhost() {
   if (ghost) { scene.remove(ghost); ghost = null; }
   if (!sig) return;
   const { x, y } = pendingBuildTile;
-  const linked = selectedBuildId === 'road' || isWallType(selectedBuildId);
-  ghost = makeBuilding(selectedBuildId, linked ? linkMask(selectedBuildId, x, y) : 0);
+  ghost = makeBuilding(selectedBuildId, buildMask(selectedBuildId, x, y));
   const mat = valid ? ghostMats.ok : ghostMats.bad;
   ghost.traverse(o => {
     if (!o.isMesh && !o.isInstancedMesh) return;
@@ -946,7 +953,7 @@ function roadDistances(n) {
   const queue = [];
   for (const row of state.tiles) for (const t of row) {
     const b = t.building;
-    if (b && (b.type === 'road' || b.type === 'castle')) { dist[t.y * n + t.x] = 0; queue.push(t.y * n + t.x); }
+    if (b && (isPassage(b.type) || b.type === 'castle')) { dist[t.y * n + t.x] = 0; queue.push(t.y * n + t.x); }
   }
   for (let i = 0; i < queue.length; i++) {
     const k = queue[i], d = dist[k] + 1;

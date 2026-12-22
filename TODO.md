@@ -29,6 +29,7 @@
 
 ## Strid och fiender
 - [x] Riktig modell för vikingaskeppen, och nytt fiskeläge med samma byggdelar
+- [x] Tjockare stenmur som tål mer, och stadsport som vägen går igenom men som stänger ute vikingar
 
 ## Resurser och transport
 - [x] Ny byggnad: Teamster (transport av varor mellan ställen)
@@ -58,7 +59,7 @@
 - [ ] Fler hustyper med olika skatt, pris och plats (rika ger mer skatt men kostar mer och har färre platser, stort slumhus ger lite skatt)
 
 ## Terräng
-- [ ] Vallgrav (namnet inte bestämt): gör en gräsruta till grunt vatten (inte djupt hav)
+- [x] Vallgrav: gör en gräsruta till grunt vatten (inte djupt hav), går att fylla igen
 
 ## Nya features
 - [ ] Bränder
