@@ -99,11 +99,11 @@ function getBuildingTileEffect(x, y, overrideLevel = null, s = state) {
     const w = Math.round((PROD.mill.wheat + nearFarms * PROD.mill.perFarm) * lvlMult * harvestOf('wheat', season) * scaleMult);
     lines.push(`+${goods(w)} vete/årstid · Höjer skörden hos intilliggande åkrar`);
     if (nearFarms > 0) synergi.push(`Stärker ${nearFarms} intilliggande veteåker`);
-  } else if (b.type === 'bakery') {
-    const reqWheat = Math.max(1, Math.round(PROD.bakery.wheat * lvlMult * scale));
-    const outBread = Math.round(PROD.bakery.bread * lvlMult * scaleMult);
+  } else if (BAKERY_SIZE[b.type]) {
+    const reqWheat = Math.max(1, Math.round(PROD.bakery.wheat * BAKERY_SIZE[b.type] * lvlMult * scale));
+    const outBread = Math.round(PROD.bakery.bread * BAKERY_SIZE[b.type] * lvlMult * scaleMult);
     const homes = auraHomeStats(s, x, y, b);
-    lines.push(`-${goods(reqWheat)} vete → +${goods(outBread)} bröd/årstid · +${perSeason(HAPPY_AURA.bakery * scale)} glädje inom ${auraRangeOf(b).toFixed(1)} rutor (${homes.reached} bostäder)`);
+    lines.push(`-${goods(reqWheat)} vete → +${goods(outBread)} bröd/årstid · +${perSeason(HAPPY_AURA[b.type] * scale)} glädje inom ${auraRangeOf(b).toFixed(1)} rutor (${homes.reached} bostäder)`);
   // === KRONA-MAT START: TILE_EFFECT ===
   } else if (b.type === 'fishery') {
     const fish = Math.round(PROD.fishery.fish * lvlMult * harvestOf('fish', season) * scaleMult);
@@ -151,7 +151,11 @@ function getBuildingTileEffect(x, y, overrideLevel = null, s = state) {
     const homes = auraHomeStats(s, x, y, b);
     lines.push(`+${goods(g)} guld/årstid · +${perSeason(h)} glädje inom ${auraRangeOf(b).toFixed(1)} rutor (${homes.reached} bostäder)`);
   // === KRONA-STAD START: TILE_EFFECT ===
-  } else if (b.type === 'market') {
+  } else if (b.type === 'teamster') {
+    lines.push(teamsterText(b));
+  } else if (b.type === 'stable') {
+    lines.push(stableText(b, got));
+  } else if (MARKET_SIZE[b.type]) {
     lines.push(`Varor nära hemmen, gratis för hushållen · Fest för ${FEST_COST.gold} guld`);
   } else if (b.type === 'brewery') {
     const reqWheat = Math.max(1, Math.round(PROD.brewery.wheat * lvlMult * scale));
@@ -322,9 +326,9 @@ function computeEconomy(s = state) {
         const run = flow(b, {}, { wheat: w });
         wheatInc += w * run;
         addYield(x, y, w * run, 'vete', '#fde047');
-      } else if (b.type === 'bakery') {
-        const reqWheat = Math.max(1, Math.round(PROD.bakery.wheat * lvlMult * scale));
-        const bread = PROD.bakery.bread * lvlMult * scaleMult;
+      } else if (BAKERY_SIZE[b.type]) {
+        const reqWheat = Math.max(1, Math.round(PROD.bakery.wheat * BAKERY_SIZE[b.type] * lvlMult * scale));
+        const bread = PROD.bakery.bread * BAKERY_SIZE[b.type] * lvlMult * scaleMult;
         const run = flow(b, { wheat: reqWheat }, { bread });
         wheatUsed += reqWheat * run;
         breadInc += bread * run;
@@ -414,6 +418,12 @@ function computeEconomy(s = state) {
       }
     }
   }
+  // Hästarna äter oavsett om någon arbetar i stallet
+  for (const { b } of goodsPlaces(s).herds) {
+    const eats = herdEats(b);
+    wheatUsed += eats.wheat;
+    applesUsed += eats.apples;
+  }
   // Lön: kostar guld per arbetare och ger gladare folk. Tom kassa betyder utebliven lön.
   let wageCost = 0, wageHappy = 0, unpaidWorkers = 0;
   {
@@ -463,7 +473,8 @@ function computeEconomy(s = state) {
   if ((s.tools || 0) > 0 && toolWork) toolsUsed = 1 / CONFIG.seasonDays;
   yields.sort((a, b) => a.y - b.y || a.x - b.x);
 
-  // Mat, värme och öl räknas hus för hus ur varje skafferi. Borgens folk tar direkt ur lagret.
+  // Mat, värme och öl räknas hus för hus ur varje skafferi. Borgens folk tar ur borgens lager.
+  settleStores(s);
   const B = CONFIG.balance;
   const larders = new Map();
   const usedAtHome = {};
@@ -472,7 +483,7 @@ function computeEconomy(s = state) {
   for (const { b } of aura.perHome) {
     const isCastle = b.type === 'castle';
     const folk = (b.folk || []).length;
-    const u = homeUse(isCastle ? s : b.pantry || {}, folk, season, 1, isCastle);
+    const u = homeUse((isCastle ? b.stock : b.pantry) || {}, folk, season, 1, isCastle);
     larders.set(b, u);
     if (!folk) continue;
     for (const [key, n] of Object.entries(u.used)) usedAtHome[key] = (usedAtHome[key] || 0) + n;
@@ -483,7 +494,7 @@ function computeEconomy(s = state) {
   }
   const dishes = eaters ? dishSum / eaters : 0;
   breadUsed = usedAtHome.bread || 0;
-  applesUsed = usedAtHome.apples || 0;
+  applesUsed = applesUsed * OUTPUT + (usedAtHome.apples || 0);
   fishUsed = usedAtHome.fish || 0;
   meatUsed = usedAtHome.meat || 0;
   beerUsed = usedAtHome.beer || 0;
@@ -664,6 +675,7 @@ function removeBuildingAt(x, y) {
   const b = state.tiles[y][x].building;
   if (!b) return;
   for (const [px, py] of footprint(x, y, b.type, b.rot)) state.tiles[py][px].building = null;
+  rescueStock(b, { x, y });
   // De boende flyttar till andra bostäder med plats, annars flyttar de ut
   if (b.folk && b.folk.length) {
     const homes = homeListOf(state);
@@ -1018,7 +1030,7 @@ function finishChop(t) {
   if (mill?.type === 'lumber' && !mill.build) {
     got = Math.min(wood, Math.max(0, Math.floor(outCap(mill) - sumGoods(outOf(mill)))));
     mill.out.wood = (mill.out.wood || 0) + got;
-  } else got = addGoods('wood', wood);
+  } else got = addGoods('wood', wood, t);
   if (auto && millX != null) millReplant(state, millX, millY, t);
   rebuildVillagers(state);
   if (simQuiet) return;
@@ -1280,23 +1292,18 @@ const STORE_CAP = {
 // ---------- Bevarande: färsk fisk, frukt och kött surnar om det inte ligger i en rökbod eller saltkällare ----------
 const FRESH_GOODS = ['fish', 'apples', 'meat'];
 const SPOIL_RATE = 0.2; // andel av det obevarade som surnar varje årstid
-function preservedCap(key, s = state) {
-  let cap = 0;
-  for (const t of s.tiles.flat()) {
-    const b = t.building;
-    if (b && !b.build && FRESH_STORES.includes(b.type)) cap += (STORE_CAP[b.type]?.[key] || 0) * b.level;
-  }
-  return cap;
-}
 // Körs när en årstid byts. Returnerar vad som surnade, så att det kan visas för spelaren.
 function spoilFresh(s = state) {
   const lost = {};
-  for (const key of FRESH_GOODS) {
-    const excess = Math.max(0, (s[key] || 0) - preservedCap(key, s));
-    const n = Math.floor(excess * SPOIL_RATE);
-    if (n > 0) {
-      s[key] = Math.max(0, s[key] - n);
-      lost[key] = n;
+  settleStores(s);
+  for (const { b } of goodsPlaces(s).stores) {
+    for (const key of FRESH_GOODS) {
+      if (keepsFresh(b, key)) continue;
+      const n = Math.floor((b.stock?.[key] || 0) * SPOIL_RATE);
+      if (n <= 0) continue;
+      b.stock[key] -= n;
+      s[key] -= n;
+      lost[key] = (lost[key] || 0) + n;
     }
   }
   return lost;
@@ -1355,9 +1362,16 @@ function storeCap(key, s = state) {
   return cap;
 }
 // Det som inte får plats går förlorat, men inget som redan ligger i lagret försvinner
-function addGoods(key, n) {
+// at är där varan kommer ifrån eller behövs: då används det närmaste lagret. Annars räknas det från borgen.
+function addGoods(key, n, at = null) {
   const before = state[key];
-  state[key] = n > 0 ? Math.max(before, Math.min(storeCap(key), before + n)) : Math.max(0, before + n);
+  if (key === 'gold' || !state.castle) {
+    state[key] = n > 0 ? Math.max(before, Math.min(storeCap(key), before + n)) : Math.max(0, before + n);
+  } else {
+    settleStores();
+    if (n > 0) putInStores(key, n, at || castleTile());
+    else takeFromStores(key, -n, at || castleTile());
+  }
   return state[key] - before;
 }
 const isFull = key => state[key] >= storeCap(key);
@@ -1458,10 +1472,12 @@ const JOBS = { castle: 2, warehouse: 2, bigwarehouse: 4, granary: 2, biggranary:
   fishery: 2, orchard: 2, pasture: 2,
   lumber: 2, quarry: 2, lodge: 2, charcoal: 2, ironmine: 2, smithy: 2,
   treasury: 1, market: 2, tavern: 1, brewery: 2, church: 1, cathedral: 2, infirmary: 2, bathhouse: 1, harbor: 2,
+  teamster: 2, stable: 1,
   tower: 1 };
 const CARRIER_TYPES = ['castle', 'warehouse', 'bigwarehouse', 'granary', 'biggranary'];
 const JOB_GROUP_DEFS = [
   { id: 'carry', name: 'Bärare', icon: 'warehouse', types: CARRIER_TYPES, extra: 'carry' },
+  { id: 'team', name: 'Teamster', icon: 'teamster', types: ['teamster'] },
   { id: 'build', name: 'Bygge', icon: 'lodge', types: ['lodge'], extra: 'sites' },
   { id: 'farm', name: 'Åker', icon: 'farm', types: ['farm'] },
   { id: 'mill', name: 'Kvarn', icon: 'mill', types: ['mill'] },
@@ -1469,6 +1485,7 @@ const JOB_GROUP_DEFS = [
   { id: 'fishery', name: 'Fiske', icon: 'fishery', types: ['fishery'] },
   { id: 'orchard', name: 'Äpplen', icon: 'orchard', types: ['orchard'] },
   { id: 'pasture', name: 'Får', icon: 'pasture', types: ['pasture'] },
+  { id: 'stable', name: 'Stall', icon: 'stable', types: ['stable'] },
   { id: 'wood', name: 'Virke', icon: 'lumber', types: ['lumber'], extra: 'chop' },
   { id: 'quarry', name: 'Sten', icon: 'quarry', types: ['quarry'] },
   { id: 'charcoal', name: 'Kolmila', icon: 'charcoal', types: ['charcoal'] },
@@ -1521,6 +1538,7 @@ function ensureJobOrder(s) {
   const all = defaultJobOrder();
   const cur = Array.isArray(s.jobOrder) ? s.jobOrder.filter(id => all.includes(id)) : [];
   if (!cur.includes('carry')) cur.unshift('carry'); // gamla sparfiler: utan bärare stannar allt
+  if (!cur.includes('team')) cur.splice(cur.indexOf('carry') + 1, 0, 'team');
   s.jobOrder = [...cur, ...all.filter(id => !cur.includes(id))];
   return s.jobOrder;
 }
@@ -1840,7 +1858,7 @@ function tradeProblem() {
   return null;
   // === KRONA-STAD END: TRADE_PROBLEM ===
 }
-// Hamnens lager: bara det som har lastats in i hamnen kan säljas. Köpta varor går till de vanliga lagren.
+// Hamnens lager: bara det som har lastats in i hamnen kan säljas. Köpta varor läggs på bryggan och bärs hem.
 const HARBOR_CAP = 60; // varor per hamn och nivå, alla slag tillsammans
 function harborCap(s = state) {
   let cap = 0;
@@ -1852,22 +1870,27 @@ const harborTotal = (s = state) => Object.values(harborStock(s)).reduce((n, v) =
 function tradeGoodIds() {
   return Object.keys(TRADE_GOODS).filter(id => ['wheat', 'bread', 'wood', 'stone'].includes(id) || state[id] != null);
 }
+// Varor som ska till hamnen: spelaren beställer, hamnens folk och Teamstern bär dit dem
+const harborOrder = (s = state) => (s.harborOrder = s.harborOrder || {});
+const orderedTotal = (s = state) => sumGoods(harborOrder(s));
+// Hamnen med plats för en köpt vara på bryggan
+const harborWithRoom = () => goodsPlaces().harbors.find(p => stillThere(p) && sumGoods(p.b.out) + TRADE_LOT <= outCap(p.b));
 function canTrade(good, dir) {
   if (tradeProblem()) return false;
   const g = currentTrade(good);
-  if (dir === 'buy') return state.gold >= g.buy && state[good] + TRADE_LOT <= storeCap(good);
-  if (dir === 'load') return state[good] >= TRADE_LOT && harborTotal() + TRADE_LOT <= harborCap();
+  if (dir === 'buy') return state.gold >= g.buy && Boolean(harborWithRoom());
+  if (dir === 'load') return state[good] >= (harborOrder()[good] || 0) + TRADE_LOT && harborTotal() + orderedTotal() + TRADE_LOT <= harborCap();
   return (harborStock()[good] || 0) >= TRADE_LOT;
 }
 function trade(good, dir) {
   if (!canTrade(good, dir)) return false;
   const g = currentTrade(good);
   if (dir === 'buy') {
+    const { b } = harborWithRoom();
     state.gold -= g.buy;
-    state[good] += TRADE_LOT;
+    outOf(b)[good] = (b.out[good] || 0) + TRADE_LOT;
   } else if (dir === 'load') {
-    state[good] -= TRADE_LOT;
-    harborStock()[good] = (harborStock()[good] || 0) + TRADE_LOT;
+    harborOrder()[good] = (harborOrder()[good] || 0) + TRADE_LOT;
   } else {
     harborStock()[good] -= TRADE_LOT;
     addGoods('gold', g.sell);
@@ -1885,18 +1908,19 @@ function tradeSection(goods) {
     const g = currentTrade(id);
     const buyLabel = `Köp ${TRADE_LOT} ${g.name} för ${g.buy} guld`;
     const sellLabel = `Sälj ${TRADE_LOT} ${g.name} ur hamnens lager för ${g.sell} guld`;
-    const loadLabel = `Lasta ${TRADE_LOT} ${g.name} till hamnens lager`;
+    const loadLabel = `Beställ ${TRADE_LOT} ${g.name} till hamnens lager`;
+    const inPort = Math.floor(harborStock()[id] || 0), ordered = Math.round(harborOrder()[id] || 0);
     return `<div class="trade-row">
-      <div class="trade-good" title="${g.name}: ${Math.floor(state[id])} i lagren, ${harborStock()[id] || 0} i hamnen">
+      <div class="trade-good" title="${g.name}: ${Math.floor(state[id])} i lagren, ${inPort} i hamnen, ${ordered} på väg dit">
         <span class="trade-icon">${svgIcon(id, 22)}</span>
-        <span class="trade-have">${Math.floor(state[id])}<span class="trade-port">${harborStock()[id] || 0}</span></span>
+        <span class="trade-have">${Math.floor(state[id])}<span class="trade-port">${inPort}${ordered ? `+${ordered}` : ''}</span></span>
       </div>
       <button type="button" class="act-btn primary trade-btn" data-trade="${id}:buy" ${canTrade(id, 'buy') ? '' : 'disabled'} aria-label="${buyLabel}" title="${buyLabel}">${svgIcon('plus', 14)}${svgIcon('gold', 14)}${g.buy}</button>
       <button type="button" class="act-btn trade-btn" data-trade="${id}:load" ${canTrade(id, 'load') ? '' : 'disabled'} aria-label="${loadLabel}" title="${loadLabel}">${svgIcon('harbor', 14)}${TRADE_LOT}</button>
       <button type="button" class="act-btn trade-btn" data-trade="${id}:sell" ${canTrade(id, 'sell') ? '' : 'disabled'} aria-label="${sellLabel}" title="${sellLabel}">${svgIcon('minus', 14)}${svgIcon('gold', 14)}${g.sell}</button>
     </div>`;
   }).join('');
-  return `<div class="trade-box"><div class="sheet-sub">Hamnens lager: ${harborTotal()} av ${harborCap()}. Lasta varor till hamnen, bara det som ligger där kan säljas.</div><div class="trade-list">${rows}</div></div>`;
+  return `<div class="trade-box"><div class="sheet-sub">Hamnens lager: ${harborTotal()} av ${harborCap()}. Beställ dit varor med båtknappen, så bär hamnens folk och Teamstern dem. Bara det som har kommit fram kan säljas. Köpta varor bärs hem från bryggan.</div><div class="trade-list">${rows}</div></div>`;
 }
 
 function personProblem() {
@@ -1926,7 +1950,7 @@ const FEST_COST = { gold: 15 };
 let armedFest = null;
 function festProblem(x, y) {
   const b = state.tiles[y]?.[x]?.building;
-  if (!b || b.build || b.type !== 'market') return 'Fest hålls på marknaden.';
+  if (!b || b.build || !MARKET_SIZE[b.type]) return 'Fest hålls på marknaden.';
   if (state.gold < FEST_COST.gold) return 'Du har inte råd med fest.';
   return null;
 }

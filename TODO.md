@@ -31,10 +31,10 @@
 - [x] Riktig modell för vikingaskeppen, och nytt fiskeläge med samma byggdelar
 
 ## Resurser och transport
-- [ ] Ny byggnad: Teamster (transport av varor mellan ställen)
-  - [ ] Utan uppgradering: vanliga människor bär
-  - [ ] Uppgradering 1: släpkärror
-  - [ ] Uppgradering 2: hästar
+- [x] Ny byggnad: Teamster (transport av varor mellan ställen)
+  - [x] Utan uppgradering: vanliga människor bär
+  - [x] Uppgradering 1: släpkärror
+  - [x] Uppgradering 2: hästar
 
 ## Nya byggnader
 - [ ] Borg
@@ -45,7 +45,7 @@
 - [ ] Skola
 - [ ] Torg
 - [ ] Rådhus
-- [ ] Stall (hästar äter äpplen och vete)
+- [x] Stall (hästar äter äpplen och vete)
 - [ ] Klocktorn
 - [x] Badhus
 - [ ] Kapell

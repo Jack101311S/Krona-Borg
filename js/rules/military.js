@@ -870,7 +870,7 @@ function raidSteal(e) {
   const wave = e.wave || 0;
   const take = (key, n) => {
     const got = Math.min(Math.floor(state[key] || 0), n);
-    if (got > 0) addGoods(key, -got);
+    if (got > 0) addGoods(key, -got, e);
     return got;
   };
   const gold = take('gold', 8 + wave * 6);

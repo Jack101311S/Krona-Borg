@@ -860,6 +860,41 @@ const { syncFigures, selectRing, people } = (() => {
     if (rec.off) rec.off.rotation.set(c.off - c.aLx, c.offYaw, 0);
   }
 
+  // Teamsterns släpkärra, vagn och ledda häst följer den som går (v.rig, se js/rules/teamster.js)
+  const RIGS = { cart: () => makeHandcart(), wagon: coat => makeWagon(coat), lead: coat => makeHorse(coat) }; // ritas i stable.js, som laddas efteråt
+  const LEAD_BEHIND = 0.42; // så långt bakom ledaren går hästen
+  const rigs = new Map(); // invånare → { kind, model, way, load }
+  function dropRig(v) {
+    const rig = rigs.get(v);
+    if (!rig) return;
+    scene.remove(rig.model.g);
+    rigs.delete(v);
+  }
+  function syncRig(v, rec, before) {
+    let rig = rigs.get(v);
+    if (rig && rig.kind !== v.rig) { dropRig(v); rig = null; }
+    if (!v.rig) return;
+    if (!rig) {
+      rigs.set(v, rig = { kind: v.rig, model: RIGS[v.rig](Math.floor(v.phase * 7) % 4), way: 0, load: null });
+      scene.add(rig.model.g);
+    }
+    const { g, roll, setLoad } = rig.model;
+    const back = v.rig === 'lead' ? LEAD_BEHIND : 0;
+    const at = rec.g.position;
+    g.position.set(at.x - Math.sin(rec.yaw) * back, TOP + 0.02 - rec.sink * 0.4, at.z - Math.cos(rec.yaw) * back);
+    g.rotation.y = rec.yaw;
+    if (before) {
+      const d = Math.hypot(at.x - before.x, at.z - before.z);
+      if (d > 0 && d < 0.8) roll(rig.way += d);
+    }
+    if (!setLoad) return;
+    const total = sumGoods(v.load);
+    const step = total ? Math.max(1, Math.min(4, Math.ceil(total / rigLoad(v.rig) * 4))) : 0;
+    const load = step ? `${v.carry}.${step}` : null;
+    if (load !== rig.load) setLoad(step ? v.carry : null, step);
+    rig.load = load;
+  }
+
   const VILLAGER_SIZE = 0.85;
   function updateVillagerFigure(v, seen) {
     const kind = v.kind ?? 4;
@@ -876,11 +911,12 @@ const { syncFigures, selectRing, people } = (() => {
     const rec = figureOf(v, { sig: `${role}.${variant}.${v.color}`, role, variant, shirt: v.color }, VILLAGER_SIZE);
     seen.add(v);
     rec.g.visible = !v.hidden; // inne i huset syns man inte
-    if (v.hidden) return;
+    if (v.hidden) { dropRig(v); return; }
 
+    const before = rec.last && { ...rec.last };
     const walking = Boolean(v.walking);
     const working = !walking && v.mode === 'atWork';
-    const carry = LOADS[v.carry] ? v.carry : null;
+    const carry = LOADS[v.carry] && !v.rig ? v.carry : null;
     travel(rec, v.gx, v.gy, walking, VILLAGER_SIZE);
     if (rec.goal === null) rec.goal = v.phase;
     if (working && v.workAim) aim(rec, v.workAim.x - v.gx, v.workAim.y - v.gy);
@@ -913,12 +949,16 @@ const { syncFigures, selectRing, people } = (() => {
       }
     }
     if (carry) carryPose(carry);
+    if (v.rig === 'cart') { P.aRx = P.aLx = 0.3; P.aRz = -0.12; P.aLz = 0.12; P.twist *= 0.3; P.lean += 0.12; }
+    if (v.rig === 'lead') P.aRx = 0.55;
 
     if (rec.tool) rec.tool.visible = showTool && !carry;
     const loadKind = carry || (working && role === 'picker' ? 'apples' : null); // plockaren har korgen med sig
     rec.load.visible = Boolean(loadKind);
     if (loadKind) rec.load.geometry = shape(`load-${loadKind}`, LOADS[loadKind]);
     apply(rec, VILLAGER_SIZE);
+    syncRig(v, rec, before);
+    if (v.rig === 'wagon') rec.g.visible = false; // kusken sitter på vagnen
   }
 
   const SOLDIER_SIZE = 1.0;
@@ -1118,6 +1158,7 @@ const { syncFigures, selectRing, people } = (() => {
 
     for (const [o, rec] of people) {
       if (seen.has(o)) continue;
+      dropRig(o);
       people.delete(o);
       // Bara den som stupat i strid faller; vid nytt eller laddat spel försvinner alla direkt
       if (sameGame && o.hp <= 0 && !o.gone) startDying(rec);
