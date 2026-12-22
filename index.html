@@ -842,6 +842,7 @@
     </p>
     <button type="button" class="start-btn main" id="startNewBtn">Nytt rike</button>
     <button type="button" class="start-btn sec" id="startLoadBtn" style="display:none;">Fortsätt sparat rike</button>
+    <button type="button" class="start-btn sec" id="startDevBtn">Developer mode (oändliga resurser)</button>
   </div>
 </div>
 
@@ -3906,6 +3907,7 @@ function computeEconomy(s = state) {
 
 function canAfford(cost) {
   if (!cost) return true;
+  if (state && state.dev) return true;
   // === KRONA-MAT START: CAN_AFFORD ===
   for (const [key, n] of Object.entries(cost)) {
     if (n && (state[key] || 0) < n) return false;
@@ -3916,6 +3918,7 @@ function canAfford(cost) {
 
 function payCost(cost) {
   if (!cost) return;
+  if (state && state.dev) return; // developer mode: allt är gratis
   // === KRONA-MAT START: PAY_COST ===
   for (const [key, n] of Object.entries(cost)) {
     if (n) state[key] = (state[key] || 0) - n;
@@ -8411,9 +8414,17 @@ function hideStartOverlay() {
   overlay.style.pointerEvents = 'none';
 }
 
-function handleStartNew() {
+function handleStartNew(dev = false) {
   sound.click();
   state = createNewState();
+  if (dev === true) {
+    state.dev = true;
+    for (const key of ['gold', 'wheat', 'bread', 'wood', 'stone', 'beer', 'iron', 'charcoal', 'tools', 'weapons', 'armor', 'fish', 'apples', 'meat']) {
+      state[key] = 999999;
+    }
+    state.health = 100;
+    state.happiness = 100;
+  }
   paused = false;
   saveGame(true);
   centerCamera();
@@ -8438,7 +8449,8 @@ function handleStartLoad() {
   }
 }
 
-document.getElementById('startNewBtn').addEventListener('click', handleStartNew);
+document.getElementById('startNewBtn').addEventListener('click', () => handleStartNew());
+document.getElementById('startDevBtn').addEventListener('click', () => handleStartNew(true));
 document.getElementById('endNewBtn').addEventListener('click', () => {
   cancelBuildSelection();
   handleStartNew();
