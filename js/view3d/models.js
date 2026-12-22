@@ -282,6 +282,116 @@ function studRow(p, from, to, n, y, h, at, alongZ = false, beam = '#5a3418') {
   }
 }
 
+// --- Böjda former: skrov, segel, snidade stolpar, spåntak och nät ---
+// Yta genom ett rutnät av punkter. Framsidan ligger åt i × j; flip vänder den, fx.double ger båda sidor.
+function surf(p, grid, color, fx = {}, flip = false) {
+  const points = [];
+  const face = (a, b, c) => { for (const v of flip ? [a, c, b] : [a, b, c]) points.push(v.x, v.y, v.z); };
+  for (let i = 0; i < grid.length - 1; i++) {
+    for (let j = 0; j < grid[i].length - 1; j++) {
+      const a = grid[i][j], b = grid[i + 1][j], c = grid[i + 1][j + 1], d = grid[i][j + 1];
+      face(a, b, c);
+      face(a, c, d);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+  return tag(mesh(p, g, color), fx); // tillfällig; bakas in och kastas
+}
+// Böjd balk genom punkterna [x, y]. width(t) är tjockleken från början (0) till slutet (1).
+function sweep(p, points, width, color) {
+  const curve = new THREE.CatmullRomCurve3(points.map(([x, y]) => new THREE.Vector3(x, y, 0)));
+  const n = points.length * 4, rings = [];
+  for (let i = 0; i <= n; i++) {
+    const at = curve.getPoint(i / n), dir = curve.getTangent(i / n), k = width(i / n) / 2;
+    rings.push([[1, 1], [1, -1], [-1, -1], [-1, 1], [1, 1]].map(([a, b]) => new THREE.Vector3(at.x - dir.y * a * k, at.y + dir.x * a * k, b * k * 0.75)));
+  }
+  rings.push(rings[n].map(() => curve.getPoint(1))); // lock i änden
+  return surf(p, rings, color);
+}
+// Klinkbyggt skrov längs x med fören mot +x och vattenlinjen på y = 0.
+// Ger tillbaka half(t) och rail(t): halva bredden och relingens höjd, där t går från -1 (akter) till 1 (för).
+function shipHull(p, { len, beam, side, draft, rise, strakes, color, inside, deck, n = 22 }) {
+  const half = t => beam / 2 * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(t), 2.5)), 0.75);
+  const rail = t => side + rise * Math.pow(Math.abs(t), 3.2);
+  const keel = t => -draft + (draft + side * 0.75 + rise * 0.55) * Math.pow(Math.abs(t), 6);
+  const BEND = 1.45;
+  // Punkt på skrovets sida s, från kölen (v = 0) till relingen (v = 1)
+  const at = (t, v, s, out = 0, up = 0) => {
+    const b = half(t), k = keel(t);
+    return new THREE.Vector3(
+      t * len / 2 * (0.93 + 0.07 * v),
+      k + (rail(t) - k) * (1 - Math.cos(v * BEND)) / (1 - Math.cos(BEND)) + up,
+      s * (b * Math.sin(v * BEND) / Math.sin(BEND) + out * Math.min(1, b * 14))
+    );
+  };
+  const stations = Array.from({ length: n + 1 }, (_, i) => -1 + 2 * i / n);
+  for (const s of [-1, 1]) {
+    // Varje bord ligger lite utanpå det under
+    for (let j = 0; j < strakes; j++) {
+      const low = j / strakes, high = (j + 1) / strakes;
+      surf(p, stations.map(t => [at(t, low, s), at(t, low, s, 0.016), at(t, high, s, 0.003)]), tone(color, j % 2 ? 0.05 : -0.02), {}, s < 0);
+    }
+    surf(p, stations.map(t => [at(t, 0.45, s, -0.02), at(t, 1, s, -0.02)]), inside, {}, s > 0);
+    surf(p, stations.map(t => [at(t, 1, s, -0.03, -0.004), at(t, 1, s, -0.03, 0.022), at(t, 1, s, 0.022, 0.022), at(t, 1, s, 0.022)]), tone(color, 0.12), {}, s > 0);
+  }
+  surf(p, stations.slice(1, -1).map(t => [-1, 1].map(s => {
+    const v = at(t, 0.6, s, -0.02);
+    v.y = Math.max(0.035, keel(t) + 0.03);
+    return v;
+  })), deck, {}, true);
+  return { half, rail };
+}
+// Bukigt råsegel med stående ränder, vinden mot +x. Ger tillbaka de två nedre hörnen.
+function squareSail(p, x, y, w, h, belly, colors, stripes = 8) {
+  const at = (u, v) => new THREE.Vector3(
+    x + belly * Math.sin(Math.PI * (0.12 + 0.8 * v)) * (0.45 + 0.55 * Math.cos(u * 1.5)),
+    y - v * h + 0.05 * h * v * Math.cos(u * 3),
+    u * w / 2 * (1 - 0.1 * v)
+  );
+  for (let i = 0; i < stripes; i++) {
+    const rows = Array.from({ length: 9 }, (_, j) => [0, 0.5, 1].map(k => at(-1 + 2 * (i + k) / stripes, j / 8)));
+    surf(p, rows, colors[i % 2], { double: true, snow: 0 });
+  }
+  return [at(-1, 1), at(1, 1)];
+}
+// Rundsköld med fyra fält, framsidan mot side (+1 eller -1) längs z
+function roundShield(p, x, y, z, side, color, mark) {
+  const g = group3(p, x, y, z, side > 0 ? 0 : Math.PI);
+  g.rotation.x = side * -0.12;
+  disc(g, 0.066, 0.014, '#4a2a12', 0, 0, 0, 14);
+  disc(g, 0.058, 0.02, color, 0, 0, 0.002, 14);
+  for (const turn of [0, Math.PI]) mesh(g, geo('shieldQuarter', () => new THREE.CircleGeometry(0.057, 5, 0, Math.PI / 2)), mark, 0, 0, 0.0135).rotation.z = turn;
+  ball(g, 0.017, '#c9ccd0', 0, 0, 0.014);
+}
+// Sadeltak av spån i rader, nocken längs x
+function shingleRoof(p, w, d, rise, y, color, gable, x = 0, z = 0, { over = 0.05, rows = 5, cols = 8 } = {}) {
+  const g = group3(p, x, y, z);
+  roof(g, w, rise, d, gable);
+  const run = d / 2 + over, fall = rise * run / (d / 2), angle = Math.atan2(rise, d / 2);
+  const wide = w + 0.09, long = Math.hypot(run, fall) / rows * 1.35;
+  for (const s of [-1, 1]) for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const down = (r + 0.5) / rows, shade = (r * 7 + c * 13) % 5 - 2;
+    tag(cbox(g, wide / cols - 0.004, 0.018, long, tone(color, shade * 0.014 - (s < 0 ? 0.02 : 0)),
+      -wide / 2 + (c + 0.5) * wide / cols, rise - down * fall + 0.022 + (shade % 2) * 0.002, s * down * run), { snow: 0.92 }).rotation.x = s * (angle - 0.07);
+  }
+  tag(box(g, wide + 0.02, 0.035, 0.05, tone(color, -0.1), 0, rise + 0.012), { snow: 0.9 });
+}
+// Fiskenät på tork mellan två stolpar längs x
+function fishNet(p, x1, x2, z, top, drop) {
+  const THREAD = '#8fa3a8', n = 7, rows = 4;
+  for (const x of [x1, x2]) box(p, 0.022, top + 0.03, 0.022, WOOD, x, 0, z);
+  box(p, x2 - x1 + 0.05, 0.016, 0.016, WOOD_LIGHT, (x1 + x2) / 2, top, z);
+  const across = u => x1 + (x2 - x1) * u;
+  const hang = (u, k) => top - drop * (0.75 + 0.25 * Math.sin(u * Math.PI)) * k;
+  for (let i = 0; i <= n; i++) strut(p, across(i / n), top, z, across(i / n), hang(i / n, 1), z + 0.02, 0.005, THREAD);
+  for (let r = 1; r <= rows; r++) for (let i = 0; i < n; i++) {
+    const a = i / n, b = (i + 1) / n;
+    strut(p, across(a), hang(a, r / rows), z + 0.005 * r, across(b), hang(b, r / rows), z + 0.005 * r, 0.005, THREAD);
+  }
+  for (let i = 0; i < 4; i++) ball(p, 0.013, '#d9803a', across((i + 0.5) / 4), hang((i + 0.5) / 4, 1), z + 0.022);
+}
+
 // Vilka grannar vägen eller muren kopplar till. Bitar: -x, +x, -y, +y
 function linkMask(type, gx, gy) {
   const kinds = type === 'road' ? ['road', 'castle', 'market', 'tavern'] : ['wall', 'woodwall', 'tower', 'castle'];
@@ -1764,22 +1874,37 @@ const MODELS = {
   },
   // === KRONA-MAT START: MODELS ===
   fishery(g) {
-    box(g, 0.7, 0.028, 0.42, '#8a6236', 0.04, 0.012, 0.18);
-    for (let i = 0; i < 5; i++) box(g, 0.72, 0.012, 0.04, i % 2 ? WOOD : WOOD_LIGHT, 0.04, 0.038, 0.02 + i * 0.09);
-    for (const x of [-0.28, 0.36]) for (const z of [0.02, 0.34]) box(g, 0.04, 0.08, 0.04, WOOD, x, 0, z);
-    box(g, 0.38, 0.2, 0.28, '#d7c4a0', -0.12, 0.02, -0.22);
-    timberStorey(g, 0.36, 0.16, 0.26, 0.02, -0.12, -0.22, PLASTER);
-    thatch(g, 0.4, 0.3, 0.16, 0.18, THATCH, '#a8713d', -0.12, -0.22, { over: 0.04, end: 0.03, thick: 0.05 });
-    gate(g, -0.12, 0.02, -0.08, 0.08, 0.1, WOOD);
-    win(g, 0.06, 0.1, -0.088, { w: 0.06, h: 0.055, trim: WOOD });
-    const boat = group3(g, 0.18, 0.02, 0.32);
-    box(boat, 0.34, 0.05, 0.12, WOOD);
-    box(boat, 0.28, 0.04, 0.09, WOOD_LIGHT, 0, 0.04);
-    cone(boat, 0.06, 0.1, WOOD, 0.18, 0.02, 0, 6).rotation.z = Math.PI / 2;
-    barrel(g, -0.36, 0.08);
-    crate(g, 0.32, -0.28, 0.08);
-    for (const s of [-1, 1]) box(g, 0.01, 0.16, 0.22, '#94a3b8', s * 0.38, 0.04, 0.12);
-    sackAt(g, -0.34, -0.08, '#d6c28a');
+    const TAR = '#7b4a2a', TAR_DARK = '#5a3418', ROPE = '#d8c79c';
+    // Brygga på pålar. Däcket är lågt, för fiskarna går på samma höjd som på marken.
+    for (let i = 0; i < 9; i++) box(g, 0.072, 0.016, 0.4 + (i * 5 % 3) * 0.018, tone(WOOD_LIGHT, (i * 7 % 5 - 2) * 0.018), -0.36 + i * 0.082, 0.034, 0.2);
+    for (const x of [-0.37, -0.02, 0.3]) {
+      cyl(g, 0.02, 0.024, 0.065, WOOD, x, 0, 0.04, 6);
+      cyl(g, 0.02, 0.024, 0.14, WOOD, x, 0, 0.38, 6);
+      cyl(g, 0.024, 0.024, 0.018, ROPE, x, 0.09, 0.38, 6);
+    }
+    // Tjärad bod med spåntak
+    box(g, 0.46, 0.04, 0.32, STONE_DARK, -0.12, 0, -0.22);
+    box(g, 0.42, 0.19, 0.28, TAR, -0.12, 0.035, -0.22);
+    for (const s of [-1, 1]) studRow(g, -0.33, 0.09, 9, 0.035, 0.19, -0.22 + s * 0.14, false, TAR_DARK);
+    studRow(g, -0.36, -0.08, 6, 0.035, 0.19, 0.09, true, TAR_DARK);
+    shingleRoof(g, 0.42, 0.28, 0.2, 0.225, '#8d8272', TAR, -0.12, -0.22);
+    gate(g, -0.17, 0.035, -0.074, 0.085, 0.1, WOOD);
+    win(g, 0.02, 0.1, -0.072, { w: 0.055, h: 0.055, glass: GLASS, glow: 0.5 });
+    // Roddbåten är samma skrov som långskeppets, fast litet
+    const boat = group3(g, 0.2, 0.09, 0.25, -0.12);
+    boat.rotation.x = 0.06;
+    boat.scale.setScalar(0.9);
+    shipHull(boat, { len: 0.5, beam: 0.18, side: 0.05, draft: 0.045, rise: 0.07, strakes: 3, color: '#3f6f8f', inside: BEAM, deck: '#b98548', n: 12 });
+    for (const x of [-0.08, 0.07]) box(boat, 0.03, 0.012, 0.13, '#c9965a', x, 0.03);
+    strut(boat, -0.17, 0.07, 0.02, 0.16, 0.065, -0.03, 0.01, '#dcb074');
+    // Nät och fisk på tork
+    fishNet(g, 0.17, 0.43, -0.16, 0.25, 0.15);
+    for (const z of [-0.3, -0.02]) box(g, 0.02, 0.2, 0.02, WOOD, -0.43, 0, z);
+    box(g, 0.014, 0.014, 0.32, WOOD_LIGHT, -0.43, 0.195, -0.16);
+    for (let i = 0; i < 4; i++) hangFish(g, -0.43, 0.195, -0.27 + i * 0.072, 0.07, '#aeb9bf', Math.PI / 2);
+    barrel(g, 0.36, -0.33, 0, 0.9);
+    barrel(g, 0.27, -0.36, 0, 0.75);
+    basket(g, -0.3, 0.12, 0.05, '#aeb9bf', 6);
   },
   orchard(g) {
     box(g, 2, 0.016, 1, '#7a9a48');

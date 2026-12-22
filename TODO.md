@@ -25,7 +25,7 @@
 - [ ] Nytt sätt att rita fler byggnader
 
 ## Strid och fiender
-- [ ] Riktig modell för vikingaskeppen (en enkel ligger i js/view3d/ships.js)
+- [x] Riktig modell för vikingaskeppen, och nytt fiskeläge med samma byggdelar
 
 ## Resurser och transport
 - [ ] Gör om hur resurser hanteras och transporteras. Producenter flyttar inte varor. Ett sågverk har max kapacitet på trä, och någon hämtar det: de som jobbar i borgen, på lagret, eller invånare/byggare som ska bygga med trä
