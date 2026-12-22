@@ -1,4 +1,4 @@
-// Kontrollerar resurssystemet i det riktiga spelet: travar, bärare, råvaror, skafferier, marknad och sparfiler.
+// Kontrollerar resurssystemet i det riktiga spelet: travar, bärare, råvaror, skafferier, marknad, egna lager, Teamster, stall och sparfiler.
 // Kör: node tests/goods-check.js
 // Kräver Playwright och Chromium. Sätt THREE_DIR till en lokal three@0.160.0 om webbläsaren inte når CDN:en.
 const fs = require('fs');
@@ -168,6 +168,152 @@ const THREE_DIR = process.env.THREE_DIR || '';
       const again = at(5, 5).building;
       check('gammal sparfil: huset får mat ur lagret', again.pantry?.bread > 0 && Math.abs(state.bread + again.pantry.bread - sum) < 0.01, JSON.stringify(again.pantry));
       check('gammal sparfil: bärare hamnar först i yrkeslistan', state.jobOrder[0] === 'carry');
+
+      // Varje lager har sitt eget innehåll, och toppradens siffra är summan
+      const inStores = key => goodsPlaces().stores.reduce((n, p) => n + (p.b.stock?.[key] || 0), 0);
+      const even = () => STOCK_KEYS.every(key => Math.abs(inStores(key) - (state[key] || 0)) < 1e-6);
+      fresh();
+      const castle = at(0, 0).building;
+      const depot = put('warehouse', 20, 0);
+      put('lumber', 22, 0, { wanted: 0, out: { wood: 30 } });
+      settle();
+      let uneven = 0;
+      run(90, () => { if (!even()) uneven++; return state.wood >= 28; });
+      check('trä hamnar i lagret bredvid sågverket, inte i borgen', depot.stock.wood >= 26 && !(castle.stock.wood > 0), JSON.stringify(depot.stock));
+      check('summan stämmer hela tiden med lagrens innehåll', uneven === 0, uneven);
+      depot.stock.wood = 150;
+      state.wood = 150;
+      state.jobMax = { carry: 0 };
+      demolishBuilding(C + 20, C);
+      check('rivet lager: det som får plats räddas till borgen', castle.stock.wood === 120 && state.wood === 120 && even(), `${castle.stock.wood}, summa ${state.wood}`);
+
+      // Färskt surnar bara utanför rökboden
+      fresh({ fish: 0 });
+      const smoke = put('smokehouse', 6, 0);
+      put('fishery', 3, 4, { wanted: 0, out: { fish: 20 } });
+      settle();
+      run(120, () => state.fish >= 18);
+      check('färsk fisk bärs till rökboden även om borgen är närmare', (smoke.stock?.fish || 0) >= 10, JSON.stringify(smoke.stock));
+      at(0, 0).building.stock.fish = 50;
+      const smoked = smoke.stock.fish;
+      state.fish = smoked + 50;
+      spoilFresh(state);
+      check('bara fisken i borgen surnar', smoke.stock.fish === smoked && at(0, 0).building.stock.fish === 40 && even(), at(0, 0).building.stock.fish);
+
+      // Borgens folk äter ur borgen, bärarna fyller på
+      fresh({ bread: 0 });
+      const barn = put('granary', 8, 0);
+      put('lumber', 9, 9, { wanted: 0 });
+      settle();
+      barn.stock = { bread: 100 };
+      state.bread = 100;
+      run(60);
+      check('bärarna hämtar mat till borgen från matlagret', at(0, 0).building.stock.bread >= 10 && even(), at(0, 0).building.stock.bread);
+
+      // Sparfil från förra versionen: bara summan finns
+      fresh({ wood: 200, bread: 200, fish: 100 });
+      put('warehouse', 6, 0);
+      put('smokehouse', 8, 0);
+      put('granary', 10, 0);
+      settle();
+      state.goodsVersion = 1;
+      for (const t of state.tiles.flat()) if (t.building) delete t.building.stock;
+      delete state.harborOrder;
+      saveGame(true);
+      loadGame();
+      check('äldre sparfil: varorna läggs ut på lagren och inget försvinner', state.wood === 200 && state.bread === 200 && state.fish === 100 && even()
+        && goodsPlaces().stores.every(p => STOCK_KEYS.every(key => (p.b.stock?.[key] || 0) <= capIn(p.b, key))), JSON.stringify(goodsPlaces().stores.map(p => p.b.stock)));
+      check('äldre sparfil: fisken hamnar först i rökboden', at(8, 0).building.stock.fish === 90, at(8, 0).building.stock.fish);
+
+      // Teamstern: jämnar ut mellan lager och fyller marknaden, utan att något läcker
+      fresh({ bread: 0 });
+      const west = put('granary', -10, 0), east = put('granary', 14, 0);
+      const team = put('teamster', 3, 4);
+      const shop = put('market', 18, 0, { wanted: 0 });
+      state.jobMax = { carry: 0 };
+      settle();
+      west.stock = { bread: 160 };
+      state.bread = 160;
+      run(20);
+      const all = total('bread');
+      const start = goodsClock;
+      run(400, () => east.stock?.bread >= 30 && (shop.shelf?.bread || 0) >= 30);
+      check('Teamstern fyller det tomma lagret och marknaden', east.stock?.bread >= 30 && shop.shelf?.bread >= 30, `${east.stock?.bread} i öster, ${shop.shelf?.bread} på marknaden efter ${Math.round(goodsClock - start)} s`);
+      check('Teamstern tappar inget på vägen', Math.abs(total('bread') - all) < 1.5 && even(), `${all} och ${total('bread')}`);
+      check('till fots bär Teamstern högst tio', villagers.filter(v => v.job?.startsWith('team:')).every(v => !v.load || sumGoods(v.load) <= 10));
+      run(600);
+      const moves = [];
+      run(120, () => { for (const v of villagers) if (v.trip?.src === 'store' && v.trip.dst === 'store' && !moves.includes(v.trip)) moves.push(v.trip); });
+      check('när det är jämnt slutar Teamstern flytta fram och tillbaka', moves.length <= 2, moves.length);
+
+      // Släpkärra
+      state.wood = 60;
+      state.gold = 60;
+      settleStores();
+      check('släpkärror går att köpa', buyGear(C + 3, C + 4) && team.gear === 1 && state.gold === 50 && state.wood === 45, `guld ${state.gold}, trä ${state.wood}`);
+      west.stock = { bread: 170 };
+      east.stock = {};
+      state.bread = 170 + (at(0, 0).building.stock.bread || 0);
+      let biggest = 0, rigged = false;
+      run(200, () => { for (const v of villagers) if (v.job?.startsWith('team:')) { biggest = Math.max(biggest, sumGoods(v.load)); rigged ||= v.rig === 'cart' && v.walking; } });
+      check('släpkärran tar mer per tur', biggest > 10 && biggest <= 30 && rigged, biggest);
+
+      // Stall och hästar
+      Object.assign(state, { gold: 60, wood: 60, iron: 10, wheat: 100, apples: 80 });
+      check('häst och vagn går att köpa', buyGear(C + 3, C + 4) && team.gear === 2);
+      const stable = put('stable', 7, 4);
+      settle();
+      run(10);
+      check('ett nytt stall har två hästar, och de lämnar inte stallet', stable.herd.horse === 2 && !(team.herd?.horse > 0));
+      const wheat0 = total('wheat'), apples0 = total('apples');
+      const horses = () => stable.herd.horse + (team.herd?.horse || 0) + villagers.reduce((n, v) => n + (v.load?.horse || 0), 0);
+      let led = false;
+      const foalTime = run(CONFIG.daySeconds * 14, () => { led ||= villagers.some(v => v.rig === 'lead'); return team.herd?.horse >= 1; });
+      check('stallet föder upp en häst som leds till Teamstern', team.herd.horse === 1 && led && horses() === 3, `efter ${Math.round(foalTime)} s`);
+      check('hästarna äter vete och äpplen', total('wheat') < wheat0 - 2 && total('apples') < apples0 - 1, `${(wheat0 - total('wheat')).toFixed(1)} vete, ${(apples0 - total('apples')).toFixed(1)} äpplen`);
+      west.stock.bread = 170;
+      east.stock.bread = 0;
+      settleStores();
+      state.bread = inStores('bread');
+      let wagon = 0;
+      run(300, () => { for (const v of villagers) if (v.rig === 'wagon') wagon = Math.max(wagon, sumGoods(v.load)); return wagon > 30; });
+      check('hästvagnen tar mest per tur', wagon > 30 && wagon <= 60, wagon);
+      econMemo = null;
+      check('hästarnas foder syns i förbrukningen', computeEconomy(state).wheatUsed > 0 && computeEconomy(state).applesUsed > 0);
+      run(CONFIG.daySeconds * 30);
+      check('stallet och Teamstern får fyra och två hästar', stable.herd.horse <= 4 && team.herd.horse === 2, `${stable.herd.horse} och ${team.herd.horse}`);
+      state.wheat = state.apples = 0;
+      for (const b of [stable, team]) b.in = {};
+      const herd = horses();
+      run(CONFIG.daySeconds * 3);
+      check('hungriga hästar drar inte men dör inte heller', horses() === herd && !villagers.some(v => v.rig === 'wagon'), herd);
+      // Spara medan en häst leds
+      stable.herd.horse = 4;
+      team.herd.horse = 1;
+      run(90, () => villagers.some(v => v.load?.horse));
+      const led0 = villagers.some(v => v.load?.horse);
+      saveGame(true);
+      loadGame();
+      const h2 = goodsPlaces().herds.reduce((n, p) => n + p.b.herd.horse, 0);
+      check('en häst som leds följer med när man sparar och laddar', led0 && h2 === 5 && state.horse === undefined, h2);
+
+      // Hamnen: beställt bärs dit, köpt bärs hem
+      fresh({ wood: 60, gold: 50 });
+      const port = put('harbor', 8, 0);
+      put('teamster', 4, 4);
+      settle();
+      check('lasta är en beställning', trade('wood', 'load') && state.wood === 60 && harborStock().wood === undefined && harborOrder().wood === 5);
+      trade('wood', 'load');
+      run(90, () => harborStock().wood >= 10);
+      check('det beställda bärs till hamnen', harborStock().wood === 10 && state.wood === 50 && !harborOrder().wood, `${harborStock().wood} i hamnen, ${state.wood} i lagren`);
+      check('och går att sälja', trade('wood', 'sell') && harborStock().wood === 5);
+      check('köpta varor läggs på bryggan', trade('stone', 'buy') && port.out.stone === 5 && state.stone === 0);
+      run(120, () => state.stone >= 5);
+      check('och bärs hem', state.stone === 5 && even(), state.stone);
+      trade('wood', 'load');
+      state.wood = 0;
+      run(5);
+      check('en beställning som inte går att fylla försvinner', !(orderedTotal() > 0), orderedTotal());
       return out;
     });
     for (const r of results) check(...r);
