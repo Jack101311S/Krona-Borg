@@ -138,6 +138,7 @@ const isRunning = () => Boolean(state && state.castle && !state.defeat && !pause
 // Ett litet tidssteg i spelet
 function simulate(dt) {
   updateVillagers(dt);
+  updateFires(dt);
   flowResources(dt);
   updateTowers(dt);
   updateUnits(dt);

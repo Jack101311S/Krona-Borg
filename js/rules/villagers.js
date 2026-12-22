@@ -588,6 +588,7 @@ function updateVillagers(dt) {
   goodsClock += dt;
   if (jobTimer >= 1) { jobTimer = 0; syncVillagers(); }
   for (const v of villagers) {
+    if (updateDouser(v, dt)) continue; // släcker en brand
     // Den som tilldelas ett jobb utomhus kommer ut ur huset först
     if (v.hidden && /^(chop|plant|build):/.test(v.job || '')) v.hidden = false;
     if (v.job?.startsWith('chop:')) {

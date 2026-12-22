@@ -393,6 +393,12 @@ const { syncFigures, selectRing, people } = (() => {
 
   /* ----- Bördor, i bålens koordinater ----- */
   const LOADS = {
+    // Hinken bärs i höger hand, med eller utan vatten
+    bucket: () => [
+      C(0.036, 0.028, 0.055, 8, '#8a5a2b', 0.088, 0.03, 0.045), C(0.0375, 0.0375, 0.007, 8, '#3a3d44', 0.088, 0.045, 0.045),
+      C(0.031, 0.031, 0.004, 8, '#3b2712', 0.088, 0.057, 0.045), B(0.006, 0.05, 0.006, '#3a3d44', 0.054, 0.08, 0.045, 0, 0, -0.5), B(0.006, 0.05, 0.006, '#3a3d44', 0.122, 0.08, 0.045, 0, 0, 0.5)
+    ],
+    water: () => [...LOADS.bucket(), C(0.032, 0.032, 0.008, 8, '#5fb6e6', 0.088, 0.058, 0.045)],
     wheat: () => {
       const parts = [];
       for (const [x, z, lean] of [[-0.045, 0, 0.32], [-0.022, 0.012, 0.16], [0, -0.008, 0], [0.022, 0.012, -0.16], [0.045, 0, -0.32], [-0.012, -0.016, 0.08], [0.014, -0.016, -0.08]]) {
@@ -718,7 +724,9 @@ const { syncFigures, selectRing, people } = (() => {
 
   // Så här ser det ut att bära de olika varorna
   function carryPose(kind) {
-    if (kind === 'wood') {
+    if (kind === 'bucket' || kind === 'water') {
+      P.aRx = -0.3; P.aRz = 0.12; P.roll += kind === 'water' ? -0.1 : 0;
+    } else if (kind === 'wood') {
       P.aRx = -2.55; P.aRz = -0.1; P.roll += 0.06; P.lean += 0.05;
     } else if (kind === 'flour') {
       P.aRx = -2.85; P.aRz = 0.05; P.lean += 0.22; P.headX = -0.1;
@@ -913,6 +921,11 @@ const { syncFigures, selectRing, people } = (() => {
       }
     }
     if (carry) carryPose(carry);
+    if (v.duty && !walking && v.workAim) {
+      aim(rec, v.workAim.x - v.gx, v.workAim.y - v.gy);
+      if (v.mode === 'fill') { bothHands(-0.9, 0.3); P.lean = 0.5; }
+      else { const k = v.duty.phase === 'thrown' ? 1 : 0; bothHands(mix(-0.5, -1.9, k), 0.25); P.lean = mix(-0.2, 0.3, k); }
+    }
 
     if (rec.tool) rec.tool.visible = showTool && !carry;
     const loadKind = carry || (working && role === 'picker' ? 'apples' : null); // plockaren har korgen med sig
