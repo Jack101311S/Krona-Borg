@@ -77,7 +77,8 @@ function animateBuildings(group, t, dt) {
     }
   }
   const s = group.scale.x, base = group.position;
-  a.smoke.forEach((source, n) => {
+  const alight = Boolean(u.cell && state.tiles[u.cell.gy]?.[u.cell.gx]?.building?.fire); // då ryker det från elden i stället (fire.js)
+  if (!alight) a.smoke.forEach((source, n) => {
     const at = sourceSpot(group, source);
     for (let i = 0; i < 4 && smokeUsed < SMOKE_MAX; i++) {
       const k = (t * 0.24 + i / 4 + own * 0.13 + n * 0.37) % 1;
