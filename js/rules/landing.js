@@ -272,6 +272,7 @@ function freshTiles(seed) {
   if (freshLand?.seed !== seed) freshLand = { seed, tiles: generateMap(CONFIG.gridSize, seededRandom(seed)) };
   return freshLand.tiles;
 }
+function keepFreshLand(s) { freshLand = { seed: s.seed, tiles: s.tiles.map(row => row.map(t => ({ ...t }))) }; }
 const round2 = n => Math.round((n || 0) * 100) / 100;
 const goodsHint = b => Math.ceil(lootIn(b).reduce((n, [, have]) => n + have, 0) / 10) * 10;
 function packBuilding(t) {

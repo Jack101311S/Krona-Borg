@@ -21,6 +21,7 @@ const clockText = s => `${Math.floor(Math.ceil(s) / 60)}:${String(Math.ceil(s) %
 function newMatchState({ room, seed, start, foe }) {
   const s = createNewState(seed);
   Object.assign(s, MATCH.start);
+  keepFreshLand(s); // sparar tid när bilden av ön ska skickas (landing.js)
   s.match = { room, start, foe, simmed: 0, log: [], over: null };
   return s;
 }
