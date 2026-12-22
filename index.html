@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <title>Krona &amp; Borg</title>
 <link rel="stylesheet" href="style.css">
+<!-- Datorns rike (js/bot/bot-match.js). Står här så att filerna finns med i kontrollen av gamla filer nedan. -->
+<link rel="prefetch" href="bot.html">
+<link rel="prefetch" href="js/bot/blank.js">
+<link rel="prefetch" href="js/bot/quiet.js">
+<link rel="prefetch" href="js/bot/brain.js">
+<link rel="prefetch" href="js/bot/host.js">
 <script>
   // Efter en ny publicering kan webbläsaren ha kvar några gamla filer och blanda dem med nya, och då
   // kraschar spelet. Här jämförs filernas datum med serverns. Är någon gammal hämtas allt på nytt och
@@ -17,7 +23,7 @@
     try {
       const published = await onServer(page);
       if (!published) return;
-      const files = [...document.querySelectorAll('script[src], link[rel="stylesheet"]')]
+      const files = [...document.querySelectorAll('script[src], link[rel="stylesheet"], link[rel="prefetch"]')]
         .map(el => el.src || el.href).filter(url => url.startsWith(location.origin));
       const isOld = async url => {
         const used = await dateOf(url, { cache: 'force-cache' });
