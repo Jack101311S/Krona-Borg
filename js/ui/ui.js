@@ -46,6 +46,8 @@ function svgIcon(name, size = 20) {
     // === KRONA-MAT START: SVG ===
     fishery: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M4 12c4-5 8-5 12 0-4 5-8 5-12 0Z" fill="#38bdf8" stroke="#0c4a6e" stroke-width="1.7"/><path d="M16 12l5-3v6l-5-3Z" fill="#0ea5e9" stroke="#0c4a6e" stroke-width="1.5"/><circle cx="8" cy="12" r="1.2" fill="#0c4a6e"/></svg>`,
     orchard: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M12 21V11" stroke="#92400e" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="9" r="6.2" fill="#4d7c0f" stroke="#365314" stroke-width="1.6"/><circle cx="9.2" cy="8.2" r="1.5" fill="#dc2626"/><circle cx="14" cy="10" r="1.4" fill="#ef4444"/><circle cx="12.5" cy="6.5" r="1.2" fill="#f87171"/></svg>`,
+    teamster: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M3 8h13l5-3" stroke="#422006" stroke-width="2" stroke-linecap="round"/><rect x="3" y="8" width="13" height="5.500" fill="#b9803a" stroke="#422006" stroke-width="1.6"/><circle cx="9.500" cy="16" r="5" fill="#d6a35c" stroke="#422006" stroke-width="1.8"/><path d="M9.500 11v10M4.500 16h10" stroke="#422006" stroke-width="1.4"/><circle cx="6.500" cy="6" r="2.200" fill="#e3d4ae" stroke="#422006" stroke-width="1.3"/><circle cx="11.500" cy="6" r="2.200" fill="#e3d4ae" stroke="#422006" stroke-width="1.3"/></svg>`,
+    stable: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M7 21c0-5 .5-7 2.500-9L5 14.500 3 12l6-6.500 1-3 2.500 2.500C17 6 20 10 20 21z" fill="#8a5a34" stroke="#2f2018" stroke-width="1.6" stroke-linejoin="round"/><path d="M12.500 5C17 6 20 10 20 21h-3.500c0-6-1-10-4-13z" fill="#2f2018"/><circle cx="9.500" cy="8" r=".9" fill="#f8fafc"/></svg>`,
     pasture: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><ellipse cx="12" cy="14" rx="6.5" ry="4.2" fill="#f8fafc" stroke="#334155" stroke-width="1.6"/><circle cx="17.2" cy="12.2" r="2.4" fill="#e2e8f0" stroke="#334155" stroke-width="1.4"/><path d="M7 18v2.5M11 18.5V21M13.5 18.5V21M17 17.5v2.5" stroke="#334155" stroke-width="1.8" stroke-linecap="round"/></svg>`,
     well: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><ellipse cx="12" cy="18" rx="7" ry="3.2" fill="#94a3b8" stroke="#1e293b" stroke-width="1.6"/><path d="M6 18V11h12v7" fill="#cbd5e1" stroke="#1e293b" stroke-width="1.6"/><path d="M5 11h14" stroke="#1e293b" stroke-width="1.8"/><path d="M7 7h10l-2 4H9L7 7Z" fill="#eab308" stroke="#854d0e" stroke-width="1.5"/><path d="M12 7V4.5" stroke="#78350f" stroke-width="1.8"/></svg>`,
     fish: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M3 12c5-6 10-6 14 0-4 6-9 6-14 0Z" fill="#7dd3fc" stroke="#0369a1" stroke-width="1.7"/><path d="M17 12l5-4v8l-5-4Z" fill="#0ea5e9" stroke="#0369a1" stroke-width="1.5"/><circle cx="8" cy="11.2" r="1.15" fill="#0c4a6e"/></svg>`,
@@ -99,6 +101,8 @@ function svgIcon(name, size = 20) {
     square: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M2.500 7.500 12 3l9.500 4.500v9L12 21l-9.500-4.500v-9Z" fill="#d6cbb0" stroke="#57534e" stroke-width="1.6" stroke-linejoin="round"/><path d="M7.200 5.300v13.400M12 3v18M16.800 5.300v13.400M2.500 12h19" stroke="#8f8a7e" stroke-width="1.1"/><rect x="9" y="10.500" width="6" height="4.500" rx="1" fill="#94a3b8" stroke="#334155" stroke-width="1.4"/><path d="M8.500 8 12 5.500 15.500 8" fill="#8a5a34" stroke="#422006" stroke-width="1.4" stroke-linejoin="round"/><path d="M9.700 8v2.500M14.300 8v2.500" stroke="#422006" stroke-width="1.3"/></svg>`,
     rider: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><rect x="6" y="16" width="12" height="5" fill="#cbd5e1" stroke="#334155" stroke-width="1.5"/><path d="M7 15.500 8 11l5-2 2-4.500 4.500 1-.500 2-2.500.300-1 4 3 .700-.700 2.500M8 11l-2.500 3" fill="#5f9b86" stroke="#1f4b3e" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><path d="M10.500 9.500V5.500M8 2.500l2.500 4.500" stroke="#1f4b3e" stroke-width="2" stroke-linecap="round"/><path d="M9.200 4.200h2.800l.300-1.900-1 .800-.700-1-.700 1-1-.800.300 1.900Z" fill="#fbbf24"/></svg>`,
     guardian: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><rect x="6.500" y="17.500" width="11" height="4" fill="#cbd5e1" stroke="#334155" stroke-width="1.5"/><path d="M7.500 17.500 8.500 9h7l1 8.500h-9Z" fill="#e2e8f0" stroke="#334155" stroke-width="1.5" stroke-linejoin="round"/><path d="M9.500 8.500V5.200L12 2l2.500 3.200v3.300h-5Z" fill="#f1f5f9" stroke="#334155" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 6.200h4" stroke="#334155" stroke-width="1.4"/><path d="M12 10v7M10 12h4" stroke="#475569" stroke-width="1.6" stroke-linecap="round"/><path d="M15.500 11.500h4.500v3c0 1.500-2.200 3-2.200 3s-2.300-1.500-2.300-3v-3Z" fill="#fbbf24" stroke="#78350f" stroke-width="1.3"/></svg>`,
+    bigmarket: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M12 2v18" stroke="#422006" stroke-width="1.6"/><path d="M2 5.500c4 2 7 0 10-3 3 3 6 5 10 3" stroke="#7f1d1d" stroke-width="1.3"/><path d="m1.500 13 1.500-4h7l1.500 4h-10Z" fill="#ef4444" stroke="#7f1d1d" stroke-width="1.5" stroke-linejoin="round"/><path d="m12.500 13 1.500-4h7l1.500 4h-10Z" fill="#3b82f6" stroke="#1e3a8a" stroke-width="1.5" stroke-linejoin="round"/><rect x="2.500" y="15" width="8" height="5.500" fill="#fef3c7" stroke="#78350f" stroke-width="1.5"/><rect x="13.500" y="15" width="8" height="5.500" fill="#fef3c7" stroke="#78350f" stroke-width="1.5"/></svg>`,
+    bigbakery: `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><path d="M1.500 20v-9L7 4l5.500 7v9h-11Z" fill="#fde68a" stroke="#78350f" stroke-width="1.6" stroke-linejoin="round"/><path d="M.8 11.500 7 3.500l6.200 8" stroke="#c2410c" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.500 20v-3a5 5 0 0 1 10 0v3h-10Z" fill="#f59e0b" stroke="#78350f" stroke-width="1.6"/><path d="M15.500 20v-2a2 2 0 0 1 4 0v2" fill="#451a03"/><path d="M5 17.500c2.500-1 4-3.500 3.700-4.700-.3-1.100-1.700-.8-1.700.2 0-1-1.400-1.300-1.700-.2C5 14 6.500 16.500 9 17.500" stroke="#92400e" stroke-width="1.4" stroke-linecap="round"/></svg>`,
     // === TORG END: ICONS ===
   };
   return map[name] || map.gold;
@@ -158,6 +162,7 @@ function bindRecruitButtons(root) {
   root.querySelector('[data-buy-person]')?.addEventListener('click', buyPerson);
   root.querySelectorAll('[data-recruit]').forEach(btn => btn.addEventListener('click', () => recruit(btn.dataset.recruit)));
   // === KRONA-JARN START: BIND_CRAFT ===
+  root.querySelectorAll('[data-gear]').forEach(btn => btn.addEventListener('click', () => buyGear(...btn.dataset.gear.split(',').map(Number))));
   root.querySelectorAll('[data-craft]').forEach(btn => btn.addEventListener('click', () => {
     const [sx, sy, craft] = btn.dataset.craft.split(',');
     const bld = state.tiles[Number(sy)]?.[Number(sx)]?.building;
@@ -498,10 +503,10 @@ function demolishBuilding(x, y) {
   if (!b || b.type === 'castle') return;
   const def = BUILD_DEFS[b.type];
   // Man får tillbaka hälften när man river
-  addGoods('gold', Math.floor((def.cost.gold || 0) * 0.5));
-  addGoods('wood', Math.floor((def.cost.wood || 0) * 0.5));
-  addGoods('stone', Math.floor((def.cost.stone || 0) * 0.5));
-  salvageGoods(b);
+  addGoods('gold', Math.floor((def.cost.gold || 0) * 0.5), tile);
+  addGoods('wood', Math.floor((def.cost.wood || 0) * 0.5), tile);
+  addGoods('stone', Math.floor((def.cost.stone || 0) * 0.5), tile);
+  salvageGoods(b, tile);
   removeBuildingAt(x, y);
   recalcPop(state);
   rebuildVillagers(state);
@@ -542,7 +547,7 @@ function resourceSheetHtml(key, econ) {
         <button type="button" class="close-x" id="sheetCloseBtn">&times;</button>
       </div>
       <div class="stat-grid">
-        <div class="stat-box"><div class="stat-label">I lagret</div><div class="stat-num">${have}</div></div>
+        <div class="stat-box"><div class="stat-label">I alla lager</div><div class="stat-num">${have}</div></div>
         <div class="stat-box"><div class="stat-label">Lagertak</div><div class="stat-num">${cap == null ? '–' : cap}</div></div>
         <div class="stat-box"><div class="stat-label">Förändring/årstid</div><div class="stat-num ${net >= 0 ? 'pos' : 'neg'}">${sign(net)}</div></div>
         ${inc != null ? `<div class="stat-box"><div class="stat-label">Kommer in/årstid</div><div class="stat-num pos">${sign(inc)}</div></div>` : ''}
@@ -638,7 +643,7 @@ function joyColorRgb(v) {
 function joyCss(v) {
   return 'rgb(' + joyColorRgb(v).map(c => Math.round(c * 255)).join(',') + ')';
 }
-const SERVICE_NAMES = { church: 'Kyrka', tavern: 'Värdshus', bathhouse: 'Badhus', food: 'Maten i skafferiet', fuel: 'Värmen i huset', beer: 'Öl i skafferiet', bakery: 'Bageri', manor: 'Herrgård', cathedral: 'Domkyrka', park: 'Park', square: 'Torg', rider: 'Ryttarkungen', guardian: 'Väktaren' };
+const SERVICE_NAMES = { church: 'Kyrka', tavern: 'Värdshus', bathhouse: 'Badhus', food: 'Maten i skafferiet', fuel: 'Värmen i huset', beer: 'Öl i skafferiet', bakery: 'Bageri', bigbakery: 'Stort bageri', manor: 'Herrgård', cathedral: 'Domkyrka', park: 'Park', square: 'Torg', rider: 'Ryttarkungen', guardian: 'Väktaren' };
 // Husrutan: husets glädje, vad som höjer och sänker den, samt de boende och deras hälsa
 function houseFolkHtml(b) {
   const B = CONFIG.balance;
@@ -890,7 +895,7 @@ function openTileSheet(x, y) {
 
     ${JOBS[b.type] ? staffControls(x, y) : ''}
     ${b.type === 'harbor' ? tradeSection(tradeGoodIds()) : ''}
-    ${b.type === 'market' ? festButton(x, y) : ''}
+    ${MARKET_SIZE[b.type] ? festButton(x, y) : ''}
 
     <div class="effect-compare">
       <div class="effect-card">
@@ -904,6 +909,7 @@ function openTileSheet(x, y) {
     ${HOME_TYPES[b.type] ? houseFolkHtml(b) : ''}
     ${b.type === 'castle' ? personButton() : ''}
     ${b.type === 'barracks' ? `<div class="sheet-sub">${withResIcons(recruitHelp())}</div><div class="action-row">${recruitButtons()}</div>` : ''}
+    ${b.type === 'teamster' ? gearHtml(x, y) : ''}
     ${b.type === 'smithy' ? `<div class="sheet-sub">Smeden gör ${({ tools: 'verktyg', weapons: 'vapen', armor: 'rustning' }[b.craft || 'tools'])}. Kräver järn och träkol.</div>
       <div class="action-row">
         <button type="button" class="act-btn ${(b.craft || 'tools') === 'tools' ? 'primary' : ''}" data-craft="${x},${y},tools">${svgIcon('tools', 15)} Verktyg</button>

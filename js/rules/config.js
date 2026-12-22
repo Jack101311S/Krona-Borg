@@ -171,6 +171,18 @@ const BUILD_DEFS = {
     popCap: 0,
     auraRange: 4
   },
+  bigbakery: {
+    id: 'bigbakery',
+    cat: 'food',
+    name: 'Stort bageri',
+    get shortDesc() { return `Två stora ugnar bakar ${BAKERY_SIZE.bigbakery} gånger så mycket bröd som ett vanligt bageri, men behöver också ${BAKERY_SIZE.bigbakery} gånger så mycket vete. Har ${JOBS.bigbakery} arbetare. Tar 2 rutor.`; },
+    get yieldText() { return `-${goods(PROD.bakery.wheat * BAKERY_SIZE.bigbakery)} vete → +${goods(PROD.bakery.bread * BAKERY_SIZE.bigbakery)} bröd`; },
+    cost: { gold: 5, wood: 12, stone: 5 },
+    maxHp: 200,
+    popCap: 0,
+    size: [2, 1],
+    auraRange: 5
+  },
   // === KRONA-MAT START: BUILD_DEFS ===
   fishery: {
     id: 'fishery',
@@ -303,6 +315,28 @@ const BUILD_DEFS = {
     get yieldText() { return `+${STORE_CAP.biggranary.wheat} plats`; },
     cost: { wood: 20, stone: 5 },
     maxHp: 190,
+    popCap: 0,
+    size: [2, 2]
+  },
+  teamster: {
+    id: 'teamster',
+    cat: 'storage',
+    name: 'Teamster',
+    shortDesc: 'Två personer flyttar varor mellan lager, marknader och hamn. Till fots först, sedan med släpkärra och till sist med häst och vagn. Tar 2×1 rutor.',
+    get yieldText() { return `${GEAR[0].load}–${GEAR[2].load} varor/tur`; },
+    cost: { gold: 5, wood: 15, stone: 5 },
+    maxHp: 120,
+    popCap: 0,
+    size: [2, 1]
+  },
+  stable: {
+    id: 'stable',
+    cat: 'storage',
+    name: 'Stall',
+    get shortDesc() { return `Börjar med två hästar och föder upp fler åt Teamstern. Hästarna äter vete och äpplen. Tar 2×2 rutor.`; },
+    get yieldText() { return `${HERD_CAP.stable} hästar`; },
+    cost: { gold: 20, wood: 20, stone: 5 },
+    maxHp: 140,
     popCap: 0,
     size: [2, 2]
   },
@@ -476,6 +510,17 @@ const BUILD_DEFS = {
     popCap: 0
   },
   // === KRONA-STAD END: BUILD_DEFS_MARKET ===
+  bigmarket: {
+    id: 'bigmarket',
+    cat: 'society',
+    name: 'Stor marknad',
+    get shortDesc() { return `Sju stånd med mat, öl och bränsle, gratis för hushållen. Rymmer ${MARKET_SIZE.bigmarket} gånger så mycket som en vanlig marknad och har ${JOBS.bigmarket} arbetare. Tar 2×2 rutor.`; },
+    yieldText: 'varor · fest',
+    cost: { gold: 10, wood: 25, stone: 10 },
+    maxHp: 220,
+    popCap: 0,
+    size: [2, 2]
+  },
   // === NYA-BYGGNADER START: BUILD_DEFS_PARK ===
   park: {
     id: 'park',
@@ -580,12 +625,12 @@ const BUILD_DEFS = {
     size: [2, 2]
   }
 };
-const HAPPY_AURA = { church: 2.2, tavern: 1.2, bathhouse: 1.6, bakery: 0.4, manor: 0.4, cathedral: 5.5, park: 0.6, square: 1.2, rider: 0.7, guardian: 0.5 };
+const HAPPY_AURA = { church: 2.2, tavern: 1.2, bathhouse: 1.6, bakery: 0.4, bigbakery: 0.5, manor: 0.4, cathedral: 5.5, park: 0.6, square: 1.2, rider: 0.7, guardian: 0.5 };
 const HOME_TYPES = { house: 1, townhouse: 1, manor: 1, castle: 1 };
 
 // === BALANS START: UPKEEP_COSTS ===
 // Underhåll i guld per dag (före OUTPUT) för byggnader som har folk i tjänst. Torn och soldater har egna poster.
-const UPKEEP = { church: 2, cathedral: 5, infirmary: 5, bathhouse: 2, barracks: 3, harbor: 2, market: 2, treasury: 1, lodge: 2,
+const UPKEEP = { church: 2, cathedral: 5, infirmary: 5, bathhouse: 2, barracks: 3, harbor: 2, market: 2, bigmarket: 5, treasury: 1, lodge: 2,
   smithy: 2, brewery: 1, park: 1, square: 1, saltcellar: 1 };
 // === BALANS END: UPKEEP_COSTS ===
 
