@@ -33,6 +33,8 @@ function playLook(radius = 8) {
     `folk ${state.pop}/${cap || '–'} glädje ${Math.round(state.happiness)} hälsa ${Math.round(state.health == null ? 80 : state.health)} skatt ${taxInfo(state.taxRate).pct}% lediga ${getWorkforce().free} soldater ${state.units.length} fiender ${state.enemies.length}`,
     state.castle ? `borg ${state.castle.x},${state.castle.y} · räd om ${raidDaysText(raid.turnsLeft)}` : 'ingen borg, bygg castle X Y på gräs'
   ];
+  const away = Object.keys(STORE_NAMES).map(key => [key, goodsOutside(key)]).filter(([, o]) => o.piles + o.homes + o.markets >= 1);
+  if (away.length) lines.push('ute (travar/skafferier/marknad) ' + away.map(([key, o]) => `${STORE_NAMES[key]} ${Math.round(o.piles)}/${Math.round(o.homes)}/${Math.round(o.markets)}`).join(', '));
   const wf = getWorkforce();
   const built = [];
   for (const row of state.tiles) {
@@ -46,6 +48,8 @@ function playLook(radius = 8) {
         const want = wantedWorkers(b);
         extra += ` ${wf.staffed.get(`${t.x},${t.y}`) || 0}/${want} ${jobGroupOf(b.type)?.id || ''}`;
       }
+      if (!b.build && pileFull(b)) extra += ' FULLT';
+      if (!b.build && b.hungry > 10) extra += ' INGEN MAT';
       if (b.type === 'lumber' && !b.build) extra += lumberModeOf(b) === 'clear' ? ' fäll' : ' plantera';
       if (b.hp < b.maxHp) extra += ` hp${Math.ceil(b.hp)}`;
       built.push(`${b.type} ${t.x},${t.y} ${extra}`);

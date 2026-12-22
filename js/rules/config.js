@@ -265,7 +265,7 @@ const BUILD_DEFS = {
     id: 'warehouse',
     cat: 'storage',
     name: 'Materiallager',
-    shortDesc: 'Plats för mer trä och sten. Är lagret fullt går det nya förlorat.',
+    shortDesc: 'Plats för mer trä och sten. Två bärare hämtar varor hos producenterna. Är lagret fullt blir varorna liggande där de görs.',
     get yieldText() { return `+${STORE_CAP.warehouse.wood} plats`; },
     cost: { wood: 10 },
     maxHp: 110,
@@ -276,7 +276,7 @@ const BUILD_DEFS = {
     id: 'bigwarehouse',
     cat: 'storage',
     name: 'Stort materiallager',
-    shortDesc: 'Plats för mycket mer trä, sten och smide. Är lagret fullt går det nya förlorat. Tar 2×2 rutor.',
+    shortDesc: 'Plats för mycket mer trä, sten och smide. Fyra bärare hämtar varor hos producenterna. Tar 2×2 rutor.',
     get yieldText() { return `+${STORE_CAP.bigwarehouse.wood} plats`; },
     cost: { wood: 20, stone: 10 },
     maxHp: 200,
@@ -288,7 +288,7 @@ const BUILD_DEFS = {
     id: 'granary',
     cat: 'storage',
     name: 'Matlager',
-    shortDesc: 'Plats för mer vete och bröd, så att maten räcker över vintern.',
+    shortDesc: 'Plats för mer vete och bröd, så att maten räcker över vintern. Två bärare hämtar varor hos producenterna.',
     get yieldText() { return `+${STORE_CAP.granary.wheat} plats`; },
     cost: { wood: 10, stone: 2 },
     maxHp: 100,
@@ -299,7 +299,7 @@ const BUILD_DEFS = {
     id: 'biggranary',
     cat: 'storage',
     name: 'Stort matlager',
-    shortDesc: 'Magasin för mycket vete, bröd och öl, så att maten räcker länge. Färsk fisk, frukt och kött surnar där. Tar 2×2 rutor.',
+    shortDesc: 'Magasin för mycket vete, bröd och öl, så att maten räcker länge. Färsk fisk, frukt och kött surnar där. Fyra bärare hämtar varor hos producenterna. Tar 2×2 rutor.',
     get yieldText() { return `+${STORE_CAP.biggranary.wheat} plats`; },
     cost: { wood: 20, stone: 5 },
     maxHp: 190,
@@ -457,12 +457,11 @@ const BUILD_DEFS = {
     id: 'market',
     cat: 'society',
     name: 'Marknad',
-    shortDesc: 'Torgfest som höjer glädjen i bostäder inom räckvidd. Ger inget guld.',
-    yieldText: 'glädje · fest',
+    shortDesc: 'Marknadsfolket hämtar mat, öl och bränsle från lager och producenter. Hushållen i närheten får kortare väg och fullare skafferi. Gratis för folket.',
+    yieldText: 'varor · fest',
     cost: { wood: 10, stone: 5 },
     maxHp: 125,
-    popCap: 0,
-    auraRange: 5
+    popCap: 0
   },
   // === KRONA-STAD END: BUILD_DEFS_MARKET ===
   // === NYA-BYGGNADER START: BUILD_DEFS_PARK ===
@@ -533,7 +532,7 @@ const BUILD_DEFS = {
     size: [2, 2]
   }
 };
-const HAPPY_AURA = { church: 2.2, tavern: 1.2, market: 0.9, bakery: 0.4, manor: 0.4, cathedral: 5.5, park: 0.6 };
+const HAPPY_AURA = { church: 2.2, tavern: 1.2, bakery: 0.4, manor: 0.4, cathedral: 5.5, park: 0.6 };
 const HOME_TYPES = { house: 1, townhouse: 1, manor: 1, castle: 1 };
 
 // === BALANS START: UPKEEP_COSTS ===

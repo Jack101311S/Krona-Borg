@@ -95,6 +95,7 @@ function endDay() {
   // === NYA-BYGGNADER START: SPOIL ===
   if (state.seasonIdx !== oldSeason) {
     const lost = spoilFresh(state);
+    spoilPlaces(state);
     const names = Object.keys(lost).map(k => `${lost[k]} ${STORE_NAMES[k]}`);
     if (names.length && !simQuiet) showToast(`Surnat: ${names.join(', ')}. Bygg rökbod eller saltkällare.`);
   }
@@ -110,10 +111,10 @@ function endDay() {
 // Resurserna rinner in löpande; hela enheter flyttas över till förrådet
 function flowResources(dt) {
   const econ = computeEconomy(state);
-  const rates = { gold: econ.goldNet, wheat: econ.wheatNet, bread: econ.breadNet, wood: econ.woodNet ?? econ.woodInc, stone: econ.stoneInc,
-    fish: econ.fishNet, apples: econ.applesNet, meat: econ.meatNet, beer: econ.beerNet || 0,
-    iron: econ.ironNet || 0, charcoal: econ.charcoalNet || 0, tools: econ.toolsNet || 0, weapons: econ.weaponsInc || 0, armor: econ.armorInc || 0
-  };
+  flowPlaces(dt, econ);
+  // Guld, slitage på verktyg och det borgens folk äter går direkt ur lagret. Allt annat bärs.
+  const rates = { gold: econ.goldNet, tools: -econ.toolsUsed };
+  for (const [key, n] of Object.entries(econ.castleUsed)) rates[key] = (rates[key] || 0) - n;
   state.acc = state.acc || {};
   for (const [key, perDay] of Object.entries(rates)) {
     state.acc[key] = (state.acc[key] || 0) + perDay * dt / CONFIG.daySeconds;
@@ -230,7 +231,7 @@ function saveGame(silent = false) {
   try {
     if (simQuiet) return;
     if (!state) return;
-    localStorage.setItem(CONFIG.saveKey, JSON.stringify(state));
+    localStorage.setItem(CONFIG.saveKey, JSON.stringify({ ...state, inHands: goodsInHands() }));
     if (!silent) showToast('Riket är sparat');
     refreshLoadButton();
   } catch (e) {
@@ -285,6 +286,7 @@ function loadGame() {
     }
     rescueStuckEnemies();
     recalcPop(state);
+    unpackGoods(state);
     rebuildVillagers(state);
     return true;
   } catch (e) {

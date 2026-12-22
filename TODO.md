@@ -15,6 +15,9 @@
 - [x] Vikingar och soldater slåss med en ruta emellan: de ska slåss på riktigt
 - [x] Hamnen får ett lager, och bara varor i hamnens lager kan säljas
 - [x] Inga hårdkodade värden i det som visas för användaren (till exempel lagerstorlek): koppla till de faktiska värdena så att man bara ändrar på ett ställe
+- [x] Varor bärs på riktigt: producenter har en trave med tak, och bärare, byggare och verkstäder hämtar
+- [x] Hushåll: en eller flera i varje hus sköter skafferiet med mat, öl och bränsle. Kol och trä ger värme och gladare hus
+- [x] Marknader ger ingen glädje av sig själva utan har varor som hushållen hämtar gratis
 - [x] Vikingar flydde när en mur byggdes i stället för att attackera muren eller gå runt
 - [x] Folk på en bro som revs dog
 - [x] Vikingar, soldater och invånare kan vada i grunt vatten, långsamt
@@ -28,9 +31,6 @@
 - [x] Riktig modell för vikingaskeppen, och nytt fiskeläge med samma byggdelar
 
 ## Resurser och transport
-- [ ] Gör om hur resurser hanteras och transporteras. Producenter flyttar inte varor. Ett sågverk har max kapacitet på trä, och någon hämtar det: de som jobbar i borgen, på lagret, eller invånare/byggare som ska bygga med trä
-- [ ] Hushåll: en eller flera i varje hus ansvarar för hushållet (litet hus en, medelstort två eller tre, stort fler). De hämtar all mat samt kol. Husen blir gladare med kol och trä tillgängligt (värme)
-- [ ] Marknader ger inte längre glädje, utan har resurser som hushållen vill ha. Marknadsarbetare hämtar från tillgängliga källor (inte andra marknader eller hushåll)
 - [ ] Ny byggnad: Teamster (transport av varor mellan ställen)
   - [ ] Utan uppgradering: vanliga människor bär
   - [ ] Uppgradering 1: släpkärror

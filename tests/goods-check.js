@@ -1,0 +1,180 @@
+// Kontrollerar resurssystemet i det riktiga spelet: travar, bärare, råvaror, skafferier, marknad och sparfiler.
+// Kör: node tests/goods-check.js
+// Kräver Playwright och Chromium. Sätt THREE_DIR till en lokal three@0.160.0 om webbläsaren inte når CDN:en.
+const fs = require('fs');
+const path = require('path');
+const { pathToFileURL } = require('url');
+const { chromium } = require('playwright');
+const THREE_DIR = process.env.THREE_DIR || '';
+
+(async () => {
+  const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] });
+  let failures = 0;
+  const check = (name, ok, info = '') => {
+    if (!ok) failures++;
+    console.log(`${ok ? 'OK  ' : 'FAIL'} ${name}${info !== '' ? ` (${info})` : ''}`);
+  };
+  try {
+    const page = await browser.newPage({ viewport: { width: 1000, height: 700 } });
+    page.on('pageerror', e => check('inga fel på sidan', false, e.message));
+    if (THREE_DIR) {
+      await page.route('**/cdn.jsdelivr.net/npm/three@0.160.0/**', route => {
+        const rel = route.request().url().split('three@0.160.0/')[1];
+        route.fulfill({ body: fs.readFileSync(path.join(THREE_DIR, rel)), contentType: 'text/javascript' });
+      });
+    }
+    await page.goto(pathToFileURL(path.join(__dirname, '..', 'index.html')).href);
+    await page.waitForFunction(() => window.View3D, null, { timeout: 60000 });
+    await page.click('#startNewBtn');
+    const results = await page.evaluate(() => {
+      const out = [];
+      const check = (name, ok, info = '') => out.push([name, Boolean(ok), String(info)]);
+      const C = 56;
+      const at = (x, y) => state.tiles[C + y][C + x];
+      // Platt gräs, en borg i mitten och ingen räd
+      function fresh(stock = {}) {
+        state = createNewState();
+        paused = true;
+        selectedBuildId = null;
+        for (const t of state.tiles.flat()) Object.assign(t, { terrain: 'grass', soil: 1, building: null, chop: null, sprout: null });
+        placeBuilding(C, C, 'castle');
+        paused = true;
+        Object.assign(state, { wood: 0, stone: 0, wheat: 0, bread: 60, taxRate: 0, turn: 9, seasonIdx: 1 }, stock);
+        noPath.clear();
+      }
+      function put(type, x, y, more = {}) {
+        const d = BUILD_DEFS[type];
+        for (const [px, py] of footprint(C + x, C + y, type, 0).slice(1)) state.tiles[py][px].building = { type: 'part', at: { x: C + x, y: C + y }, level: 1, hp: 1, maxHp: 1 };
+        return at(x, y).building = { type, level: 1, hp: d.maxHp, maxHp: d.maxHp, rot: 0, ...more };
+      }
+      const people = n => Array.from({ length: n }, newResident);
+      const run = (secs, stop = () => false) => { let t = 0; for (; t < secs && !stop(); t += 0.25) { updateVillagers(0.25); flowResources(0.25); } return t; };
+      const total = key => { const o = goodsOutside(key); return state[key] + o.piles + o.homes + o.markets + (goodsInHands()[key] || 0); };
+      const settle = () => { syncPop(state); rebuildVillagers(state); };
+
+      // Bärare: inget läcker, och traven töms
+      fresh();
+      const mill = put('lumber', 6, 0, { wanted: 0, out: { wood: 25 } });
+      settle();
+      let leak = 0;
+      run(120, () => { leak = Math.max(leak, Math.abs(total('wood') - 25)); return state.wood >= 25; });
+      check('trä bärs från sågverket till borgen', state.wood >= 22, state.wood);
+      check('inget trä försvinner eller uppstår på vägen', leak < 0.01, leak);
+
+      // Den som byter jobb med full famn tappar inget
+      mill.out.wood = 20;
+      state.wood = 0;
+      run(60, () => villagers.some(v => v.load));
+      const mid = total('wood');
+      state.jobMax = { carry: 0 };
+      rebuildVillagers(state);
+      check('bärare som byter jobb lämnar varorna i lagret', total('wood') === mid && !villagers.some(v => v.load), total('wood'));
+
+      // Full trave stoppar arbetet
+      fresh();
+      const q = put('quarry', 5, 5, { out: { stone: 18 } });
+      state.jobMax = { carry: 0 };
+      settle();
+      run(240);
+      check('arbetet stannar när traven är full', pileFull(q) && Math.abs(sumGoods(q.out) - outCap(q)) < 0.01, sumGoods(q.out));
+      econMemo = null;
+      check('ett fullt stenbrott räknas som noll', computeEconomy(state).stoneInc === 0);
+      check('lagret är orört utan bärare', state.stone === 0, state.stone);
+
+      // Onåbar trave: ingen fastnar och varorna ligger kvar
+      fresh();
+      for (let x = 10; x <= 14; x++) for (let y = 10; y <= 14; y++) if (x !== 12 || y !== 12) at(x, y).terrain = 'mountain';
+      const lost = put('lumber', 12, 12, { wanted: 0, out: { wood: 20 } });
+      const near = put('lumber', 5, 5, { wanted: 0, out: { wood: 20 } });
+      settle();
+      run(90);
+      check('onåbar trave lämnas i fred, den andra hämtas', lost.out.wood === 20 && near.out.wood < 4, `${lost.out.wood} och ${near.out.wood}`);
+
+      // Verkstad: hämtar själv, även direkt från en granne
+      fresh();
+      put('farm', 6, 6, { wanted: 0, out: { wheat: 40 } });
+      const bakery = put('bakery', 7, 6);
+      state.jobMax = { carry: 0 };
+      settle();
+      run(60);
+      check('bagaren hämtar vete från åkern bredvid', (bakery.in?.wheat || 0) > 0 && bakery.out.bread > 0, `${bakery.in?.wheat} vete, ${bakery.out?.bread} bröd`);
+
+      // Hushåll
+      fresh({ wood: 60, charcoal: 0 });
+      const house = put('house', 5, 5, { folk: people(5), joy: 60 });
+      const manor = put('manor', 8, 8, { folk: people(32), joy: 60 });
+      settle();
+      state.bread = 200;
+      const wf = getWorkforce();
+      check('ett litet hus har en i hushållet, köpmansgården fyra', keepersOf(house) === 1 && keepersOf(manor) === 4 && wf.keepers.length === 5, wf.keepers.length);
+      check('hushållen räknas inte som lediga', wf.free + wf.working + wf.keepers.length === state.pop, state.pop);
+      run(120);
+      check('skafferiet fylls med mat och ved', house.pantry.bread > 3 && manor.pantry.bread > 10 && house.pantry.wood >= 1, JSON.stringify(house.pantry));
+      econMemo = null;
+      const t1 = computeEconomy(state).homeTargets.find(t => t.b === house);
+      house.pantry = {};
+      econMemo = null;
+      const t0 = computeEconomy(state).homeTargets.find(t => t.b === house);
+      check('ett tomt skafferi sänker just det husets mål', t0.joyTarget < t1.joyTarget && t0.hpBase < t1.hpBase, `${Math.round(t1.joyTarget)} till ${Math.round(t0.joyTarget)}`);
+      state.seasonIdx = 3;
+      const heat = homeUse({ bread: 9, charcoal: 1, wood: 5 }, 5, seasonOf(state), 1);
+      check('träkol eldas före trä', heat.used.charcoal > 0 && !heat.used.wood && !heat.cold);
+      check('utan bränsle fryser huset på vintern', homeUse({ bread: 9 }, 5, seasonOf(state), 1).cold);
+
+      // Marknaden fylls, och hushåll handlar där
+      fresh({ bread: 150, wood: 80 });
+      const market = put('market', 20, 0);
+      const home = put('townhouse', 21, 2, { folk: people(14), joy: 60 });
+      settle();
+      run(90);
+      check('marknaden får egna varor', sumGoods(market.shelf) > 5, JSON.stringify(market.shelf));
+      let shopped = false;
+      home.pantry = {};
+      run(120, () => (shopped ||= villagers.some(v => v.trip?.src === 'shelf')));
+      check('hushållet bredvid handlar på marknaden', shopped);
+      check('marknaden ger ingen glädje av sig själv', HAPPY_AURA.market === undefined);
+
+      // Bygge betalas från närmaste trave
+      fresh({ wood: 50 });
+      const by = put('lumber', 8, 1, { wanted: 0, out: { wood: 12 } });
+      settle();
+      placeBuilding(C + 8, C + 3, 'house');
+      const site = at(8, 3).building.build;
+      check('bygget tar trä från sågverket när det är närmast', by.out.wood < 12 && site.from === 'lumber', `${by.out.wood} kvar, från ${site.from}`);
+      run(120, () => !at(8, 3).building.build);
+      check('huset blir klart', !at(8, 3).building.build);
+
+      // Spara mitt i en resa och ladda
+      fresh();
+      put('lumber', 9, 0, { wanted: 0, out: { wood: 20 } });
+      settle();
+      run(60, () => villagers.some(v => v.load));
+      const before = total('wood');
+      saveGame(true);
+      loadGame();
+      check('det som bärs följer med när man sparar och laddar', total('wood') === before && !state.inHands, `${before} och ${total('wood')}`);
+
+      // Gammal sparfil utan travar, skafferier och bärare i yrkeslistan
+      fresh({ bread: 100, wood: 100 });
+      const old = put('house', 5, 5, { folk: people(5), joy: 60 });
+      put('farm', 7, 7);
+      settle();
+      delete state.goodsVersion;
+      state.jobOrder = ['farm', 'build'];
+      saveGame(true);
+      const raw = JSON.parse(localStorage.getItem(CONFIG.saveKey));
+      const sum = raw.bread;
+      loadGame();
+      const again = at(5, 5).building;
+      check('gammal sparfil: huset får mat ur lagret', again.pantry?.bread > 0 && Math.abs(state.bread + again.pantry.bread - sum) < 0.01, JSON.stringify(again.pantry));
+      check('gammal sparfil: bärare hamnar först i yrkeslistan', state.jobOrder[0] === 'carry');
+      return out;
+    });
+    for (const r of results) check(...r);
+    await page.waitForTimeout(500);
+  } finally {
+    await browser.close();
+  }
+  console.log(failures ? `${failures} fel` : 'Allt stämmer');
+  process.exit(failures ? 1 : 0);
+})();

@@ -4,36 +4,21 @@
 // Den som har jobb går till arbetsplatsen, arbetar och bär varorna dit de behövs.
 // Lediga går mellan sitt hem och värdshuset, handelsboden eller borgen.
 // Lagertyper som räknas som samma slags ställe när folk bär varor: de går till närmaste av dem
-const FOOD_STORES = ['granary', 'biggranary'];
 const FRESH_STORES = ['smokehouse', 'saltcellar'];
 const MAT_STORES = ['warehouse', 'bigwarehouse'];
+// kind är figurens sort. Den som har to går ärenden dit, med eller utan börda. Varor bärs enligt js/rules/goods.js.
 const VILLAGER_JOBS = {
-  farm:   { kind: 0, carry: 'wheat', to: ['mill', 'bakery', FOOD_STORES, 'castle'] },
-  mill:   { kind: 5, carry: 'flour', to: ['bakery', FOOD_STORES, 'castle'] },
-  bakery: { kind: 3, carry: 'bread', to: [FOOD_STORES, 'house', 'townhouse', 'manor', 'castle'] },
-  // === KRONA-MAT START: VILLAGER_JOBS ===
-  fishery: { kind: 0, carry: 'fish', to: [FRESH_STORES, FOOD_STORES, 'castle'] },
-  orchard: { kind: 0, carry: 'apples', to: [FRESH_STORES, FOOD_STORES, 'castle'] },
-  pasture: { kind: 0, carry: 'meat', to: [FRESH_STORES, FOOD_STORES, 'castle'] },
-  // === KRONA-MAT END: VILLAGER_JOBS ===
-  lumber: { kind: 6, carry: 'wood',  to: [MAT_STORES, 'castle'] },
-  quarry: { kind: 7, carry: 'stone', to: [MAT_STORES, 'castle'] },
-  // === KRONA-STAD START: VILLAGER_JOBS ===
-  market: { kind: 3, carry: 'beer',  to: [FOOD_STORES, 'castle'] },
-  brewery: { kind: 3, carry: 'beer', to: [FOOD_STORES, 'tavern', 'castle'] },
-  church: { kind: 3, carry: null, to: ['castle'] },
-  cathedral: { kind: 3, carry: null, to: ['castle'] },
-  infirmary: { kind: 3, carry: null, to: ['castle'] },
-  harbor: { kind: 1, carry: 'wheat', to: [FOOD_STORES, 'castle'] },
-  // === KRONA-STAD END: VILLAGER_JOBS ===
-  tavern: { kind: 3, carry: 'gold',  to: ['castle'] },
-  tower:  { kind: 2, carry: null,    to: ['castle'] }, // vakten går sin runda
-  lodge:  { kind: 4, carry: 'wood',  to: [MAT_STORES, 'castle'] },
-  // === KRONA-JARN START: VILLAGER_JOBS ===
-  charcoal: { kind: 6, carry: 'charcoal', to: [MAT_STORES, 'castle'] },
-  ironmine: { kind: 7, carry: 'iron', to: [MAT_STORES, 'castle'] },
-  smithy: { kind: 4, carry: 'tools', to: [MAT_STORES, 'castle'] }
-  // === KRONA-JARN END: VILLAGER_JOBS ===
+  farm: { kind: 0 }, mill: { kind: 5 }, bakery: { kind: 3 }, fishery: { kind: 0 }, orchard: { kind: 0 }, pasture: { kind: 0 },
+  lumber: { kind: 6 }, quarry: { kind: 7 }, charcoal: { kind: 6 }, ironmine: { kind: 7 }, smithy: { kind: 4 },
+  market: { kind: 3 }, brewery: { kind: 3 },
+  church: { kind: 3, to: ['castle'] },
+  cathedral: { kind: 3, to: ['castle'] },
+  infirmary: { kind: 3, to: ['castle'] },
+  harbor: { kind: 1, to: ['castle'] },
+  treasury: { kind: 3, to: ['castle'] },
+  tavern: { kind: 3, carry: 'gold', to: ['castle'] },
+  tower: { kind: 2, to: ['castle'] }, // vakten går sin runda
+  lodge: { kind: 4, to: [MAT_STORES, 'castle'] }
 };
 const CARRY_COLORS = { wheat: '#facc15', flour: '#f8fafc', bread: '#d97706', wood: '#c99455', stone: '#94a3b8', gold: '#fbbf24',
   fish: '#38bdf8', apples: '#dc2626', meat: '#f87171', beer: '#b45309',
@@ -43,6 +28,7 @@ let villagersState = null;
 let jobTimer = 0;
 
 function rebuildVillagers(s = state) {
+  goodsTick++; // byggnader kan ha kommit till eller försvunnit
   if (s !== villagersState) {
     villagers = [];
     villagersState = s;
@@ -51,7 +37,8 @@ function rebuildVillagers(s = state) {
 }
 
 function villagerJobSlots(s, wf) {
-  const slots = [];
+  // Hushållen först, så att ingen svälter när folket är få
+  const slots = wf.keepers.map(h => `home:${h.x},${h.y}`);
   const sites = buildSites(s);
   let proN = 0;
   let woodJobs = null;
@@ -73,7 +60,7 @@ function villagerJobSlots(s, wf) {
           ];
           if (woodJobs.length) slots.push(woodJobs[proN++ % woodJobs.length]);
           else slots.push(`${t.x},${t.y}`);
-        } else slots.push(`${t.x},${t.y}`);
+        } else slots.push(`${group.extra === 'carry' ? 'haul:' : ''}${t.x},${t.y}`);
       }
     }
     if (group.extra === 'chop') {
@@ -96,7 +83,7 @@ function syncVillagers(s = state) {
   const slots = villagerJobSlots(s, wf).slice(0, count);
 
   const colors = ['#38bdf8', '#fbbf24', '#f472b6', '#a78bfa', '#34d399'];
-  villagers.length = Math.min(villagers.length, count);
+  for (const v of villagers.splice(count)) giveUpTrip(v);
   while (villagers.length < count) {
     const i = villagers.length;
     const ox = (Math.random() - 0.5) * 0.36, oy = (Math.random() - 0.5) * 0.36;
@@ -132,6 +119,7 @@ function syncVillagers(s = state) {
   for (let vi = 0; vi < villagers.length; vi++) {
     const v = villagers[vi];
     const job = next[vi];
+    if (job !== v.job) giveUpTrip(v);
     if (job !== v.job) Object.assign(v, { job, mode: 'new', path: [], carry: null, wait: Math.random() });
   }
 }
@@ -321,25 +309,33 @@ function walkTo(v, tile, mode) {
     : { x: t.x + 0.5 + v.ox, y: t.y + 0.5 + v.oy });
   // Hem, på besök och med leverans går man in genom dörren och väntar inne, och det gör de som arbetar inomhus
   // (bageri, kvarn, krog, kyrka och så vidare). Utomhusarbetare står kvar och arbetar.
-  v.enterNext = Boolean(!spot && door && (mode === 'toHome' || mode === 'toVisit' || mode === 'deliver'
+  v.enterNext = Boolean(!spot && door && (mode === 'toHome' || mode === 'toVisit' || mode === 'deliver' || mode === 'toDrop'
     || (mode === 'toWork' && INDOOR_WORK.has(at?.type))));
   if (v.enterNext) v.path.push({ x: door.inX, y: door.inY });
   v.mode = mode;
 }
 
 // Vad invånaren gör härnäst när hen är framme och har väntat klart
-function nextErrand(v) {
+function nextErrand(v, inside = false) {
+  if (v.job?.startsWith('haul:')) return nextHaulErrand(v, inside);
+  if (v.job?.startsWith('home:')) return nextHomeErrand(v, inside);
   if (v.job) {
     const [x, y] = v.job.split(',').map(Number);
     const work = state.tiles[y][x];
     const job = work.building && VILLAGER_JOBS[work.building.type];
     if (!job) { v.job = null; v.mode = 'new'; return; }
     v.kind = job.kind;
-    if (v.mode === 'atWork') {
-      // === KRONA-JARN START: SMITHY_CARRY ===
-      v.carry = work.building.type === 'smithy' ? (work.building.craft || 'tools') : job.carry;
-      // === KRONA-JARN END: SMITHY_CARRY ===
+    if (continueTrip(v)) return;
+    const fetch = planWorkFetch(v, work);
+    if (fetch && startTrip(v, fetch)) return;
+    if (v.mode === 'atWork' && job.to) {
+      v.carry = job.carry || null;
       walkTo(v, nearestBuilding(job.to, work), 'deliver');
+    } else if (inside && (v.mode === 'atWork' || v.mode === 'dropped')) {
+      // Den som arbetar inomhus stannar inne
+      v.mode = 'atWork';
+      v.hidden = true;
+      v.wait = 5;
     } else {
       v.carry = null;
       walkTo(v, work, 'toWork');
@@ -354,7 +350,7 @@ function nextErrand(v) {
 }
 
 const INDOOR_WORK = new Set(['bakery', 'mill', 'brewery', 'tavern', 'church', 'cathedral', 'infirmary', 'smithy', 'lodge']);
-const ARRIVALS = { toWork: ['atWork', 5], deliver: ['delivered', 1], toHome: ['atHome', 6], toVisit: ['visiting', 4] };
+const ARRIVALS = { toPick: ['picked', 0.4], toDrop: ['dropped', 0.4], toWork: ['atWork', 5], deliver: ['delivered', 1], toHome: ['atHome', 6], toVisit: ['visiting', 4] };
 
 function stepAlongPath(v, dt) {
   if (!v.path.length) {
@@ -421,7 +417,8 @@ function nextBuilderErrand(v) {
       return;
     }
     v.carry = null;
-    const store = nearestStore(site.x, site.y);
+    const src = c.src && state.tiles[c.src.y]?.[c.src.x];
+    const store = src?.building && !src.building.build ? src : nearestStore(site.x, site.y);
     c.from = store.building?.type || 'castle';
     walkTo(v, store, 'toStore');
     return;
@@ -525,7 +522,8 @@ function updateChopper(v, dt) {
     if (c.workLeft <= 0) {
       tile.terrain = 'grass';
       v.carry = 'wood';
-      walkTo(v, nearestStore(tile.x, tile.y), 'toStore');
+      const mill = c.auto && state.tiles[c.millY]?.[c.millX];
+      walkTo(v, mill?.building?.type === 'lumber' ? mill : nearestStore(tile.x, tile.y), 'toStore');
     }
     return;
   }
@@ -585,6 +583,8 @@ function updatePlanter(v, dt) {
 function updateVillagers(dt) {
   if (dt <= 0) return;
   jobTimer += dt;
+  goodsTick++;
+  goodsClock += dt;
   if (jobTimer >= 1) { jobTimer = 0; syncVillagers(); }
   for (const v of villagers) {
     // Den som tilldelas ett jobb utomhus kommer ut ur huset först
@@ -606,7 +606,7 @@ function updateVillagers(dt) {
       if (!v.path.length) {
         const [mode, wait] = ARRIVALS[v.mode] || ['new', 1];
         v.mode = mode;
-        v.wait = wait + Math.random() * 2;
+        v.wait = wait + Math.random() * (v.trip ? 0.6 : 2);
         if (mode === 'delivered') v.carry = null;
         // Framme vid dörren: in i huset och väntar där (syns inte)
         v.hidden = Boolean(v.enterNext);
@@ -616,8 +616,9 @@ function updateVillagers(dt) {
     }
     v.wait -= dt;
     if (v.wait <= 0) {
+      const inside = v.hidden;
       v.hidden = false; // kommer ut genom dörren och går vidare
-      nextErrand(v);
+      nextErrand(v, inside);
     }
   }
   if (!state) return;
@@ -844,7 +845,7 @@ function auraFarmCount(s, x, y, b) {
   return n;
 }
 function serviceAuraDeltas(s, wf) {
-  const sources = { church: [], tavern: [], market: [], bakery: [], manor: [], cathedral: [], park: [] };
+  const sources = { church: [], tavern: [], bakery: [], manor: [], cathedral: [], park: [] };
   const homes = [];
   for (const row of s.tiles) {
     for (const t of row) {

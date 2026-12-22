@@ -176,20 +176,22 @@ function drawOverlay(dt, econ) {
       const cap = jobCap(b);
       const got = staffed.get(`${t.x},${t.y}`) || 0;
       const isIdle = idle.has(`${t.x},${t.y}`);
-      const shortStaff = cap > 0 && got < cap;
-      if (!isIdle && !shortStaff && b.hp >= b.maxHp) continue;
+      const shortStaff = cap > 0 && got < cap && !CARRIER_TYPES.includes(b.type);
+      // Full trave, tomt skafferi och kallt hus syns ovanför taket
+      const note = pileFull(b) ? 'Fullt' : b.hungry > 10 ? 'Ingen mat' : b.cold && b.folk?.length ? 'Fryser' : '';
+      if (!isIdle && !shortStaff && !note && b.hp >= b.maxHp) continue;
       const p = project(t.x + fw / 2, t.y + fh / 2, HEIGHT[b.type]);
       if (!p) continue;
       if (b.hp < b.maxHp) bar(p, clamp(p.unit * 0.6, 20, 60), b.hp / b.maxHp, b.hp / b.maxHp > 0.45 ? '#facc15' : '#ef4444');
       if (isIdle) idleBadge({ x: p.x, y: p.y - 14 }, clamp(p.unit * 0.13, 7, 13));
-      else if (shortStaff) {
-        const label = `${got}/${cap}`;
+      else if (shortStaff || note) {
+        const label = [note, shortStaff ? `${got}/${cap}` : ''].filter(Boolean).join(' · ');
         ctx.font = '800 12px -apple-system, BlinkMacSystemFont, sans-serif';
         ctx.textAlign = 'center';
         ctx.lineWidth = 3;
         ctx.strokeStyle = 'rgba(15, 23, 42, 0.9)';
         ctx.strokeText(label, p.x, p.y - 12);
-        ctx.fillStyle = '#fef3c7';
+        ctx.fillStyle = note && note !== 'Fullt' ? '#fecaca' : '#fef3c7';
         ctx.fillText(label, p.x, p.y - 12);
       }
     }
@@ -344,6 +346,7 @@ function render(dt) {
   syncBuildZone();
   syncJoyView();
   syncMarks(threats, t);
+  syncPiles();
   syncFigures();
   syncShips(t);
   for (const entry of buildings.values()) animateBuildings(entry.group, t, dt);

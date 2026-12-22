@@ -495,6 +495,7 @@ function demolishBuilding(x, y) {
   addGoods('gold', Math.floor((def.cost.gold || 0) * 0.5));
   addGoods('wood', Math.floor((def.cost.wood || 0) * 0.5));
   addGoods('stone', Math.floor((def.cost.stone || 0) * 0.5));
+  salvageGoods(b);
   removeBuildingAt(x, y);
   recalcPop(state);
   rebuildVillagers(state);
@@ -521,6 +522,8 @@ function resourceSheetHtml(key, econ) {
   const used = econ[`${key}Used`];
   const sign = n => `${n >= 0 ? '+' : ''}${perSeason(n)}`;
   const grp = hudGroupOf(key);
+  const away = goodsOutside(key);
+  const awayBox = (label, n) => n >= 0.5 ? `<div class="stat-box"><div class="stat-label">${label}</div><div class="stat-num">${Math.round(n)}</div></div>` : '';
   return `
       <div class="sheet-header">
         <div class="sheet-title-wrap">
@@ -538,6 +541,9 @@ function resourceSheetHtml(key, econ) {
         <div class="stat-box"><div class="stat-label">Förändring/årstid</div><div class="stat-num ${net >= 0 ? 'pos' : 'neg'}">${sign(net)}</div></div>
         ${inc != null ? `<div class="stat-box"><div class="stat-label">Kommer in/årstid</div><div class="stat-num pos">${sign(inc)}</div></div>` : ''}
         ${used != null ? `<div class="stat-box"><div class="stat-label">Går åt/årstid</div><div class="stat-num neg">-${perSeason(used)}</div></div>` : ''}
+        ${awayBox('Hos producenter och verkstäder', away.piles)}
+        ${awayBox('I husens skafferier', away.homes)}
+        ${awayBox('På marknaden', away.markets)}
       </div>
       ${fullNote([key])}
       ${TRADE_GOODS[key] ? tradeSection([key]) : ''}
@@ -626,7 +632,7 @@ function joyColorRgb(v) {
 function joyCss(v) {
   return 'rgb(' + joyColorRgb(v).map(c => Math.round(c * 255)).join(',') + ')';
 }
-const SERVICE_NAMES = { church: 'Kyrka', tavern: 'Värdshus', market: 'Torg', bakery: 'Bageri', manor: 'Herrgård', cathedral: 'Domkyrka', park: 'Park' };
+const SERVICE_NAMES = { church: 'Kyrka', tavern: 'Värdshus', food: 'Maten i skafferiet', fuel: 'Värmen i huset', beer: 'Öl i skafferiet', bakery: 'Bageri', manor: 'Herrgård', cathedral: 'Domkyrka', park: 'Park' };
 // Husrutan: husets glädje, vad som höjer och sänker den, samt de boende och deras hälsa
 function houseFolkHtml(b) {
   const B = CONFIG.balance;
@@ -642,9 +648,9 @@ function houseFolkHtml(b) {
     const tax = taxInfo(state.taxRate);
     const other = S * econ.rawHappy - S * tax.happyDelta;
     why += `<div class="why-line"><span>Grundglädje för ${BUILD_DEFS[b.type].name.toLowerCase()}</span><b>${baseJoyOf(b.type)}</b></div>`;
-    for (const [type, v] of Object.entries(t.parts || {})) why += line(SERVICE_NAMES[type] || type, S * v);
+    for (const [type, v] of Object.entries(t.parts || {})) if (v) why += line(SERVICE_NAMES[type] || type, S * v);
     why += line('Skatt', S * tax.happyDelta);
-    why += line('Mat, årstid och övrigt', other);
+    why += line('Årstid, löner och övrigt', other);
     const linearSum = S * (econ.rawHappy + (t.localHappy || 0));
     const damp = joyGain(econ.rawHappy + (t.localHappy || 0)) - linearSum;
     if (damp < -0.05) why += line('Mycket glädje ger allt mindre', damp);
@@ -726,6 +732,7 @@ function openHudSheet(key) {
       <div class="stat-grid">
         <div class="stat-box"><div class="stat-label">Arbetar i byggnader</div><div class="stat-num">${getWorkforce().working}</div></div>
         <div class="stat-box"><div class="stat-label">Soldater</div><div class="stat-num">${state.units.length}</div></div>
+        <div class="stat-box"><div class="stat-label">Sköter hushåll</div><div class="stat-num">${getWorkforce().keepers.length}</div></div>
         <div class="stat-box"><div class="stat-label">Lediga</div><div class="stat-num">${getWorkforce().free}</div></div>
         <div class="stat-box"><div class="stat-label">Byggnader utan arbetare</div><div class="stat-num ${econ.idle.size ? 'neg' : ''}">${econ.idle.size}</div></div>
         <div class="stat-box"><div class="stat-label">Glädjeförändring/årstid</div><div class="stat-num ${econ.happyDelta >= 0 ? 'pos' : 'neg'}">${econ.happyDelta >= 0 ? '+' : ''}${perSeason(econ.happyDelta)}</div></div>
@@ -738,7 +745,7 @@ function openHudSheet(key) {
       </div>
       ${jobOverview()}
       <div class="sheet-sub">${migrationText()}</div>
-      <div class="sheet-sub">Glädjen strävar mot ${Math.round(econ.happyTarget)} och hälsan mot ${Math.round(econ.healthTarget)}. Fler invånare kräver fler kyrkor, värdshus och sjukstugor.${econ.heatShort ? ' <b class="neg">Veden räcker inte, folk fryser.</b>' : ''}</div>
+      <div class="sheet-sub">Glädjen strävar mot ${Math.round(econ.happyTarget)} och hälsan mot ${Math.round(econ.healthTarget)}. Fler invånare kräver fler kyrkor, värdshus och sjukstugor.${econ.heatShort ? ' <b class="neg">Det finns hus utan ved och träkol, där folk fryser.</b>' : ''}</div>
       ${personButton()}
       <div class="sheet-sub">Folket arbetar i byggnaderna och betalar skatt. ${finishedBarracks().length ? 'Soldater värvar du i kasernen.' : 'Bygg en kasern för att värva soldater.'}</div>
     `;
@@ -887,6 +894,7 @@ function openTileSheet(x, y) {
       </div>
     </div>
 
+    ${goodsHtml(b)}
     ${HOME_TYPES[b.type] ? houseFolkHtml(b) : ''}
     ${b.type === 'castle' ? personButton() : ''}
     ${b.type === 'barracks' ? `<div class="sheet-sub">${withResIcons(recruitHelp())}</div><div class="action-row">${recruitButtons()}</div>` : ''}
@@ -917,7 +925,7 @@ function openTileSheet(x, y) {
 }
 
 function foodSeasonsLeft(s, econ) {
-  const stock = (s.bread || 0) + (s.fish || 0) + (s.apples || 0) + (s.meat || 0);
+  const stock = FOOD_KEYS.reduce((n, key) => { const o = goodsOutside(key, s); return n + (s[key] || 0) + o.piles + o.homes + o.markets; }, 0);
   const used = (econ.breadUsed || 0) + (econ.fishUsed || 0) + (econ.applesUsed || 0) + (econ.meatUsed || 0);
   const made = (econ.breadInc || 0) + (econ.fishInc || 0) + (econ.applesInc || 0) + (econ.meatInc || 0);
   const drain = used - made;
@@ -939,11 +947,16 @@ function updateWarnBanner(econ) {
   const stock = (state.bread || 0) + (state.fish || 0) + (state.apples || 0) + (state.meat || 0);
   const extra = (state.fish || 0) + (state.apples || 0) + (state.meat || 0);
   const left = foodSeasonsLeft(state, econ);
-  if (stock <= 0 && (econ.dishes || 0) === 0) lines.push('Maten är slut, folket svälter');
+  const homes = homeListOf(state);
+  const hungry = homes.filter(h => h.b.hungry > 10).length, cold = homes.filter(h => h.b.cold && h.b.folk?.length).length;
+  if (stock <= 0 && (econ.dishes || 0) < 0.05) lines.push('Maten är slut, folket svälter');
+  else if (hungry) lines.push(hungry === 1 ? 'Ett hus har ingen mat i skafferiet' : `${hungry} hus har ingen mat i skafferiet`);
   else if (Number.isFinite(left) && left <= 2) {
     const n = Math.max(1, Math.round(left));
     const word = n === 1 ? '1 årstid' : `${n} årstider`;
     lines.push(extra > 0 ? `Maten räcker ${word}` : `Bröd räcker ${word}`);
+  } else if (cold) {
+    lines.push(cold === 1 ? 'Ett hus fryser' : `${cold} hus fryser`);
   } else if ((state.health == null ? 80 : state.health) < 20) {
     lines.push('Hälsan är låg, någon dör eller flyttar vid nästa årstid');
   }
