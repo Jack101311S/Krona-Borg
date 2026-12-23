@@ -789,10 +789,10 @@ const WORK_SPOTS = {
     if (rnd() < 0.5) { const x = -0.5 + rnd() * 0.8; return { x, z: -0.12 + rnd() * 0.06, ax: x, az: -0.32 }; }
     const x = 0.05 + rnd() * 0.3; return { x, z: 0.5, ax: x, az: 0.33 };
   },
-  // Sågare vid stocksbocken och stockhögarna
+  // Skogshuggare vid huggkubben eller de nyplanterade granarna
   lumber(rnd) {
-    if (rnd() < 0.5) return { x: -0.2 + (rnd() - 0.5) * 0.2, z: 0.4, ax: -0.2, az: 0.21 };
-    return { x: 0.31 + (rnd() - 0.5) * 0.1, z: 0.0 + rnd() * 0.15, ax: 0.31, az: 0.25 };
+    if (rnd() < 0.6) return { x: 0.13 + rnd() * 0.05, z: 0.42, ax: 0.02, az: 0.36 };
+    return { x: -0.24 + rnd() * 0.04, z: 0.38, ax: -0.38, az: 0.38 };
   },
   // Kolare runt milan
   charcoal(rnd) {

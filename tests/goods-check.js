@@ -58,7 +58,7 @@ const THREE_DIR = process.env.THREE_DIR || '';
       settle();
       let leak = 0;
       run(120, () => { leak = Math.max(leak, Math.abs(total('wood') - 25)); return state.wood >= 25; });
-      check('trä bärs från sågverket till borgen', state.wood >= 22, state.wood);
+      check('trä bärs från skogshuggaren till borgen', state.wood >= 22, state.wood);
       check('inget trä försvinner eller uppstår på vägen', leak < 0.01, leak);
 
       // Den som byter jobb med full famn tappar inget
@@ -140,7 +140,7 @@ const THREE_DIR = process.env.THREE_DIR || '';
       settle();
       placeBuilding(C + 8, C + 3, 'house');
       const site = at(8, 3).building.build;
-      check('bygget tar trä från sågverket när det är närmast', by.out.wood < 12 && site.from === 'lumber', `${by.out.wood} kvar, från ${site.from}`);
+      check('bygget tar trä från skogshuggaren när det är närmast', by.out.wood < 12 && site.from === 'lumber', `${by.out.wood} kvar, från ${site.from}`);
       run(120, () => !at(8, 3).building.build);
       check('huset blir klart', !at(8, 3).building.build);
 
@@ -180,7 +180,7 @@ const THREE_DIR = process.env.THREE_DIR || '';
       let uneven = 0;
       run(1);
       run(240, () => { if (!even()) uneven++; return state.wood >= 28; });
-      check('trä hamnar i lagret bredvid sågverket, inte i borgen', depot.stock.wood >= 26 && !(castle.stock.wood > 0), JSON.stringify(depot.stock));
+      check('trä hamnar i lagret bredvid skogshuggaren, inte i borgen', depot.stock.wood >= 26 && !(castle.stock.wood > 0), JSON.stringify(depot.stock));
       check('summan stämmer hela tiden med lagrens innehåll', uneven === 0, uneven);
       depot.stock.wood = 150;
       state.wood = 150;

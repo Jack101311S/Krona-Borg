@@ -1075,7 +1075,7 @@ function finishChop(t) {
   const auto = Boolean(t.chop?.auto);
   delete t.chop;
   if (t.terrain === 'forest') t.terrain = 'grass';
-  // Sågverkets egna träd hamnar i dess trave, det du själv markerat går till lagret
+  // Skogshuggarens egna träd hamnar i traven vid stugan, det du själv markerat går till lagret
   const mill = auto && state.tiles[millY]?.[millX]?.building;
   let got = wood;
   if (mill?.type === 'lumber' && !mill.build) {
@@ -1472,7 +1472,7 @@ const RES_BLURB = {
   apples: 'Äppelgårdar ger äpplen. Folket äter. Obevarade äpplen surnar: rökbod och saltkällare bevarar.',
   meat: 'Fårhagar ger kött. Folket äter. Obevarat kött surnar: rökbod och saltkällare bevarar.',
   beer: 'Bryggeri gör öl av vete. Öl höjer glädjen.',
-  wood: 'Sågverk och skövling ger trä. Bygget, kolmilan och husens eldstäder tar trä.',
+  wood: 'Skogshuggare och skövling ger trä. Bygget, kolmilan och husens eldstäder tar trä.',
   stone: 'Stenbrott ger sten.',
   iron: 'Järngruvor ger järn. Smedjan tar järn.',
   charcoal: 'Kolmilor gör träkol av trä. Smedjan tar träkol, och husen eldar med det.',
@@ -1595,7 +1595,7 @@ function buildStatus(t) {
   const carrying = hands.find(v => v.carry);
   if (carrying) {
     const what = carrying.carry === 'stone' ? 'sten' : 'trä';
-    return `Bär ${what} från ${{ castle: 'borgen', lumber: 'sågverket', quarry: 'stenbrottet' }[c.from] || 'materiallagret'}`;
+    return `Bär ${what} från ${{ castle: 'borgen', lumber: 'skogshuggaren', quarry: 'stenbrottet' }[c.from] || 'materiallagret'}`;
   }
   return 'Går efter material';
 }

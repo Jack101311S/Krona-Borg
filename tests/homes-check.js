@@ -1,4 +1,4 @@
-// Kontrollerar bostadshusen och gatuhusen i js/view3d/homes.js och att de vänder fasaden mot vägen.
+// Kontrollerar husen längs gatan (js/view3d/homes.js och stores.js) och att de vänder fasaden mot vägen.
 // Kör: node tests/homes-check.js (kräver Playwright; sätt THREE_DIR som i building-scale-check.js)
 const fs = require('fs');
 const path = require('path');
@@ -28,7 +28,9 @@ const THREE_DIR = process.env.THREE_DIR || '';
       const ok = (cond, msg) => { if (!cond) out.push(msg); };
 
       // Alla utseenden håller sig på tomten, har en dörr mot gatan och väger lagom
-      const LIMIT = { house: 3500, townhouse: 6500, manor: 11000, bakery: 3500, tavern: 4500, brewery: 4500, infirmary: 6500 };
+      const LIMIT = { house: 3500, townhouse: 6500, manor: 11000, bakery: 3500, tavern: 4500, brewery: 4500, infirmary: 6500,
+        lumber: 4500, lodge: 3000, smokehouse: 4300, warehouse: 2500, bigwarehouse: 5000, granary: 4000, biggranary: 9000 };
+      const NO_FIRE = ['lumber', 'lodge', 'warehouse', 'bigwarehouse', 'granary', 'biggranary']; // ingen eldstad, ingen rök
       for (const type of Object.keys(STREET_FRONT)) {
         const kinds = VARIANTS[type] || 1;
         const [w, d] = BUILD_DEFS[type].size || [1, 1];
@@ -38,7 +40,7 @@ const THREE_DIR = process.env.THREE_DIR || '';
           ok(box.min.x > -w / 2 - 0.02 && box.max.x < w / 2 + 0.02 && box.min.z > -d / 2 - 0.02 && box.max.z < d / 2 + 0.02, `${type} ${v} sticker ut över tomten`);
           const made = buildingTemplate(type, 0, v);
           ok(made.doors.some(k => k.dz === 1), `${type} ${v} saknar dörr mot gatan`);
-          ok(made.smoke.length > 0, `${type} ${v} saknar rök`);
+          ok(NO_FIRE.includes(type) || made.smoke.length > 0, `${type} ${v} saknar rök`);
           const n = made.still.attributes.position.count / 3;
           ok(n <= LIMIT[type], `${type} ${v} har ${n} trianglar`);
         }
@@ -80,6 +82,9 @@ const THREE_DIR = process.env.THREE_DIR || '';
       ok(pick('manor', C + 3, C + 9) === 2, 'köpmansgård söder om vägen');
       ok(pick('bakery', C + 3, C + 9) === 2, 'bageri söder om vägen');
       ok(pick('infirmary', C + 1, C + 13) === 3, 'sjukstuga öster om vägen');
+      state.tiles[C + 12][C + 5].terrain = 'forest'; // skogshuggaren måste stå nära skog
+      ok(pick('lumber', C + 3, C + 9) === 2, 'skogshuggare söder om vägen');
+      ok(pick('biggranary', C + 1, C + 13) === 3, 'stort matlager öster om vägen');
       ok(pick('house', C + 5, C + 14) === 0, 'stuga utan väg behåller vridningen');
 
       // Det man ser är det som byggs, och egen vridning vinner
