@@ -26,7 +26,7 @@ const check = (name, ok, info) => { if (!ok) failures++; console.log(`${ok ? 'ok
     const results = await page.evaluate(() => {
       window.requestAnimationFrame = () => 0;
       const out = [];
-      const most = { church: 9000, harbor: 7500, mill: 3500, smithy: 3500 };
+      const most = { church: 9000, cathedral: 16000, harbor: 7500, mill: 3500, smithy: 3500 };
       for (const type of Object.keys(most)) {
         const g = makeBuilding(type);
         let n = 0;
