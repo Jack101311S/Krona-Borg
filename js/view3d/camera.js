@@ -198,8 +198,8 @@ function drawOverlay(dt, econ) {
     }
   }
   for (const [list, color, height, full] of [
-    [state.units, '#4ade80', 0.52, u => unitMaxHp(u)],
-    [state.enemies, '#ef4444', 0.62, e => e.maxHp]
+    [state.units, '#4ade80', 0.41, u => unitMaxHp(u)],
+    [state.enemies, '#ef4444', 0.48, e => e.maxHp]
   ]) {
     for (const o of list) {
       const at = drawPos(o);
@@ -212,7 +212,7 @@ function drawOverlay(dt, econ) {
     const a = arrows[i];
     a.t += figureDt(dt) * 2.8;
     if (a.t >= 1) { arrows.splice(i, 1); continue; }
-    const along = k => project(a.sx + (a.tx - a.sx) * k, a.sy + (a.ty - a.sy) * k, (a.sz || 0.4) + Math.sin(k * Math.PI) * 0.9);
+    const along = k => project(a.sx + (a.tx - a.sx) * k, a.sy + (a.ty - a.sy) * k, (a.sz || 0.3) + Math.sin(k * Math.PI) * 0.9);
     const head = along(a.t), tail = along(Math.max(0, a.t - 0.1));
     if (!head || !tail) continue;
     ctx.lineCap = 'round';

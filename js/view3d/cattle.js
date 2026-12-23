@@ -8,7 +8,7 @@ const COW_COATS = { red: '#8f4526', black: '#352a26', calf: '#a85a33' };
 // Ko längs x med huvudet mot +x och klövarna på marken
 function cow(p, x, z, ry, coat, { graze = false, s = 0.72, calf = false, blaze = false, bell = false } = {}) {
   const g = group3(p, x, 0.014, z, ry), dark = tone(coat, -0.03);
-  g.scale.setScalar(s);
+  g.scale.setScalar(s * LIFE_SCALE);
   tube(g, [[-0.215, 0.235, 0.03, 0.03], [-0.2, 0.225, 0.075, 0.062], [-0.13, 0.212, 0.092, 0.08], [-0.03, 0.2, 0.099, 0.09],
     [0.07, 0.2, 0.1, 0.084], [0.15, 0.212, 0.088, 0.064], [0.185, 0.225, 0.05, 0.04]], coat, 10);
   for (const [lx, lz] of [[0.115, 0.042], [0.095, -0.042], [-0.15, 0.046], [-0.17, -0.046]]) {
