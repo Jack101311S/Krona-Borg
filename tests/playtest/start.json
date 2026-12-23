@@ -1,0 +1,15 @@
+{
+  "viewport": [390, 844],
+  "touch": true,
+  "steps": [
+    {"visible": "#view3d"},
+    {"tap": "#startNewBtn"},
+    {"visible": "#placePanel"},
+    {"tap": ["#gameCanvas", 0.5, 0.5]},
+    {"tap": "#confirmBuildBtn"},
+    {"tap": "#openBuildBtn"},
+    {"tap": "#catTabs [data-cat=food]"},
+    {"expectText": ["#catTabs .cat-tab.active", "Mat"]},
+    {"capture": "mat"}
+  ]
+}
