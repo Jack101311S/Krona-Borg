@@ -41,6 +41,57 @@
   function ropeCoil(p, x, y, z, r = 0.05) {
     for (let i = 0; i < 3; i++) mesh(p, geo(`coil${r}`, () => new THREE.TorusGeometry(r, 0.011, 4, 10).rotateX(Math.PI / 2)), tone(ROPE, i % 2 ? -0.05 : 0), x, y + 0.011 + i * 0.017, z);
   }
+  // Fyrkantig spira där varje spån har sin egen ton. r är avståndet till hörnen.
+  function shingleSpire(p, x, y, z, r, h, color, rows) {
+    shingleCone(p, x, y, z, r, h, tone(color, -0.05), rows, 4);
+    for (let side = 0; side < 4; side++) {
+      const f = group3(p, x, y, z, side * Math.PI / 2);
+      for (let i = 0; i < rows - 1; i++) {
+        const low = (r * (1 - i / rows) + 0.012) * Math.SQRT1_2 + 0.003, high = r * (1 - (i + 1) / rows) * Math.SQRT1_2 + 0.003;
+        const n = Math.max(2, Math.round(low * 2 / 0.066)), y1 = i * h / rows + 0.004, y2 = (i + 1) * h / rows;
+        for (let k = 0; k < n; k++) {
+          const a = -1 + 2 * (k + 0.05) / n, b = -1 + 2 * (k + 0.95) / n;
+          surf(f, [[a * low, a * high], [b * low, b * high]].map(([u, v]) => [new THREE.Vector3(u, y1, low), new THREE.Vector3(v, y2, high)]), tone(color, ((i * 7 + k * 5 + side * 3) % 5 - 2) * 0.02), { snow: 0.9 });
+        }
+      }
+    }
+  }
+  // Skiffertak i förband med nocken längs x. Varje skiffer har bara ovansida och framkant, så det går att lägga många.
+  function slateRoof(p, w, d, rise, y, x, z, rows, cols, over) {
+    bigRoof(p, w, d, rise, y, tone(SPIRE, -0.02), LIME, x, z, { over, end: 0.045, t: 0.014 });
+    const rand = seeded(rows * 31 + cols), run = d / 2 + over, wide = w + 0.09, step = wide / cols, slope = rise / (d / 2);
+    for (let side = 0; side < 2; side++) {
+      const f = group3(p, x, y, z, side * Math.PI);
+      for (let i = 0; i < rows; i++) {
+        const z1 = (i + 1) / rows * run, z2 = i / rows * run, shift = i % 2 ? -0.5 : 0;
+        for (let k = 0; k < cols + (i % 2); k++) {
+          const a = Math.max(0, k + shift) * step - wide / 2 + 0.002, b = Math.min(cols, k + 1 + shift) * step - wide / 2 - 0.002;
+          surf(f, [a, b].map(u => [new THREE.Vector3(u, rise - z1 * slope + 0.008, z1), new THREE.Vector3(u, rise - z1 * slope + 0.034, z1), new THREE.Vector3(u, rise - z2 * slope + 0.02, z2)]), tone(SPIRE, (rand() - 0.5) * 0.085), { snow: 0.92 });
+        }
+      }
+    }
+  }
+  // Spetsbågefönster med blyinfattat färgat glas i djup stenomfattning
+  function stainedWin(p, x, y, z, w, h, ry, glow, seed) {
+    const g = group3(p, x, y, z, ry), apex = w * 0.78;
+    const panes = ['#3f74c9', GLASS, '#c8402f', GLASS, '#3f9a6b', '#3f74c9', '#e08a2c'];
+    gothicWin(g, 0, 0, 0, { w, h, trim: STONE_MID, glow, bar: DARK });
+    for (let i = 0; i < 6; i++) tag(box(g, w / 2 - 0.007, h / 3 - 0.007, 0.026, panes[(i * 3 + seed) % 7], (i % 2 ? 1 : -1) * w / 4, Math.floor(i / 2) * h / 3 + 0.003), { glow });
+    for (const s of [-1, 1]) strut(g, s * (w / 2 + 0.022), h - 0.008, 0.012, 0, h + apex + 0.03, 0.012, 0.018, STONE_LIGHT);
+    box(g, w + 0.07, 0.016, 0.04, STONE_LIGHT, 0, -0.02);
+  }
+  // Hörnstenar: varannan lång åt var sitt håll. sx och sz säger åt vilket håll hörnet vetter.
+  function quoins(p, x, z, sx, sz, y, n) {
+    for (let i = 0; i < n; i++) {
+      const a = i % 2 ? 0.075 : 0.045, b = i % 2 ? 0.045 : 0.075;
+      box(p, a, 0.05, b, tone(STONE_MID, ((i * 7) % 5 - 2) * 0.018), x - sx * (a / 2 - 0.006), y + i * 0.062, z - sz * (b / 2 - 0.006));
+    }
+  }
+  function graveLight(p, x, z) {
+    box(p, 0.026, 0.008, 0.026, IRON, x, 0.012, z);
+    tag(box(p, 0.02, 0.03, 0.02, '#ffb347', x, 0.02, z), { glow: 1.5, snow: 0 });
+    tag(cone(p, 0.02, 0.016, IRON, x, 0.05, z, 4), { snow: 0 });
+  }
   function gravestone(p, x, z, ry, cross) {
     const s = group3(p, x, 0.012, z, ry);
     if (cross) {
@@ -78,12 +129,38 @@
       ball(bell, 0.018, IRON, 0, -0.155, 0);
       box(g, 0.51, 0.035, 0.51, STONE_LIGHT, TX, 1.012, Z);
       for (let i = 0; i < 5; i++) for (const s of [-1, 1]) box(g, 0.035, 0.028, 0.02, STONE_MID, TX + (i - 2) * 0.1, 0.985, Z + s * 0.24);
-      shingleCone(g, TX, 1.047, Z, 0.36, 0.86, SPIRE, 10, 4);
+      shingleSpire(g, TX, 1.047, Z, 0.36, 0.86, SPIRE, 11);
+      // Ljudgluggar i spiran, hörnstenar och ankarslut
+      for (let i = 0; i < 4; i++) {
+        const f = group3(g, TX, 1.2, Z, i * Math.PI / 2);
+        box(f, 0.075, 0.075, 0.09, LIME, 0, 0, 0.185);
+        box(f, 0.042, 0.055, 0.012, DARK, 0, 0.01, 0.229);
+        const cap = group3(f, 0, 0.075, 0.185, Math.PI / 2);
+        tag(roof(cap, 0.115, 0.06, 0.1, tone(SPIRE, -0.04)), { snow: 0.9 });
+      }
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) if (sz > 0) quoins(g, TX + sx * 0.23, Z + sz * 0.23, sx, sz, 0.065, 10);
+      for (let i = 0; i < 4; i++) {
+        const f = group3(g, TX, 0, Z, i * Math.PI / 2);
+        for (const s of [-1, 1]) {
+          strut(f, s * 0.108, 0.745, 0.234, s * 0.108, 0.885, 0.234, 0.02, STONE_MID);
+          strut(f, s * 0.108, 0.88, 0.234, 0, 0.965, 0.234, 0.02, STONE_MID);
+        }
+        box(f, 0.22, 0.05, 0.016, BEAM, 0, 0.738, 0.215);
+      }
+      for (const s of [-1, 1]) for (const q of [-1, 1]) strut(g, TX + s * 0.115 - 0.02, 0.36 - q * 0.022, Z + 0.236, TX + s * 0.115 + 0.02, 0.36 + q * 0.022, Z + 0.236, 0.008, IRON);
       ball(g, 0.03, GOLD, TX, 1.915, Z, 1);
       box(g, 0.02, 0.15, 0.02, GOLD, TX, 1.93, Z);
       box(g, 0.095, 0.02, 0.02, GOLD, TX, 2.015, Z);
-      gothicWin(g, TX, 0.5, Z + 0.232, { w: 0.05, h: 0.09, trim: STONE_MID });
-      gothicWin(g, TX, 0.16, Z + 0.232, { w: 0.06, h: 0.12, trim: STONE_MID, glow: 0.7 });
+      stainedWin(g, TX, 0.15, Z + 0.232, 0.07, 0.13, 0, 0.7, 2);
+      // Solur i blått och guld
+      disc(g, 0.078, 0.014, STONE_MID, TX, 0.575, Z + 0.234, 16);
+      disc(g, 0.066, 0.02, '#2f5fa8', TX, 0.575, Z + 0.235, 16);
+      for (let i = 0; i < 7; i++) {
+        const a = Math.PI / 2 + i * Math.PI / 6;
+        cbox(g, 0.008, 0.02, 0.006, GOLD, TX + Math.sin(a) * 0.052, 0.575 + Math.cos(a) * 0.052, Z + 0.247).rotation.z = -a;
+      }
+      strut(g, TX, 0.6, Z + 0.246, TX + 0.018, 0.545, Z + 0.275, 0.009, GOLD);
+      disc(g, 0.012, 0.012, GOLD, TX, 0.6, Z + 0.244, 8);
       gothicWin(g, TX - 0.232, 0.5, Z, { w: 0.05, h: 0.09, ry: -Math.PI / 2, trim: STONE_MID });
       gothicWin(g, TX, 0.5, Z - 0.232, { w: 0.05, h: 0.09, ry: Math.PI, trim: STONE_MID });
 
@@ -91,8 +168,19 @@
       box(g, 0.89, 0.06, 0.6, STONE_DARK, -0.02, 0, Z);
       box(g, 0.86, 0.5, 0.56, LIME, -0.03, 0, Z);
       for (const s of [-1, 1]) box(g, 0.86, 0.026, 0.026, STONE_LIGHT, -0.03, 0.455, Z + s * 0.285);
-      shingleRoof(g, 0.86, 0.56, 0.46, 0.5, SPIRE, LIME, -0.03, Z, { rows: 6, cols: 9, over: 0.045 });
-      for (const x of [-0.31, 0.3]) gothicWin(g, x, 0.19, Z + 0.282, { w: 0.075, h: 0.15, trim: STONE_MID, glow: 0.8 });
+      slateRoof(g, 0.86, 0.56, 0.46, 0.5, -0.03, Z, 9, 13, 0.045);
+      [-0.31, 0.29].forEach((x, i) => stainedWin(g, x, 0.17, Z + 0.282, 0.09, 0.16, 0, 0.8, i * 2));
+      quoins(g, 0.4, Z + 0.28, 1, 1, 0.065, 6);
+      // Rosettfönster i östra gaveln, ovanför koret, och järnkors på nocken
+      roseWindow(g, 0.404, 0.79, Z, 0.045, Math.PI / 2, STONE_MID);
+      for (const [x, y] of [[0.43, 0.97], [0.725, 0.72]]) {
+        box(g, 0.013, 0.1, 0.013, IRON, x, y, Z);
+        box(g, 0.013, 0.013, 0.06, IRON, x, y + 0.06, Z);
+      }
+      // Putsen har släppt här och var så att stenen syns
+      for (const [x, y, k] of [[-0.42, 0.09, 0], [-0.17, 0.33, 1], [0.2, 0.09, 2]]) for (let i = 0; i < 4; i++) {
+        box(g, 0.036 + (i * 3 + k) % 3 * 0.008, 0.024, 0.01, tone(STONE_MID, ((i * 5 + k) % 4 - 2) * 0.03), x + (i % 2) * 0.046 - (i > 1 ? 0.014 : 0), y + Math.floor(i / 2) * 0.029, Z + 0.281);
+      }
       for (const x of [-0.31, -0.02, 0.27]) gothicWin(g, x, 0.19, Z - 0.282, { w: 0.075, h: 0.15, ry: Math.PI, trim: STONE_MID });
       // Strävpelare med sneda avtäckningar
       for (const s of [-1, 1]) for (const x of [-0.19, 0.18, 0.385]) {
@@ -103,11 +191,13 @@
       // Koret och absiden
       box(g, 0.35, 0.05, 0.46, STONE_DARK, 0.56, 0, Z);
       box(g, 0.34, 0.38, 0.42, LIME, 0.55, 0, Z);
-      shingleRoof(g, 0.32, 0.42, 0.33, 0.38, SPIRE, LIME, 0.55, Z, { rows: 5, cols: 4, over: 0.04 });
+      slateRoof(g, 0.32, 0.42, 0.33, 0.38, 0.55, Z, 7, 6, 0.04);
       cyl(g, 0.198, 0.198, 0.05, STONE_DARK, 0.72, 0, Z, 14);
       cyl(g, 0.18, 0.18, 0.31, LIME, 0.72, 0, Z, 14);
       shingleCone(g, 0.72, 0.31, Z, 0.215, 0.2, SPIRE, 4, 14);
-      gothicWin(g, 0.55, 0.13, Z + 0.212, { w: 0.06, h: 0.12, trim: STONE_MID, glow: 0.8 });
+      stainedWin(g, 0.55, 0.12, Z + 0.212, 0.075, 0.13, 0, 0.8, 3);
+      cyl(g, 0.19, 0.19, 0.022, STONE_LIGHT, 0.72, 0.275, Z, 14);
+      for (const a of [0.45, 1.22, 1.92, 2.7]) box(g, 0.022, 0.24, 0.022, STONE_LIGHT, 0.72 + Math.sin(a) * 0.18, 0.045, Z + Math.cos(a) * 0.18).rotation.y = a;
       gothicWin(g, 0.55, 0.13, Z - 0.212, { w: 0.06, h: 0.12, ry: Math.PI, trim: STONE_MID });
       for (const a of [0.9, Math.PI / 2, 2.24]) gothicWin(g, 0.72 + Math.sin(a) * 0.178, 0.11, Z + Math.cos(a) * 0.178, { w: 0.045, h: 0.1, ry: a, trim: STONE_MID, glow: 0.6 });
 
@@ -115,17 +205,24 @@
       const px = 0.02;
       box(g, 0.29, 0.04, 0.24, STONE_DARK, px, 0, 0.25);
       box(g, 0.26, 0.24, 0.22, LIME, px, 0, 0.25);
-      gableRoof(g, 0.26, 0.2, 0.2, 0.24, SPIRE, LIME, px, 0.255, { rows: 4, cols: 3, over: 0.035 });
+      slateRoof(group3(g, px, 0.24, 0.255, Math.PI / 2), 0.2, 0.26, 0.2, 0, 0, 0, 5, 4, 0.035);
       gothicDoor(g, px, 0.02, 0.364, 0.11, 0.1, STONE_MID);
       for (const y of [0.055, 0.105]) box(g, 0.095, 0.01, 0.012, IRON, px, y, 0.383);
-      disc(g, 0.022, 0.012, GOLD, px, 0.33, 0.366, 8);
-      for (const s of [-1, 1]) wallLantern(g, px + s * 0.105, 0.12, 0.385);
+      roseWindow(g, px, 0.3, 0.362, 0.026, 0, STONE_MID);
+      for (const s of [-1, 1]) {
+        quoins(g, px + s * 0.13, 0.36, s, 1, 0.04, 3);
+        cyl(g, 0.011, 0.013, 0.1, STONE_LIGHT, px + s * 0.077, 0.03, 0.376, 7);
+        box(g, 0.032, 0.014, 0.03, STONE_MID, px + s * 0.077, 0.13, 0.374);
+      }
+      box(g, 0.011, 0.075, 0.011, GOLD, px, 0.455, 0.365);
+      box(g, 0.045, 0.011, 0.011, GOLD, px, 0.497, 0.365);
+      for (const s of [-1, 1]) wallLantern(g, px + s * 0.108, 0.17, 0.385);
       for (let i = 0; i < 3; i++) box(g, 0.17 - i * 0.012, 0.012, 0.034, tone(STONE_LIGHT, i % 2 ? -0.05 : 0), px, 0.012, 0.405 + i * 0.037);
 
       // Kyrkogården: bogårdsmur, gravar, runsten och ett träd
       const wall = (x1, x2) => {
-        const n = Math.round((x2 - x1) / 0.09), step = (x2 - x1) / n;
-        for (let i = 0; i < n; i++) box(g, step - 0.006, 0.06 + (i * 5 % 3) * 0.008, 0.045, tone(STONE_MID, ((i * 7) % 5 - 2) * 0.02), x1 + (i + 0.5) * step, 0.01, 0.468);
+        const n = Math.round((x2 - x1) / 0.125), step = (x2 - x1) / n;
+        for (let i = 0; i < n; i++) box(g, step - 0.006, 0.04 + (i * 5 % 3) * 0.007, 0.045, tone(STONE_MID, ((i * 7) % 5 - 2) * 0.02), x1 + (i + 0.5) * step, 0.01, 0.468);
       };
       wall(-0.985, -0.15);
       wall(0.19, 0.985);
@@ -144,6 +241,28 @@
       for (let i = 0; i < 14; i++) strut(rune, ...snake[i], 0.029, ...snake[i + 1], 0.029, 0.013, '#b5301f');
       for (let i = 0; i < 4; i++) box(rune, 0.008, 0.03, 0.008, '#b5301f', -0.024 + i * 0.02, 0.085 + (i % 2) * 0.012, 0.028);
       strut(rune, -0.02, 0.15, 0.029, 0.035, 0.165, 0.029, 0.009, '#b5301f');
+      // Grindstolpar med öppna järngrindar, gravljus, blommor, bänk och murgröna på tornet
+      for (const s of [-1, 1]) {
+        const gx = px + s * 0.155;
+        box(g, 0.055, 0.125, 0.055, STONE_MID, gx, 0, 0.465);
+        box(g, 0.068, 0.014, 0.068, STONE_LIGHT, gx, 0.125, 0.465);
+        ball(g, 0.024, STONE_LIGHT, gx, 0.158, 0.465, 1);
+        const leaf = group3(g, gx - s * 0.03, 0.02, 0.445, s > 0 ? Math.PI / 2 + 0.25 : Math.PI / 2 - 0.25);
+        for (const y of [0.01, 0.068]) box(leaf, 0.085, 0.008, 0.008, IRON, 0.045, y);
+        for (let i = 0; i < 4; i++) box(leaf, 0.007, 0.095, 0.007, IRON, 0.008 + i * 0.024, 0);
+      }
+      for (const [x, z] of [[-0.31, 0.375], [-0.8, 0.345], [0.37, 0.385], [-0.4, 0.4]]) graveLight(g, x, z);
+      const petals = [RED, '#f6f1e2', '#c86fa8', GOLD, '#7a68c8'];
+      for (let i = 0; i < 9; i++) {
+        const x = i < 4 ? -0.61 + i * 0.055 : 0.27 + (i - 4) * 0.085, z = i < 4 ? 0.4 + (i % 2) * 0.016 : 0.4 + (i % 2) * 0.014;
+        tag(ball(g, 0.024, '#5f9a3c', x, 0.03, z), { snow: 0.4 });
+        tag(ball(g, 0.017, petals[i % 5], x, 0.058, z), { snow: 0.3 });
+      }
+      bench(g, 0.62, 0.2);
+      for (let i = 0; i < 13; i++) {
+        const y = 0.03 + i * 0.027, wide = 0.075 * (1 - i / 17);
+        tag(ball(g, 0.036 - i * 0.0011, tone('#4f8a35', ((i * 7) % 5 - 2) * 0.025), TX - 0.2 + ((i * 5) % 7 / 3 - 1) * wide + wide * 0.5, y, Z + 0.236), { snow: 0.5 }).scale.z = 0.5;
+      }
       parkTree(g, 0.83, 0.29, 0.85);
       bush(g, -0.93, 0.37, 0.04);
       bush(g, 0.64, 0.4, 0.035);
