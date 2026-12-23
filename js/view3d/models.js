@@ -674,41 +674,7 @@ const MODELS = {
       for (const sx of [-1, 1]) standard(g, sx * F, cornerH + 0.6, -F, RED, '#f6f1e2', 0.8);
     }
   },
-  // Bostadshusen (house, townhouse, manor) ligger i homes.js
-  // Bageri: rött tegeltak, stor kupolugn med glöd och skylt med kringla
-  bakery(g, anim) {
-    const plaster = '#f0d3a0', clay = '#d98a5c';
-    box(g, 0.51, 0.05, 0.43, STONE_DARK, -0.17, 0, -0.1);
-    timberStorey(g, 0.48, 0.29, 0.4, 0.04, -0.17, -0.1, plaster);
-    bigRoof(g, 0.48, 0.4, 0.28, 0.33, '#d9602f', plaster, -0.17, -0.1, { over: 0.045 });
-    gate(g, -0.3, 0.04, 0.105, 0.085, 0.12, WOOD);
-    win(g, -0.09, 0.13, 0.105, { w: 0.15, h: 0.09, trim: WOOD, glass: GLASS, glow: 0.7 });
-    // Randig markis över disken
-    for (let i = 0; i < 5; i++) {
-      tag(cbox(g, 0.048, 0.016, 0.15, i % 2 ? '#f8f1e0' : RED, -0.186 + i * 0.048, 0.265, 0.165), { snow: 0.7 }).rotation.x = 0.42;
-    }
-    box(g, 0.24, 0.025, 0.1, '#a8713d', -0.09, 0.095, 0.17);
-    for (const x of [-0.19, 0.01]) box(g, 0.022, 0.095, 0.022, WOOD, x, 0, 0.2);
-    for (let i = 0; i < 3; i++) ball(g, 0.033, i % 2 ? '#eeb04a' : '#d58a2e', -0.165 + i * 0.075, 0.14, 0.175).scale.set(1.15, 0.75, 0.9);
-    // Stora kupolugnen
-    box(g, 0.34, 0.12, 0.34, STONE_MID, 0.26, 0, 0.09);
-    lathe(g, [[0.165, 0], [0.152, 0.075], [0.11, 0.14], [0.05, 0.175], [0, 0.182]], clay, 0.26, 0.12, 0.09, 10);
-    box(g, 0.14, 0.1, 0.05, '#a8532f', 0.26, 0.12, 0.225);
-    tag(box(g, 0.09, 0.065, 0.02, '#ff7a1a', 0.26, 0.128, 0.247), { glow: 1.5 });
-    box(g, 0.17, 0.022, 0.07, STONE_LIGHT, 0.26, 0.105, 0.265);
-    anim.flames.push({ x: 0.26, y: 0.15, z: 0.268, size: 1 });
-    chimney(g, anim, 0.26, 0.22, 0.03, 0.36, '#b4573a');
-    chimney(g, anim, -0.33, 0.48, -0.17, 0.2);
-    sackAt(g, 0.28, -0.22);
-    sackAt(g, 0.39, -0.2);
-    sackAt(g, 0.34, -0.31, '#d3c090');
-    barrel(g, 0.17, -0.34);
-    logPile(g, 0.33, 0, 0.37, 0.12, Math.PI / 2);
-    // Skylt med kringla
-    box(g, 0.025, 0.32, 0.025, WOOD, -0.42, 0, 0.32);
-    box(g, 0.12, 0.016, 0.016, WOOD, -0.37, 0.3, 0.32);
-    mesh(g, geo('pretzel', () => new THREE.TorusGeometry(0.043, 0.016, 5, 9)), '#e89a30', -0.35, 0.23, 0.32);
-  },
+  // Bostadshusen och husen längs gatan (STREET_FRONT) ligger i homes.js
   // Gyllene åker (eller grönsaksland) med liten halmtäckt lada och höstack
   farm(g, anim, mask, variant = 0) {
     box(g, 1, 0.035, 1, '#9a6a38');
@@ -961,59 +927,7 @@ const MODELS = {
     barrel(g, 0.4, -0.12);
   },
   // === KRONA-JARN END: MODELS ===
-  // Värdshus: korsvirke på stenbotten, stor frontgavel på stolpar, spåntak, tunnskjul och svängande skylt
-  tavern(g, anim) {
-    const slate = '#4c6a92', X = -0.06;
-    const lit = { trim: WOOD, glass: GLASS, glow: 0.8 };
-    box(g, 0.68, 0.2, 0.44, STONE_MID, X, 0, -0.13);
-    blocks(g, 0.68, 0.18, 0.44, 0, X, -0.13, STONE_MID, 8, 51);
-    box(g, 0.79, 0.03, 0.55, WOOD, X, 0.195, -0.13);
-    timberStorey(g, 0.76, 0.2, 0.52, 0.22, X, -0.13);
-    shingleRoof(g, 0.76, 0.52, 0.32, 0.42, slate, PLASTER, X, -0.13, { over: 0.055, cols: 7 });
-    // Frontgaveln skjuter ut över porten
-    box(g, 0.38, 0.028, 0.27, WOOD, X, 0.195, 0.1);
-    timberStorey(g, 0.36, 0.2, 0.25, 0.22, X, 0.1);
-    shingleRoof(group3(g, X, 0, 0.04, Math.PI / 2), 0.34, 0.36, 0.25, 0.42, slate, PLASTER, 0, 0, { over: 0.04, rows: 4, cols: 4 });
-    gate(g, X, 0, 0.095, 0.13, 0.11, '#e6e0d0');
-    win(g, X, 0.275, 0.226, { w: 0.1, h: 0.09, ...lit });
-    win(g, X, 0.47, 0.226, { w: 0.06, h: 0.07, ...lit });
-    win(g, X - 0.382, 0.28, -0.05, { w: 0.07, h: 0.085, ry: -Math.PI / 2, ...lit });
-    for (const s of [-1, 1]) {
-      box(g, 0.035, 0.2, 0.035, WOOD, X + s * 0.155, 0, 0.205);
-      win(g, X + s * 0.232, 0.28, 0.132, { w: 0.055, h: 0.085, ...lit });
-      win(g, X + s * 0.25, 0.065, 0.093, { w: 0.085, h: 0.08, ...lit });
-      win(g, X + s * 0.14, 0.28, -0.392, { w: 0.07, h: 0.085, ry: Math.PI, ...lit });
-      torch(g, anim, X + s * 0.105, 0.09, 0.105);
-    }
-    chimney(g, anim, 0.2, 0.56, -0.24, 0.26);
-    // Skjul med öltunnor på sidan
-    tag(cbox(g, 0.17, 0.025, 0.4, tone(slate, -0.04), 0.41, 0.215, -0.12), { snow: 0.9 }).rotation.z = -0.38;
-    for (const z of [-0.29, 0.05]) box(g, 0.024, 0.17, 0.024, WOOD, 0.465, 0, z);
-    for (const [y, z] of [[0.045, -0.24], [0.045, -0.14], [0.045, -0.04], [0.13, -0.19], [0.13, -0.09]]) {
-      const keg = group3(g, 0.36, y, z, Math.PI / 2);
-      disc(keg, 0.045, 0.13, WOOD_LIGHT, 0, 0, 0, 9);
-      for (const k of [-0.045, 0.045]) disc(keg, 0.048, 0.014, IRON, 0, 0, k, 9);
-    }
-    // Uteservering
-    for (const x of [-0.31, 0.16]) {
-      cyl(g, 0.072, 0.072, 0.018, WOOD_LIGHT, x, 0.08, 0.36, 9);
-      cyl(g, 0.018, 0.026, 0.08, WOOD, x, 0, 0.36, 5);
-      for (const s of [-1, 1]) {
-        cyl(g, 0.026, 0.03, 0.05, BEAM, x + s * 0.105, 0, 0.36, 6);
-        cyl(g, 0.014, 0.014, 0.032, GOLD, x + s * 0.03, 0.098, 0.355 + s * 0.02, 6);
-      }
-    }
-    // Svängande skylt
-    box(g, 0.03, 0.44, 0.03, WOOD, 0.42, 0, 0.36);
-    box(g, 0.19, 0.02, 0.02, WOOD, 0.35, 0.41, 0.36);
-    strut(g, 0.42, 0.33, 0.36, 0.34, 0.41, 0.36, 0.014, WOOD);
-    const sign = mover(g, 'swing', 0.32, 0.41, 0.36);
-    for (const s of [-0.045, 0.045]) box(sign, 0.006, 0.03, 0.006, IRON, s, -0.03);
-    box(sign, 0.145, 0.12, 0.018, RED, 0, -0.15);
-    box(sign, 0.05, 0.06, 0.03, GOLD, -0.008, -0.13);
-    box(sign, 0.056, 0.02, 0.032, '#fff8e8', -0.008, -0.072);
-    box(sign, 0.018, 0.034, 0.03, GOLD, 0.03, -0.118);
-  },
+  // === KRONA-STAD START: MODELS ===
   // Badhus (2×1): badsal med koppartak och lanternin där ångan går ut, varm bassäng och pelargång
   bathhouse(g, anim) {
     const X = -0.43, Z = -0.08, SEAM = tone(COPPER, 0.07), RISE = 0.36;
@@ -1105,48 +1019,6 @@ const MODELS = {
     barrel(g, 0.4, 0.0, 0.025, 0.9);
     sackAt(g, -0.24, 0.41, '#e3d4ae', 0.025);
     cart(g, 0.06, 0.37, 0.25, variant ? '#e0382c' : '#8ac43f');
-  },
-  // === KRONA-STAD START: MODELS ===
-  // Bryggeri: korsvirkeshall, kopparpanna, tunnor och rök från mäsken
-  brewery(g, anim) {
-    const tile = '#c4553a', copper = '#b87333', mash = '#8a5a28';
-    box(g, 0.62, 0.05, 0.5, STONE_DARK, -0.06, 0, -0.08);
-    timberStorey(g, 0.58, 0.28, 0.46, 0.05, -0.06, -0.08, PLASTER);
-    box(g, 0.64, 0.03, 0.52, WOOD, -0.06, 0.33, -0.08);
-    thatch(g, 0.62, 0.5, 0.26, 0.36, THATCH, PLASTER, -0.06, -0.08, { over: 0.05, end: 0.04 });
-    gate(g, -0.06, 0.012, 0.155, 0.1, 0.12, WOOD);
-    for (const x of [-0.22, 0.1]) win(g, x, 0.16, 0.155, { w: 0.07, h: 0.08, trim: WOOD, glass: GLASS, glow: 0.5 });
-    win(g, -0.355, 0.16, -0.08, { w: 0.06, h: 0.075, ry: -Math.PI / 2, trim: WOOD });
-    chimney(g, anim, 0.16, 0.52, -0.18, 0.22, '#8a5340');
-    lathe(g, [[0.09, 0], [0.1, 0.05], [0.085, 0.14], [0.05, 0.18], [0.02, 0.2]], copper, 0.28, 0.012, 0.12, 10);
-    cyl(g, 0.07, 0.08, 0.04, mash, 0.28, 0.16, 0.12, 8);
-    barrel(g, 0.38, 0.28, 0);
-    barrel(g, 0.38, 0.16, 0);
-    barrel(g, 0.28, 0.34, 0.1);
-    sackAt(g, -0.34, 0.28, '#e3d4ae');
-    crate(g, 0.36, -0.28, 0.08);
-    bush(g, -0.38, -0.32, 0.05);
-  },
-  // Sjukstuga (2×1): lång korsvirkeslänga, örtagård och bårar vid dörren
-  infirmary(g, anim) {
-    const daub = '#efe3c4', tile = '#b4573a';
-    box(g, 1.42, 0.05, 0.5, STONE_DARK, 0, 0, -0.08);
-    timberStorey(g, 1.38, 0.26, 0.46, 0.05, 0, -0.08, daub);
-    box(g, 1.44, 0.03, 0.52, WOOD, 0, 0.31, -0.08);
-    timberStorey(g, 1.4, 0.2, 0.5, 0.34, 0, -0.08);
-    bigRoof(g, 1.42, 0.52, 0.28, 0.54, tile, PLASTER, 0, -0.08, { over: 0.045, end: 0.04 });
-    gate(g, -0.35, 0.012, 0.155, 0.11, 0.13, WOOD);
-    tag(cbox(g, 0.22, 0.02, 0.1, tile, -0.35, 0.26, 0.2), { snow: 0.9 }).rotation.x = 0.4;
-    for (const x of [-0.08, 0.18, 0.44]) win(g, x, 0.16, 0.155, { w: 0.07, h: 0.08, trim: WOOD, glass: GLASS, glow: 0.45 });
-    for (const x of [-0.5, -0.1, 0.3]) win(g, x, 0.42, 0.175, { w: 0.065, h: 0.075, trim: WOOD, glass: GLASS });
-    chimney(g, anim, 0.52, 0.7, -0.16, 0.2, '#8a5340');
-    box(g, 0.55, 0.03, 0.28, '#6b4a28', 0.35, 0.012, 0.28);
-    for (let i = 0; i < 6; i++) tag(ball(g, 0.035, i % 2 ? '#5fa83c' : '#8fcf5a', 0.18 + (i % 3) * 0.12, 0.05, 0.22 + Math.floor(i / 3) * 0.1), { snow: 0.55 });
-    box(g, 0.22, 0.04, 0.1, WOOD_LIGHT, -0.62, 0.08, 0.22);
-    box(g, 0.18, 0.03, 0.08, '#efe6d2', -0.62, 0.12, 0.22);
-    barrel(g, 0.72, -0.28);
-    crate(g, 0.72, 0.22, 0.08);
-    bush(g, -0.82, -0.3, 0.05);
   },
   // === KRONA-STAD END: MODELS ===
   // Kraftigt fyrkantigt stentorn med platt krenelerad topp
@@ -2103,9 +1975,9 @@ const MODELS = {
   // === NYA-BYGGNADER END: MODELS ===
 };
 // Höjd där livsmätare och varningar hamnar
-const HEIGHT = { castle: 2.7, tower: 1.25, tavern: 0.98, bakery: 0.8, market: 0.55, lumber: 0.72, quarry: 0.72, farm: 0.45, road: 0.15, stoneroad: 0.15, warehouse: 0.72, granary: 0.95, barracks: 1.52, treasury: 1.32, lodge: 1.05,
+const HEIGHT = { castle: 2.7, tower: 1.25, market: 0.55, lumber: 0.72, quarry: 0.72, farm: 0.45, road: 0.15, stoneroad: 0.15, warehouse: 0.72, granary: 0.95, barracks: 1.52, treasury: 1.32, lodge: 1.05,
   fishery: 0.62, orchard: 0.72, pasture: 0.55, well: 0.52,
-  brewery: 0.82, infirmary: 0.92, bathhouse: 0.95,
+  bathhouse: 0.95,
   charcoal: 0.62, ironmine: 0.72,
   // === NYA-BYGGNADER START: HEIGHT ===
   smokehouse: 0.7, saltcellar: 0.8, bigwarehouse: 0.9, biggranary: 1.1, park: 0.55, woodwall: 0.55,
@@ -2148,11 +2020,7 @@ const BUILD_LOOK = {
   warehouse:    { h: 0.75, fill: 0.84, pad: '#bcb09a' },
   granary:      { h: 0.85, fill: 0.84, pad: '#c3a570' },
   // Medel: tydligt högre än stugan
-  bakery:       { h: 0.95, fill: 0.88, pad: '#c3a570' },
-  brewery:      { h: 1.05, fill: 0.88, pad: '#c3a570' },
-  tavern:       { h: 1.15, fill: 0.88, pad: '#c3a570' },
   market:       { h: 0.60, fill: 0.88, pad: '#cdbd97' },
-  infirmary:    { h: 1.10, fill: 0.88, pad: '#c3a570' },
   bathhouse:    { h: 1.00, fill: 0.90, pad: '#c9c3b0' },
   barracks:     { h: 1.30, fill: 0.90, pad: '#d6bb84' },
   // Stora volymer
@@ -2264,7 +2132,7 @@ function levelMulOf(type, level) {
   return 1 + (level - 1) * (BUILD_DEFS[type]?.size ? 0.01 : 0.025);
 }
 // Husen som fyller tomten växer bara på höjden, annars går de in i grannen
-const GROWS_UP = new Set(['house', 'townhouse', 'manor']);
+const GROWS_UP = new Set(Object.keys(STREET_FRONT));
 const levelRiseOf = (type, level) => GROWS_UP.has(type) ? 1 + (level - 1) * 0.04 : 1;
 function applyBuildingScale(group) {
   const u = group.userData;

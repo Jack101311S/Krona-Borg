@@ -684,6 +684,8 @@ const BUILD_DEFS = {
 // Garveriets lukt drar ner glädjen. Bara den värsta räknas för varje bostad.
 const HAPPY_AURA = { church: 2.2, tavern: 1.2, bathhouse: 1.6, bakery: 0.4, bigbakery: 0.5, manor: 0.4, cathedral: 5.5, park: 0.6, square: 1.2, rider: 0.7, guardian: 0.5, tannery: -0.6 };
 const HOME_TYPES = { house: 1, townhouse: 1, manor: 1, castle: 1 };
+// Hus som fyller tomten och vänder fasaden mot vägen när de byggs
+const STREET_FRONT = { house: 1, townhouse: 1, manor: 1, bakery: 1, tavern: 1, brewery: 1, infirmary: 1 };
 
 // === BALANS START: UPKEEP_COSTS ===
 // Underhåll i guld per dag (före OUTPUT) för byggnader som har folk i tjänst. Torn och soldater har egna poster.
