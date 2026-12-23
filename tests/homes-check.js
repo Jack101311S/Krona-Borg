@@ -41,6 +41,22 @@ const THREE_DIR = process.env.THREE_DIR || '';
           const n = made.still.attributes.position.count / 3;
           ok(n <= LIMIT[type], `${type} ${v} har ${n} trianglar`);
         }
+        // Skorstenarna går ner genom taket i alla fyra hörnen, även på takets nedersta sida
+        const chimneyWas = window.chimney;
+        for (let v = 0; v < 4; v++) {
+          const stacks = [];
+          window.chimney = (g, anim, x, y, z, tall) => stacks.push({ x, y, z, tall });
+          const draft = new THREE.Group();
+          MODELS[type](draft, { smoke: [], flames: [] }, 0, v);
+          window.chimney = chimneyWas;
+          const body = new THREE.Mesh(bake(draft, false, false).still, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+          for (const s of stacks) for (const [a, b] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) {
+            // Strax utanför skorstenen, så att strålen träffar taket och inte murstocken
+            const ray = new THREE.Raycaster(new THREE.Vector3(s.x + a * 0.052, s.y + s.tall, s.z + b * 0.052), new THREE.Vector3(0, -1, 0));
+            const roofY = ray.intersectObject(body)[0]?.point.y ?? 0;
+            ok(roofY >= s.y - 0.16, `${type} ${v}: skorstenen vid x ${s.x.toFixed(2)} svävar (tak ${roofY.toFixed(2)}, underkant ${(s.y - 0.16).toFixed(2)})`);
+          }
+        }
         ok(levelMulOf(type, 3) === 1 && levelRiseOf(type, 3) > 1, `${type} ska bara växa på höjden`);
       }
 

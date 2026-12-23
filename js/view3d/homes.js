@@ -115,6 +115,7 @@
   }
   function stack(g, anim, x, y, z, h, c = STONE_DARK) {
     chimney(g, anim, x, y, z, h, c);
+    box(g, 0.09, 0.16, 0.09, c, x, y - 0.16, z); // ned genom takfallet, så att ingen kant svävar
     box(g, 0.1, 0.018, 0.1, tone(c, -0.08), x, y + h * 0.62, z);
     for (const s of [-1, 1]) box(g, 0.03, 0.035, 0.03, DARK, x + s * 0.022, y + h + 0.03, z);
   }
