@@ -1366,6 +1366,9 @@ function handleTap(pt) {
     } else if (!handleUnitTap(pt, cell, Boolean(pt.shiftKey))) {
       openTileSheet(cell.gx, cell.gy);
     }
+  } else if (visit && state.castle && !selectedBuildId && window.View3D.overFarIsle(pt.x, pt.y)) {
+    sound.click();
+    enterVisit();
   } else if (!handleUnitTap(pt, null, Boolean(pt.shiftKey))) {
     closeAllDrawers();
   }

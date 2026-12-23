@@ -42,7 +42,7 @@ function computer(seed, level, map = seed * 7919) {
   const clock = { t: 0 };
   const run = new Function('document', 'window', 'navigator', 'localStorage', 'matchMedia', 'performance', 'Math', 'requestAnimationFrame', 'AudioContext', `${source}\n;return code => eval(code);`)(
     nothing, { addEventListener() {} }, {}, nothing, () => nothing, { now: () => clock.t }, seededMath(seed), () => {}, nothing);
-  run('(level, seed) => { botStart(level, "Datorn", { room: "dator-test", seed, start: 0, foe: "Du" }); MATCH.calmMinutes = 0; }')(level, map);
+  run('(level, seed) => { botStart(level, "Datorn", { room: "dator-test", seed, start: 0, foe: "Du" }); }')(level, map);
   const step = run('dt => { state.match.start = matchNow() - 1e6; botPlay(dt); }');
   return { run, play(days) { for (let i = 0; i < days * 15; i++) { clock.t += 1000; step(1); } } };
 }
@@ -51,7 +51,7 @@ function headless() {
   const [hard, easy] = [computer(1, 'hard'), computer(1, 'easy')];
   hard.play(72);
   easy.play(72);
-  const look = c => c.run('({ pop: state.pop, soldiers: soldierCount(), harbor: finishedHarbors().length, joy: Math.round(state.happiness), score: matchScore() })');
+  const look = c => c.run('({ pop: state.pop, soldiers: soldierCount(), harbor: finishedHarbors().length, joy: Math.round(state.happiness), score: state.pop + soldierCount() })');
   const [h, e] = [look(hard), look(easy)];
   check('en by växer och värvar', h.pop >= 50 && h.soldiers >= 6 && h.harbor > 0, `${h.pop} invånare, ${h.soldiers} soldater, glädje ${h.joy}`);
   check('Skoningslös växer fortare än Lugn', h.score > e.score * 1.2, `${h.score} mot ${e.score}`);
@@ -145,7 +145,6 @@ async function browserPart() {
       const receive = receiveMatchLetter;
       receiveMatchLetter = letter => { seen.push(letter); receive(letter); };
       window.skip = s => { state.match.simmed += s; state.match.start -= s * 1000; };
-      MATCH.calmMinutes = 0;
     });
     await page.evaluate(() => skip(120));
     await until(() => localStorage.getItem(botSaveKey));
@@ -172,7 +171,6 @@ async function browserPart() {
     check('en avbruten match fortsätter där den var', Math.abs(after.simmed - before) < 30 && after.behind < 3, `${Math.round(before)} s, sedan ${Math.round(after.simmed)} s`);
 
     await page.evaluate(() => {
-      MATCH.calmMinutes = 0;
       if (!finishedHarbors().length) {
         const c = state.castle;
         const spot = state.tiles.flat().filter(t => t.terrain === 'grass' && !t.building).sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y));

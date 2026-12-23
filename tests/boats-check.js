@@ -88,15 +88,15 @@ const shots = shotIdx >= 0 ? process.argv[shotIdx + 1] : null;
     await page.evaluate(() => { openMatchSheet(); });
     await page.click('[data-raid="sword:1"]');
     await photo('skicka.png');
-    const calm = await page.evaluate(() => {
-      const btn = document.getElementById('raidSendBtn'), start = state.match.start;
+    const unlock = await page.evaluate(() => {
+      const btn = document.getElementById('raidSendBtn');
       const look = () => { updateMatchBar(); return `${btn.disabled} ${btn.textContent}`; };
-      state.match.start = matchNow() - MATCH.calmMinutes * 60000 + 2500;
+      for (const b of state.boats) b.left = 3;
       const before = look();
-      state.match.start = start;
+      for (const b of state.boats) b.left = 0;
       return [before, look()];
     });
-    check('knappen låses upp när freden är slut, även med rutan öppen', calm[0] === 'true Fred i 0:03 till' && calm[1] === 'false Skicka 1 soldat', calm.join(' → '));
+    check('knappen låses upp när båten är klar, även med rutan öppen', unlock[0] === 'true Truppskeppet är inte klart' && unlock[1] === 'false Skicka 1 soldat', unlock.join(' → '));
     await page.evaluate(() => { closeAllDrawers(); View3D.focusOn(C + 3, C + 14); });
     await photo('vid-hamnen.png');
 

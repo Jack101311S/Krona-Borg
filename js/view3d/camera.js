@@ -351,6 +351,7 @@ function render(dt) {
   syncFigures();
   syncShips(t);
   syncFires(t);
+  syncFog(t, dt);
   for (const entry of buildings.values()) animateBuildings(entry.group, t, dt);
   waves(t);
   renderer.render(scene, camera);
@@ -367,7 +368,7 @@ function rotateView(angle) {
   camera.position.copy(controls.target).add(off);
   controls.update();
 }
-window.View3D = { render, pick, project, preview, doorSpot, workSpot, focusMap, focusCastle: focusCastleView, focusOn: (x, y) => focus(x + 0.5, y + 0.5, portrait() ? 19 : 13), rotateView, camera, controls };
+window.View3D = { render, pick, overFarIsle, project, preview, doorSpot, workSpot, focusMap, focusCastle: focusCastleView, focusOn: (x, y) => focus(x + 0.5, y + 0.5, portrait() ? 19 : 13), rotateView, camera, controls };
 
 // Hindra webbläsaren från att zooma hela sidan med två fingrar (iOS)
 ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault()));

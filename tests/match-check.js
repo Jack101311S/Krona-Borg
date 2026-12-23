@@ -75,7 +75,6 @@ const admin = (sub, method = 'GET', body) => fetch(`${DB}/${sub}.json?ns=${NS}`,
     const ended = page => page.waitForFunction(() => state?.match?.over, null, { timeout: 40000 }).then(() => page.evaluate(() => ({ ...state.match.over, title: document.getElementById('endTitle').textContent, text: document.getElementById('endText').textContent, shown: document.getElementById('endOverlay').style.display })));
     // Borg och soldater direkt, så att testet slipper bygga i en kvart
     const setUp = (page, soldiers) => page.evaluate(n => {
-      MATCH.calmMinutes = 0;
       placeMatchCastle();
       const c = state.castle;
       const spot = state.tiles.flat().filter(t => t.terrain === 'grass' && !t.building).sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y));
@@ -127,9 +126,8 @@ const admin = (sub, method = 'GET', body) => fetch(`${DB}/${sub}.json?ns=${NS}`,
     });
     check('man kan inte utropa sig själv till vinnare eller skriva i den andres namn', cheat.win && cheat.away && cheat.forge && cheat.score, JSON.stringify(cheat));
 
-    // Fred och paus
-    const calm = await a.evaluate(() => { const p = matchRaidProblem(); setPaused(true); return { p, paused }; });
-    check('ingen kan anfalla i början, och matchen går inte att pausa', /^Fred i \d:\d\d till$/.test(calm.p) && !calm.paused, calm.p);
+    const early = await a.evaluate(() => { const problem = matchRaidProblem(); setPaused(true); return { problem, paused, island: Boolean(visit) }; });
+    check('man får anfalla från början, ser den andres ö och kan inte pausa', early.problem === null && !early.paused && early.island);
 
     // 2. Skicka soldater med knapparna, och fäll borgen
     await Promise.all([setUp(a, 21), setUp(b, 0)]);
@@ -160,6 +158,9 @@ const admin = (sub, method = 'GET', body) => fetch(`${DB}/${sub}.json?ns=${NS}`,
     await photo(a, 'i-land.png');
     await a.click('#multiTileActions button:has-text("Storma")');
     await a.evaluate(() => {
+      // Borgen ligger i dimman. Här visas den, så att det går att trycka på den.
+      const castle = [...visit.truth.houses.values()].find(h => h.split(',')[2] === 'castle');
+      showHouse(visit, castle);
       const c = visit.state.castle;
       View3D.focusOn(c.x, c.y);
       View3D.camera.updateMatrixWorld();
@@ -202,7 +203,7 @@ const admin = (sub, method = 'GET', body) => fetch(`${DB}/${sub}.json?ns=${NS}`,
     const gone = await ended(a);
     check('den som är borta i två minuter förlorar', gone.won === true && gone.reason === 'away', gone.text);
 
-    // 4. Tiden tar slut
+    // 4. Ingen tidsgräns
     await Promise.all([a, b].map(async p => { await p.click('#endNewBtn'); await p.waitForFunction(() => window.View3D && !state?.match, null, { timeout: 60000 }); await loaded(p); await p.click('#startMatchBtn'); }));
     await Promise.all([press(a, 'Hitta en motståndare'), press(b, 'Hitta en motståndare')]);
     await Promise.all([inMatch(a), inMatch(b)]);
@@ -211,8 +212,11 @@ const admin = (sub, method = 'GET', body) => fetch(`${DB}/${sub}.json?ns=${NS}`,
     const past = Date.now() - 40 * 60000 + 3000;
     await admin(`rooms/${(await info(a)).room}/start`, 'PUT', past);
     await Promise.all([a, b].map(p => p.evaluate(t => { state.match.start = t; state.match.simmed = matchElapsed(); }, past)));
+    await a.waitForFunction(() => state.match.simmed > 40 * 60 + 3, null, { timeout: 40000 });
+    check('matchen fortsätter efter 40 minuter', await a.evaluate(() => !state.match.over && Boolean(room)), await a.textContent('#matchTime'));
+    await a.evaluate(() => matchLink.giveUp());
     const [ta, tb] = await Promise.all([ended(a), ended(b)]);
-    check('när tiden är ute vinner det starkaste riket', ta.won === true && tb.won === false && ta.reason === 'time', ta.text);
+    check('den som ger upp förlorar', ta.won === false && tb.won === true && tb.reason === 'gaveup', tb.text);
 
     // 5. Utan firebaseConfig märks ingenting
     const plain = await (await browser.newContext()).newPage();

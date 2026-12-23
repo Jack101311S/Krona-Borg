@@ -3,6 +3,8 @@
 //   karta     alla hus och det som skiljer ön från en ny ö med samma frö. Skickas när skeppen siktas och ibland efter det.
 //   ögonblick soldater, skepp, byte och de hus som ändrats sedan kartan. Skickas ett par gånger i sekunden.
 //   order     allt anfallaren har bestämt hittills, med ett löpnummer per soldat. Tappas något på vägen gör nästa jobbet.
+// Anfallaren ser alltid öns land, men hus och folk bara runt sina egna soldater och skepp. Resten ligger i dimma,
+// och hus man har sett står kvar som de såg ut då.
 // Hur det tar sig mellan spelarna avgörs i match-net.js och bot-match.js. Bilden visas av js/ui/landing-ui.js.
 
 const LED = {
@@ -13,6 +15,8 @@ const LED = {
   load: 15,      // så mycket bär en soldat
   grab: 5,       // så mycket tar en soldat åt gången
   chase: 4,      // den som står utan order möter fiender inom så många rutor
+  sight: 6.5,    // så många rutor ser en soldat genom dimman på motståndarens ö
+  shipSight: 5.5,
   remap: 40      // så många ändrade hus innan hela kartan skickas på nytt
 };
 const LED_ORDERS = ['move', 'hit', 'loot', 'burn', 'storm', 'home'];
@@ -324,9 +328,9 @@ function liveFrame() {
 
 /* ============================================================================
    HOS DEN SOM ANFALLER
-   visit är motståndarens ö så som den senast såg ut. Spelets state är alltid det egna riket, utom inuti onVisit.
+   visit är motståndarens ö så som man känner till den. Den finns under hela matchen, tick bara medan en räd pågår. Spelets state är alltid det egna riket, utom inuti onVisit.
    ============================================================================ */
-let visit = null; // { id, state, on, inside, home, tool, tick, ... }
+let visit = null; // { id, state, seen, truth, on, inside, home, tool, tick, ... }
 const ledAway = () => (state?.awayRaids || []).find(r => r.mission === 'led');
 
 // Kör fn med motståndarens ö i stället för den egna. Pilar och gnistor hör till den ö där de flyger.
@@ -367,29 +371,136 @@ function clearBuilding(tiles, x, y) {
   for (const [px, py] of footprint(x, y, b.type, b.rot)) if (tiles[py]?.[px]) tiles[py][px].building = null;
 }
 
+// Ön utan hus, och det man har sett tidigare i matchen. Det sedda ligger i det egna riket och sparas med det.
+function openVisit() {
+  const seen = { houses: {}, land: {} };
+  if (state.match) state.match.seen = state.match.seen || seen;
+  const v = {
+    id: null, state: null, seen: state.match?.seen || seen, truth: null, on: false, inside: false, home: null, tool: 'loot', tick: null,
+    fx: { villagers: [], arrows: [], particles: [], floatingTexts: [], splashes: [] }
+  };
+  const tiles = freshTiles(state.seed).map(row => row.map(t => ({ ...t, building: null })));
+  v.state = {
+    visit: true, seed: state.seed, turn: state.turn, seasonIdx: state.seasonIdx, dayTime: state.dayTime, pop: 0, happiness: 50,
+    units: [], enemies: [], ships: [], tiles, castle: null, sight: new Uint8Array(tiles.length ** 2)
+  };
+  for (const [at, land] of Object.entries(v.seen.land)) setLand(v.state, at, land);
+  for (const text of Object.values(v.seen.houses)) showHouse(v, text);
+  return v;
+}
+// Räden är över: soldaterna är borta och dimman lägger sig, men husen man såg finns kvar
+function endVisitRaid() {
+  if (!visit) return;
+  Object.assign(visit, { id: null, tick: null, truth: null, mapN: null, said: null });
+  Object.assign(visit.state, { units: [], enemies: [], ships: [] });
+  visit.state.sight.fill(0);
+  coolUnseen(visit);
+}
+
+/* --- Dimman --- */
+const splitAt = at => at.split(',').map(Number);
+const inSight = (s, x, y) => s.sight[y * s.tiles.length + x] === 1;
+function houseInSight(s, text) {
+  const [x, y, type, rot] = text.split(',');
+  return Object.hasOwn(BUILD_DEFS, type) && footprint(Number(x), Number(y), type, Number(rot)).some(([px, py]) => s.tiles[py]?.[px] && inSight(s, px, py));
+}
+function lookAround(s, eyes) {
+  const n = s.tiles.length;
+  s.sight.fill(0);
+  for (const { x, y, r } of eyes) {
+    for (let py = Math.max(0, Math.ceil(y - r)); py <= Math.min(n - 1, y + r); py++) {
+      for (let px = Math.max(0, Math.ceil(x - r)); px <= Math.min(n - 1, x + r); px++) {
+        if (Math.hypot(px - x, py - y) <= r) s.sight[py * n + px] = 1;
+      }
+    }
+  }
+}
+function setLand(s, at, land) {
+  const [x, y] = splitAt(at);
+  const tile = s.tiles[y]?.[x];
+  if (!tile) return;
+  const fresh = freshTiles(s.seed)[y][x];
+  LAND_KEYS.forEach((k, i) => { tile[k] = land ? land[i] ?? undefined : fresh[k]; });
+}
+function showHouse(v, text) {
+  const { state: s, seen } = v;
+  const [xs, ys, type, rot] = text.split(',');
+  const x = Number(xs), y = Number(ys);
+  if (!s.tiles[y]?.[x] || !Object.hasOwn(BUILD_DEFS, type)) return;
+  // Ett hus man minns kan ha rivits i dimman och gett plats åt det här
+  for (const [px, py] of footprint(x, y, type, Number(rot))) {
+    const old = s.tiles[py]?.[px]?.building;
+    const at = old?.type === 'part' ? old.at : { x: px, y: py };
+    if (old && (at.x !== x || at.y !== y)) forgetHouse(v, `${at.x},${at.y}`);
+  }
+  unpackBuilding(s.tiles, text);
+  seen.houses[`${x},${y}`] = text;
+  if (type === 'castle') s.castle = { x, y };
+}
+function forgetHouse(v, at) {
+  clearBuilding(v.state.tiles, ...splitAt(at));
+  delete v.seen.houses[at];
+}
+// En brand man inte längre ser ska inte stå och brinna för alltid
+function coolUnseen(v) {
+  for (const text of Object.values(v.seen.houses)) {
+    const part = text.split(',');
+    if (!(Number(part[7]) > 0) || houseInSight(v.state, text)) continue;
+    part[7] = '0';
+    showHouse(v, part.join());
+  }
+}
+// Jämför det man minns med hur ön ser ut nu, men bara där man ser
+function revealSeen(v, houses, land) {
+  const { state: s, seen } = v;
+  for (const [at, text] of Object.entries(seen.houses)) if (!houses.has(at) && houseInSight(s, text)) forgetHouse(v, at);
+  for (const [at, text] of houses) if (seen.houses[at] !== text && houseInSight(s, text)) showHouse(v, text);
+  for (const at of new Set([...Object.keys(seen.land), ...land.keys()])) {
+    if (!inSight(s, ...splitAt(at)) || String(seen.land[at]) === String(land.get(at))) continue;
+    setLand(s, at, land.get(at));
+    if (land.has(at)) seen.land[at] = land.get(at);
+    else delete seen.land[at];
+  }
+  coolUnseen(v);
+}
+
 // Tar emot en karta eller ett ögonblick från motståndaren
 function receiveLive(kind, data) {
   const raid = ledAway();
   if (!raid || data?.id !== raid.id) return;
-  if (visit?.id !== raid.id) visit = { id: raid.id, state: null, on: false, inside: false, home: null, tool: 'loot', tick: null, fx: { villagers: [], arrows: [], particles: [], floatingTexts: [], splashes: [] } };
+  if (!visit) visit = openVisit();
+  if (visit.id !== raid.id) { endVisitRaid(); visit.id = raid.id; visit.tool = 'loot'; }
   if (kind === 'map') {
-    const tiles = freshTiles(state.seed).map(row => row.map(t => ({ ...t, building: null })));
-    for (const [x, y, ...land] of data.land || []) if (tiles[y]?.[x]) LAND_KEYS.forEach((k, i) => { tiles[y][x][k] = land[i] ?? undefined; });
-    for (const text of (data.houses || '').split(';')) if (text) unpackBuilding(tiles, text);
-    const [cx, cy] = data.castle;
-    const s = visit.state || { visit: true, seed: state.seed, turn: 9, seasonIdx: 1, dayTime: 0, pop: 0, happiness: 50, units: [], enemies: [], ships: [] };
-    Object.assign(s, { tiles, castle: { x: cx, y: cy } });
-    visit.state = s;
+    visit.truth = {
+      houses: new Map((data.houses || '').split(';').filter(Boolean).map(text => [text.split(',', 2).join(), text])),
+      land: new Map((data.land || []).map(([x, y, ...land]) => [`${x},${y}`, land]))
+    };
     visit.mapN = data.n;
   } else if (!(visit.tick?.m > data.m)) visit.tick = data;
-  if (visit.state && visit.tick?.m === visit.mapN) onVisit(() => applyTick(visit.tick, raid));
+  if (visit.truth && visit.tick?.m === visit.mapN) onVisit(() => applyTick(visit.tick, raid));
 }
 
 function applyTick(tick, raid) {
   const s = state;
   [s.turn, s.seasonIdx, s.dayTime] = tick.day;
-  for (const at of (tick.gone || '').split(';')) if (at) clearBuilding(s.tiles, ...at.split(',').map(Number));
-  for (const text of (tick.houses || '').split(';')) if (text) unpackBuilding(s.tiles, text);
+  tick.ships.forEach(([phase, t, secs, path, land, kind], i) => {
+    const ship = s.ships[i] || (s.ships[i] = {});
+    const jump = ship.phase !== phase || Math.abs((ship.t || 0) - t) > 1 || ship.secs !== secs;
+    Object.assign(ship, { phase, secs, kind, path: path.map(([x, y]) => ({ x, y })), land: { x: land[0], y: land[1] } });
+    if (jump) ship.t = t;
+  });
+  s.ships.length = tick.ships.length;
+
+  lookAround(s, [
+    ...tick.me.map(([, x, y]) => ({ x, y, r: LED.sight })),
+    ...s.ships.map(ship => ({ ...shipPos(ship), r: LED.shipSight }))
+  ]);
+  const houses = new Map(visit.truth.houses);
+  for (const at of (tick.gone || '').split(';')) houses.delete(at);
+  for (const text of (tick.houses || '').split(';')) if (text) houses.set(text.split(',', 2).join(), text);
+  revealSeen(visit, houses, visit.truth.land);
+  const foes = tick.foe.filter(([, x, y]) => inSight(s, x, y));
+  const hidden = new Set(tick.foe.filter(row => !foes.includes(row)).map(([key]) => String(key)));
 
   // Samma figur behåller sitt objekt, så att den går mjukt mellan ögonblicken
   const sync = (list, rows, make) => {
@@ -409,12 +520,12 @@ function applyTick(tick, raid) {
       Object.assign(o, { hp, cd });
       return o;
     });
-    // Den som fattas har stupat, eller gått ombord
-    for (const o of old.values()) { o.gone = o.job === 'home' || tick.ph !== 'ashore' && !tick.defeat; o.hp = 0; }
+    // Den som fattas har stupat, gått ombord eller försvunnit in i dimman
+    for (const o of old.values()) { o.gone = hidden.has(o.id) || o.job === 'home' || tick.ph !== 'ashore' && !tick.defeat; o.hp = 0; }
     return now;
   };
   s.units = sync(s.units, tick.me, ([crew]) => ({ ...raid.units[crew], crew, mode: 'near' }));
-  s.enemies = sync(s.enemies, tick.foe, row => ({ type: row[10] === 'viking' ? undefined : row[10], mission: 'castle', maxHp: row[9] }));
+  s.enemies = sync(s.enemies, foes, row => ({ type: row[10] === 'viking' ? undefined : row[10], mission: 'castle', maxHp: row[9] }));
   tick.me.forEach(([, , , , , , , , , orderN, job, load], i) => {
     const u = s.units[i];
     u.load = load;
@@ -423,13 +534,6 @@ function applyTick(tick, raid) {
     if (!job) u.dest = u.targetId = null;
   });
   showArrows(s);
-  tick.ships.forEach(([phase, t, secs, path, land, kind], i) => {
-    const ship = s.ships[i] || (s.ships[i] = {});
-    const jump = ship.phase !== phase || Math.abs((ship.t || 0) - t) > 1 || ship.secs !== secs;
-    Object.assign(ship, { phase, secs, kind, path: path.map(([x, y]) => ({ x, y })), land: { x: land[0], y: land[1] } });
-    if (jump) ship.t = t;
-  });
-  s.ships.length = tick.ships.length;
 }
 // Pilarna skickas inte, utan räknas ut här: en bågskytt som just skjutit, eller ett torn nära den som blev träffad
 function showArrows(s) {
@@ -452,6 +556,7 @@ function showArrows(s) {
 function advanceVisit(dt) {
   if (!visit?.state) return;
   const s = visit.state;
+  if (!visit.tick) Object.assign(s, { turn: state.turn, seasonIdx: state.seasonIdx, dayTime: state.dayTime });
   for (const o of [...s.units, ...s.enemies]) {
     advanceAnim(o, dt);
     o.cd = Math.max(0, (o.cd || 0) - dt);

@@ -14,7 +14,7 @@ const hostTasks = {
     const m = state.match;
     const dt = Math.min(until - m.simmed, 3);
     if (dt <= 0) return;
-    m.start = matchNow() - until * 1000; // fredstiden följer spelarens klocka, även efter en paus
+    m.start = matchNow() - until * 1000; // klockan följer spelarens, även efter en paus
     botPlay(dt);
     m.simmed += dt;
   },
@@ -26,7 +26,7 @@ window.addEventListener('message', e => {
   try {
     hostTasks[e.data.task](e.data);
     if (e.data.task === 'save') return;
-    hostReply({ task: e.data.task, letters: botOutbox(), live: liveFrame(), simmed: state.match.simmed, score: matchScore(), defeat: state.defeat || null });
+    hostReply({ task: e.data.task, letters: botOutbox(), live: liveFrame(), simmed: state.match.simmed, defeat: state.defeat || null });
   } catch (err) {
     console.error('datorn', err);
     hostReply({ task: e.data.task, error: String(err?.message || err) });

@@ -3,8 +3,6 @@
 // Filen vet inget om nätet, så samma match går att spela mot datorn.
 
 const MATCH = {
-  minutes: 40,
-  calmMinutes: 8,       // ingen kan skicka soldater före det
   castleSeconds: 120,   // den som inte har satt ut sin borg får den utsatt
   awaySeconds: 120,     // så länge får man vara borta. Samma tid finns i firebase/database.rules.json.
   start: { gold: 60, wood: 80, stone: 40, bread: 80, weapons: 3 }
@@ -14,8 +12,6 @@ const MATCH = {
 let matchClockOffset = 0;
 const matchNow = () => Date.now() + matchClockOffset;
 const matchElapsed = () => (matchNow() - state.match.start) / 1000;
-const matchSecondsLeft = () => Math.max(0, MATCH.minutes * 60 - matchElapsed());
-const matchCalmLeft = () => Math.max(0, MATCH.calmMinutes * 60 - matchElapsed());
 const clockText = s => `${Math.floor(Math.ceil(s) / 60)}:${String(Math.ceil(s) % 60).padStart(2, '0')}`;
 
 function newMatchState({ room, seed, start, foe }) {
@@ -26,9 +22,6 @@ function newMatchState({ room, seed, start, foe }) {
   return s;
 }
 
-// Vem som är starkast när tiden är ute
-const matchScore = (s = state) => s.pop + soldierCount(s);
-
 function matchLog(text) {
   state.match.log.unshift({ at: Math.max(0, Math.round(matchElapsed())), text });
   state.match.log.length = Math.min(state.match.log.length, 12);
@@ -36,10 +29,7 @@ function matchLog(text) {
 
 // null = soldater får skickas
 function matchRaidProblem() {
-  if (!state.match) return null;
-  if (state.match.over) return 'Matchen är slut';
-  const calm = matchCalmLeft();
-  return calm > 0 ? `Fred i ${clockText(calm)} till` : null;
+  return state.match?.over ? 'Matchen är slut' : null;
 }
 
 function placeMatchCastle() {
@@ -56,7 +46,7 @@ function placeMatchCastle() {
 // Båda rikena följer serverns klocka. En telefon som är långsam, eller har varit låst, räknar ikapp.
 function simulateMatch() {
   const m = state.match;
-  const now = Math.min(matchElapsed(), MATCH.minutes * 60);
+  const now = matchElapsed();
   if (!state.castle) {
     m.simmed = Math.max(0, now);
     if (now > MATCH.castleSeconds) placeMatchCastle();
@@ -89,6 +79,7 @@ function startMatch(link, setup) {
   matchLink = link;
   if (!(loadMatch() && state.match?.room === setup.room)) state = newMatchState(setup);
   saveGame(true);
+  visit = openVisit();
   startMatchView();
 }
 
@@ -115,13 +106,12 @@ function sendMatchRaid(ids, mission = 'led', cargo = 0) {
 function receiveMatchLetter(letter) {
   if (!state?.match || state.match.over) return;
   if (letter?.kind === 'raid') {
-    if (matchCalmLeft() > 5) return;
     if (receiveRivalRaid({ ...letter, name: state.match.foe })) matchLog(`${state.match.foe} har skickat soldater mot dig`);
     return;
   }
   const res = receiveRivalReport(letter);
   if (!res) return;
-  if (visit?.id === res.id) { leaveVisit(); visit = null; }
+  if (visit?.id === res.id) { leaveVisit(); endVisitRaid(); }
   matchLog(raidResultText(res));
   showToast(raidResultText(res));
 }
@@ -138,8 +128,8 @@ function forgetMatch() {
   try { localStorage.removeItem(CONFIG.matchSaveKey); } catch (e) {}
 }
 
-// won är null vid oavgjort. scores finns bara när tiden tog slut.
-function endMatch(won, reason, scores) {
+// En match har ingen tidsgräns: den slutar när ett rike faller, eller när någon ger upp eller försvinner
+function endMatch(won, reason) {
   if (!state.match || state.match.over) return;
   state.match.over = { won, reason };
   matchLink?.close();
@@ -147,5 +137,5 @@ function endMatch(won, reason, scores) {
   leaveVisit();
   visit = null;
   forgetMatch();
-  showMatchEnd(won, reason, scores);
+  showMatchEnd(won, reason);
 }

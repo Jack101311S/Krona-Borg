@@ -1,10 +1,10 @@
 // Kö, inbjudan och brev över Firebase Realtime Database. SDK:t hämtas först när någon vill spela mot en annan.
 //   lobby/open      den som väntar i kön: { uid, room, at }
-//   rooms/<rum>     host, guest, seed, start, online/<uid>, letters/<avsändare>/<brev>, scores/<uid>, result
+//   rooms/<rum>     host, guest, seed, start, online/<uid>, letters/<avsändare>/<brev>, result
 //                   live/<avsändare>/map, tick, orders: en landstigning just nu (js/rules/landing.js). Skrivs över hela tiden.
 // Vem som får skriva vad bestäms i firebase/database.rules.json.
 
-const NET = { staleMs: 60000, refreshMs: 20000, joinMs: 10000, scoreMs: 30000, startMs: 3000, tickMs: 450 };
+const NET = { staleMs: 60000, refreshMs: 20000, joinMs: 10000, startMs: 3000, tickMs: 450 };
 let net = null;        // { db, uid }
 let netReady = null;
 let room = null;       // det rum man sitter i
@@ -200,7 +200,7 @@ function stopSeeking() {
 function enterMatch(id, r) {
   const host = r.host.uid === net.uid;
   const foe = host ? r.guest : r.host;
-  room = { id, foe: foe.uid, foeOnline: true, linked: true, scores: {}, asking: false, askAgain: 0, scored: false, stop: [] };
+  room = { id, foe: foe.uid, foeOnline: true, linked: true, asking: false, askAgain: 0, stop: [] };
   history.replaceState(null, '', inviteLink(id));
   startMatch({
     name: cleanName(host ? r.host.name : r.guest.name),
@@ -234,7 +234,6 @@ function enterMatch(id, r) {
       } catch (e) { console.warn('trasig bild', e); }
     });
   }
-  listen('scores', 'value', s => { room.scores = s.val() || {}; });
   listen('result', 'value', s => { if (!room.asking) takeResult(s.val()); });
   return 'started';
 }
@@ -281,15 +280,6 @@ function updateMatchNet() {
   if (!room) return;
   if (state.defeat) { postResult(net.uid, state.defeat); return; }
   if (typeof room.foeOnline === 'number' && matchNow() - room.foeOnline > MATCH.awaySeconds * 1000 + 1000) postResult(room.foe, 'away');
-  if (matchSecondsLeft() > 0 || state.match.simmed < MATCH.minutes * 60 - 0.2) return;
-  if (!room.scored) {
-    room.scored = true;
-    room.timeUp = Date.now();
-    roomRef(room.id, `scores/${net.uid}`).set(matchScore()).catch(() => {});
-  }
-  const mine = room.scores[net.uid], theirs = room.scores[room.foe];
-  if (mine != null && theirs != null) endMatch(mine === theirs ? null : mine > theirs, 'time', { mine, theirs });
-  else if (Date.now() - room.timeUp > NET.scoreMs) endMatch(true, 'time');
 }
 
 // Rummet för en match som avbröts av att spelet stängdes

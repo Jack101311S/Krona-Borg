@@ -22,8 +22,8 @@ function enterVisit() {
   const s = visit.state;
   onVisit(() => {
     if (s.units.length) selectedUnitIds = new Set(s.units.map(u => u.id));
-    const at = s.units[0] || s.ships[0]?.land || s.castle;
-    View3D.focusOn(at.x, at.y);
+    const at = s.units[0] || s.ships[0]?.land;
+    if (at) View3D.focusOn(at.x, at.y); else View3D.focusMap();
   });
   renderUnitPanel();
   updateVisitButton();
@@ -41,11 +41,10 @@ function leaveVisit() {
 }
 
 function updateVisitButton() {
-  const ready = Boolean(visit?.state && visit.tick);
-  visitBtn.hidden = !ready;
-  if (!ready) return;
-  visitBtn.textContent = visit.on ? 'Hem till byn' : visit.tick.ph === 'sailing' ? 'Se skeppen' : 'Styr soldaterna';
-  if (visit.said === visit.tick.ph || visit.tick.ph !== 'ashore' && visit.said) return;
+  visitBtn.hidden = !visit || !state.castle; // borgen placeras hemma först
+  if (visitBtn.hidden) return;
+  visitBtn.textContent = visit.on ? 'Hem till byn' : !visit.tick ? 'Se motståndarens ö' : visit.tick.ph === 'sailing' ? 'Se skeppen' : 'Styr soldaterna';
+  if (!visit.tick || visit.said === visit.tick.ph || visit.tick.ph !== 'ashore' && visit.said) return;
   visit.said = visit.tick.ph;
   showToast(visit.tick.ph === 'sailing' ? 'Skeppen närmar sig ön. Välj var de ska lägga till.' : 'Soldaterna är i land. Styr dem nu.');
   sound.alert();
@@ -66,6 +65,11 @@ function selectVisitors(ids) {
 
 function visitTap(pt) {
   const cell = window.View3D.pick(pt.x, pt.y);
+  if (!visit.tick) {
+    const b = cell && state.tiles[cell.gy][cell.gx].building;
+    if (cell) showToast(b ? `${BUILD_DEFS[b.type].name}, så som du såg den senast` : 'Dimman lättar bara där du har soldater');
+    return;
+  }
   if (visit.tick.ph === 'sailing') {
     if (!cell) return;
     chooseBeach(cell.gx, cell.gy);
@@ -108,12 +112,18 @@ function renderVisitPanel() {
   const { tick } = visit;
   const busy = activeSheet || document.getElementById('buildDrawer').classList.contains('open');
   panel.classList.toggle('visible', !busy);
-  if (busy || !tick) return;
+  if (busy) return;
+  const icon = document.getElementById('unitIcon');
+  const type = tick && getSelectedUnits()[0]?.type || 'sword';
+  if (icon.dataset.type !== type) { icon.dataset.type = type; icon.innerHTML = svgIcon(type, 26); }
+  if (!tick) {
+    const say = { unitTitle: `Ön hos ${visit.home.match?.foe || 'motståndaren'}`, unitHp: '', unitStats: '', unitHint: 'Dimman lättar där du har soldater. Hus du har sett står kvar.' };
+    for (const [id, value] of Object.entries(say)) document.getElementById(id).textContent = value;
+    document.getElementById('multiTileActions').style.display = 'none';
+    return;
+  }
   const selected = getSelectedUnits();
   const sailing = tick.ph === 'sailing';
-  const icon = document.getElementById('unitIcon');
-  const type = selected[0]?.type || 'sword';
-  if (icon.dataset.type !== type) { icon.dataset.type = type; icon.innerHTML = svgIcon(type, 26); }
   const text = (id, value) => { document.getElementById(id).textContent = value; };
   const stored = sumGoods(tick.loot), carried = tick.me.reduce((n, row) => n + row[11], 0);
   if (sailing) {
@@ -127,7 +137,8 @@ function renderVisitPanel() {
     text('unitStats', `Byte ${stored} av ${tick.hold}${carried ? `, bärs ${carried}` : ''}${tick.cap ? ` · ${tick.cap} ${tick.cap === 1 ? 'fånge' : 'fångar'}` : ''} · Avfärd ${clockText(tick.left)}`);
     text('unitHint', !state.units.length ? 'Alla är ombord eller har stupat.'
       : !selected.length ? `${TAP} på en soldat för att välja den.`
-      : `${VISIT_TOOLS[visit.tool][1]}`);
+      : visit.tool === 'storm' && !state.castle ? 'Borgen ligger gömd i dimman, på landet mitt på ön. Gå dit så syns den.'
+      : VISIT_TOOLS[visit.tool][1]);
   }
   // Knapparna byts bara när något ändrats, annars kan ett tryck försvinna
   const actions = document.getElementById('multiTileActions');

@@ -17,7 +17,7 @@ function botLink(level, setup, save) {
   frame.title = 'Datorns rike';
   frame.setAttribute('aria-hidden', 'true');
   let ready = false, busy = false, broken = false;
-  let last = { simmed: 0, score: 0, defeat: null };
+  let last = { simmed: 0, defeat: null };
   let savedAt = 0;
   let waitingOrders = null;
   const waiting = []; // brev som väntar på att datorn ska komma i gång
@@ -83,13 +83,9 @@ function botLink(level, setup, save) {
     update() {
       const m = state.match;
       // Var spelet stängt eller i bakgrunden fortsätter matchen där den var
-      if (state.castle && matchElapsed() - m.simmed > 3 && matchSecondsLeft() > 0) m.start = matchNow() - m.simmed * 1000;
+      if (state.castle && matchElapsed() - m.simmed > 3) m.start = matchNow() - m.simmed * 1000;
       if (state.defeat) return endMatch(false, state.defeat);
       if (last.defeat) return endMatch(true, last.defeat);
-      if (matchSecondsLeft() <= 0 && (broken || last.simmed >= m.simmed - 1)) {
-        const mine = matchScore(), theirs = last.score;
-        return endMatch(mine === theirs ? null : mine > theirs, 'time', { mine, theirs });
-      }
       play();
       if (ready && m.simmed - savedAt > BOT_SAVE_SECONDS) saveBoth();
     },
@@ -131,7 +127,7 @@ function openBotLobby() {
   const old = unfinishedBotMatch();
   showLobby({
     title: 'Spela mot datorn',
-    text: `Datorn har ett eget rike på en likadan ö och följer samma regler som du. Fäll borgen innan den fäller din. Matchen tar högst ${MATCH.minutes} minuter och väntar när du stänger spelet. Ditt sparade rike rörs inte.`,
+    text: `Datorn har ett eget rike på en likadan ö och följer samma regler som du. Fäll borgen innan den fäller din. Matchen har ingen tidsgräns och väntar när du stänger spelet. Ditt sparade rike rörs inte.`,
     buttons: [
       ...(old ? [[`Fortsätt mot ${old.setup.foe}`, () => resumeBotMatch(old), true]] : []),
       ...Object.entries(BOT_FOES).map(([level, f]) => [`${f.label} – ${f.text}`, () => startBotMatch(level), !old && level === 'normal']),
