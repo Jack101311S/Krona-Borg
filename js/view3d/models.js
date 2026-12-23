@@ -149,6 +149,9 @@ function thatch(p, w, d, rise, y, color, gable, x = 0, z = 0, { alongZ = false, 
   tag(box(g, long + 0.025, 0.045, 0.075, tone(color, -0.14), 0, rise + thick - 0.032), { snow: 0.9 });
   return g;
 }
+// Skala för allt levande: människor, hästar, kor och får, och kärrorna de drar. Husen ritas i en annan skala,
+// så talet är valt för att en bybo ska gå in genom en vanlig dörr (cirka 0,22 rutor hög) utan att slå i huvudet.
+const LIFE_SCALE = 0.75;
 // Enkel öppning med omfattning
 function win(p, x, y, z, { w = 0.04, h = 0.065, ry = 0, trim = '#f1e9d6', glass = DARKGLASS, glow = 0 } = {}) {
   const g = group3(p, x, y, z, ry);
@@ -160,6 +163,7 @@ function win(p, x, y, z, { w = 0.04, h = 0.065, ry = 0, trim = '#f1e9d6', glass 
 function gate(p, x, y, z, w, h, trim = '#e6e0d0', ry = 0) {
   const g = group3(p, x, y, z, ry);
   g.userData.door = w + 0.036; // läses när modellen bakas: därifrån går en liten stig till vägen
+  g.userData.doorHeight = h + w / 2;
   box(g, w + 0.036, h, 0.016, trim);
   disc(g, w / 2 + 0.018, 0.016, trim, 0, h, 0, 10);
   box(g, w, h, 0.028, BEAM);
@@ -451,6 +455,7 @@ function gothicDoor(p, x, y, z, w, h, trim = STONE_LIGHT, ry = 0) {
   const g = group3(p, x, y, z, ry);
   g.userData.door = w + 0.06;
   const apex = w * 0.8;
+  g.userData.doorHeight = h + apex;
   box(g, w + 0.06, h, 0.024, trim);
   gablet(g, w + 0.06, apex + 0.03, 0.024, trim, h);
   box(g, w + 0.095, 0.016, 0.034, STONE_MID, 0, -0.016);
@@ -1315,7 +1320,7 @@ const MODELS = {
     squareTower(g, tx, tz, 0.26, 0.58, STONE, 93);
     win(g, tx, 0.43, tz + 0.132, { w: 0.028, h: 0.095, trim: STONE_DARK });
     win(g, tx - 0.132, 0.43, tz, { w: 0.028, h: 0.095, ry: -Math.PI / 2, trim: STONE_DARK });
-    gate(g, tx, 0.012, tz + 0.134, 0.075, 0.09, '#8d918f');
+    gate(g, tx, 0.012, tz + 0.134, 0.085, 0.12, '#8d918f');
     banner(g, tx, 0.37, tz + 0.14, RED);
     standard(g, tx, 0.62, tz, RED, '#f6f1e2', 1.35);
     // Vapenställ med spjut och sköldar
@@ -1557,7 +1562,7 @@ const MODELS = {
     for (const s of [-1, 1]) studRow(g, -0.33, 0.09, 9, 0.035, 0.19, -0.22 + s * 0.14, false, TAR_DARK);
     studRow(g, -0.36, -0.08, 6, 0.035, 0.19, 0.09, true, TAR_DARK);
     shingleRoof(g, 0.42, 0.28, 0.2, 0.225, '#8d8272', TAR, -0.12, -0.22);
-    gate(g, -0.17, 0.035, -0.074, 0.085, 0.1, WOOD);
+    gate(g, -0.17, 0.035, -0.074, 0.085, 0.14, WOOD);
     win(g, 0.02, 0.1, -0.072, { w: 0.055, h: 0.055, glass: GLASS, glow: 0.5 });
     // Roddbåten är samma skrov som långskeppets, fast litet
     const boat = group3(g, 0.2, 0.09, 0.25, -0.12);
@@ -1618,6 +1623,7 @@ const MODELS = {
     gate(g, -0.55, 0.02, -0.47, 0.08, 0.1, WOOD);
     const sheep = (x, z, ry = 0) => {
       const s = group3(g, x, 0.02, z, ry);
+      s.scale.setScalar(LIFE_SCALE);
       tag(ball(s, 0.075, '#f4f1e8', 0, 0.08, 0), { snow: 0.5 });
       tag(ball(s, 0.042, '#e7e2d6', 0.07, 0.09, 0.01), { snow: 0.4 });
       for (const [lx, lz] of [[-0.04, 0.035], [0.03, 0.035], [-0.04, -0.035], [0.03, -0.035]]) {

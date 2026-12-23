@@ -840,7 +840,8 @@ const { syncFigures, selectRing, people } = (() => {
     return rec;
   }
 
-  const WADE_SINK = 0.43; // vattenytan ligger så långt under marken att det här når midjan
+  // Vattenytan ligger så långt under marken att det här når midjan. Den som är mindre sjunker mindre.
+  const wadeSink = size => 0.43 - 0.11 * (1 - size);
   // Flyttar figuren och räknar fram steg och riktning ur hur långt den kommit
   function travel(rec, gx, gy, walking, size) {
     const x = W(gx), z = W(gy);
@@ -860,7 +861,7 @@ const { syncFigures, selectRing, people } = (() => {
     rec.move = rec.move === null ? want : mix(rec.move, want, 1 - Math.exp(-11 * dt));
     rec.g.position.set(x, TOP + 0.03, z);
     // Den som vadar sjunker ner till midjan. Glider mjukt mellan strand och vatten.
-    const deep = isWading(state.tiles[Math.floor(gy)]?.[Math.floor(gx)]) ? WADE_SINK : 0;
+    const deep = isWading(state.tiles[Math.floor(gy)]?.[Math.floor(gx)]) ? wadeSink(size) : 0;
     rec.sink = rec.sink == null ? deep : mix(rec.sink, deep, 1 - Math.exp(-7 * dt));
   }
 
@@ -894,7 +895,7 @@ const { syncFigures, selectRing, people } = (() => {
 
   // Teamsterns släpkärra, vagn och ledda häst följer den som går (v.rig, se js/rules/teamster.js)
   const RIGS = { cart: () => makeHandcart(), wagon: coat => makeWagon(coat), lead: coat => makeHorse(coat), pump: () => makePump() }; // ritas i stable.js, som laddas efteråt
-  const LEAD_BEHIND = 0.42; // så långt bakom ledaren går hästen
+  const LEAD_BEHIND = 0.42 * LIFE_SCALE; // så långt bakom ledaren går hästen
   const rigs = new Map(); // invånare → { kind, model, way, load }
   function dropRig(v) {
     const rig = rigs.get(v);
@@ -927,7 +928,7 @@ const { syncFigures, selectRing, people } = (() => {
     rig.load = load;
   }
 
-  const VILLAGER_SIZE = 0.85;
+  const VILLAGER_SIZE = 0.85 * LIFE_SCALE;
   function updateVillagerFigure(v, seen) {
     const kind = v.kind ?? 4;
     let jx = null, jy = null;
@@ -1003,7 +1004,7 @@ const { syncFigures, selectRing, people } = (() => {
     if (v.rig === 'wagon') rec.g.visible = false; // kusken sitter på vagnen
   }
 
-  const SOLDIER_SIZE = 1.0;
+  const SOLDIER_SIZE = 1.0 * LIFE_SCALE;
   const MELEE_STEP = 0.32; // andel av avståndet till fienden som en kämpe kliver fram i närstrid
   // En soldat i spelet ritas som en liten trupp om tre figurer. Värdena är ändå en enda soldats.
   const SQUAD = [{ f: 0.13, s: 0 }, { f: -0.13, s: -0.2 }, { f: -0.13, s: 0.2 }]; // framåt, åt höger (rutor)
@@ -1081,11 +1082,11 @@ const { syncFigures, selectRing, people } = (() => {
     }
     squadHeading.set(u, heading);
     if (selectedUnitIds.has(u.id) || (liveBoxUnitIds && liveBoxUnitIds.has(u.id))) {
-      placeSelectRing(W(at.x + 0.5), W(at.y + 0.5), isWading(state.tiles[Math.floor(at.y + 0.5)]?.[Math.floor(at.x + 0.5)]) ? WADE_SINK : 0);
+      placeSelectRing(W(at.x + 0.5), W(at.y + 0.5), isWading(state.tiles[Math.floor(at.y + 0.5)]?.[Math.floor(at.x + 0.5)]) ? wadeSink(SOLDIER_SIZE) : 0);
     }
   }
 
-  const ENEMY_SIZE = 1.1;
+  const ENEMY_SIZE = 1.1 * LIFE_SCALE;
   function updateEnemyFigure(e, seen) {
     const id = String(e.id);
     const variant = id.charCodeAt(id.length - 1) % 4;

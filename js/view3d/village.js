@@ -116,7 +116,7 @@
       box(g, 0.29, 0.04, 0.24, STONE_DARK, px, 0, 0.25);
       box(g, 0.26, 0.24, 0.22, LIME, px, 0, 0.25);
       gableRoof(g, 0.26, 0.2, 0.2, 0.24, SPIRE, LIME, px, 0.255, { rows: 4, cols: 3, over: 0.035 });
-      gothicDoor(g, px, 0.02, 0.364, 0.11, 0.1, STONE_MID);
+      gothicDoor(g, px, 0.02, 0.364, 0.11, 0.13, STONE_MID);
       for (const y of [0.055, 0.105]) box(g, 0.095, 0.01, 0.012, IRON, px, y, 0.383);
       disc(g, 0.022, 0.012, GOLD, px, 0.33, 0.366, 8);
       for (const s of [-1, 1]) wallLantern(g, px + s * 0.105, 0.12, 0.385);
@@ -177,7 +177,7 @@
         box(g, w, 0.024, 0.02, trim, x, h * 0.52, front + 0.012);
         box(g, w, 0.024, 0.02, trim, x, h - 0.01, front + 0.012);
         // Port nere, lucka på övervåningen med gods innanför, liten lucka under nocken
-        gate(g, x, 0.02, front + 0.012, 0.12, 0.12, trim);
+        gate(g, x, 0.02, front + 0.012, 0.11, 0.155, trim);
         box(g, 0.13, 0.13, 0.012, DARK, x, h * 0.52 + 0.04, front + 0.009);
         for (const s of [-1, 1]) {
           const leaf = group3(g, x + s * 0.066, h * 0.52 + 0.035, front + 0.014, s > 0 ? -0.55 : 0.55 + Math.PI);
