@@ -1934,7 +1934,7 @@ const MODELS = {
     shingleRoof(g, 0.42, 0.28, 0.2, 0.225, '#8d8272', TAR, -0.12, -0.22);
     gate(g, -0.17, 0.035, -0.074, 0.085, 0.1, WOOD);
     win(g, 0.02, 0.1, -0.072, { w: 0.055, h: 0.055, glass: GLASS, glow: 0.5 });
-    // Roddbåten är samma skrov som långskeppets, fast litet
+    // Roddbåten är samma skrov som truppskeppets, fast litet
     const boat = group3(g, 0.2, 0.09, 0.25, -0.12);
     boat.rotation.x = 0.06;
     boat.scale.setScalar(0.9);

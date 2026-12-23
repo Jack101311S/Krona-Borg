@@ -60,7 +60,7 @@ const THREE_DIR = process.env.THREE_DIR || '';
           if (!placeBuilding(T.c + x, T.c + y, type)) throw new Error(`gick inte att bygga ${type} ${x},${y}`);
           if (T.at(x, y).building.build) finishBuilding(T.at(x, y));
         },
-        viking(x, y, hp = 5000) {
+        pirate(x, y, hp = 5000) {
           const e = { id: 'v' + x + y, x: T.c + x, y: T.c + y, hp, maxHp: hp, atk: 60, mission: 'castle', tx: T.c, ty: T.c, homeX: T.c + x, homeY: T.c + y, wave: 0, wrecksLeft: 4 };
           state.enemies.push(e);
           return e;
@@ -84,7 +84,7 @@ const THREE_DIR = process.env.THREE_DIR || '';
       const u = addUnit('sword', state.castle);
       state.units = [u];
       Object.assign(u, { x: c + 2, y: c + 3 });
-      const far = T.viking(18, 18);
+      const far = T.pirate(18, 18);
       far.atk = 0; far.moveCd = 1e9;
       out.ordered = assignGroupDestinations([u], c + 2, c + 8);
       T.run(60, () => !u.dest && u.mt >= u.md);
@@ -103,7 +103,7 @@ const THREE_DIR = process.env.THREE_DIR || '';
       const out = {};
       T.draw();
       out.open = T.grate();
-      const e = T.viking(9, 9);
+      const e = T.pirate(9, 9);
       T.draw();
       out.closed = T.grate();
       out.blocked = !raidPassable(T.c, T.c + 5);
@@ -114,8 +114,8 @@ const THREE_DIR = process.env.THREE_DIR || '';
       out.inside = tileGap(e, state.castle) <= 2;
       return out;
     });
-    check('gallret är uppe i fred och nere när vikingar är i land', raid.open < 0.4 && raid.closed > 0.95, [raid.open, raid.closed]);
-    check('vikingen måste slå sönder porten och lämnar muren', raid.blocked && raid.gateDown && raid.wallsHurt === 0 && raid.inside, raid);
+    check('gallret är uppe i fred och nere när sjörövare är i land', raid.open < 0.4 && raid.closed > 0.95, [raid.open, raid.closed]);
+    check('sjörövaren måste slå sönder porten och lämnar muren', raid.blocked && raid.gateDown && raid.wallsHurt === 0 && raid.inside, raid);
 
     const convert = await page.evaluate(() => {
       T.fresh({ ring: false });

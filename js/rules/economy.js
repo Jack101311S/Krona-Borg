@@ -200,7 +200,7 @@ function getBuildingTileEffect(x, y, overrideLevel = null, s = state) {
     lines.push(`Skyddsmur med ${maxHp} HP`);
   } else if (b.type === 'gate') {
     lines.push(`Port med ${maxHp} HP`);
-    lines.push(s.enemies?.length ? 'Gallret är nere, bara ditt folk släpps igenom' : 'Öppen, gallret fälls när vikingar har landstigit');
+    lines.push(s.enemies?.length ? 'Gallret är nere, bara ditt folk släpps igenom' : 'Öppen, gallret fälls när sjörövare har landstigit');
   } else if (b.type === 'woodwall') {
     lines.push(`Trämur med ${maxHp} HP · kan byggas om till stenmur`);
   } else if (b.type === 'road') {

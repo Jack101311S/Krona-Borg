@@ -488,9 +488,9 @@ function botRaid() {
   if (state.turn > foe.seen) foe.size += 0.06; // motståndaren bygger också upp sig
   if (botBooming()) return;
   if (awayRaids().length > 1 || state.enemies.length || state.rivalRaids?.length || !finishedHarbors().length) return;
-  // Vikingarna får inte komma till ett tomt hem
-  const vikings = getNextRaidTurnInfo().turnsLeft;
-  const home = vikings < 14 ? Math.max(L.guard, getRaidSize(state.turn)) : L.guard;
+  // Sjörövarna får inte komma till ett tomt hem
+  const pirates = getNextRaidTurnInfo().turnsLeft;
+  const home = pirates < 14 ? Math.max(L.guard, getRaidSize(state.turn)) : L.guard;
   const fit = state.units.filter(u => u.hp > unitMaxHp(u) * 0.55).sort((a, b) => b.hp - a.hp);
   const ready = Math.min(boatSeats(), fit.length, state.units.length - home);
   if (ready < BOT_CREW.least) return;

@@ -80,12 +80,12 @@ const CONFIG = {
     firstTurn: 80,       // första räden kommer senare än de följande (18 min efter start; start är tur 9)
     intervalTurns: 56,   // sedan var 14:e minut
     // Räderna växer med byn, inte med tiden. Växer snabbast i början och planar sedan ut (kvadratrot).
-    baseSize: 3,         // antal vikingar i en räd mot en nästan tom by
+    baseSize: 3,         // antal sjörövare i en räd mot en nästan tom by
     maxSize: 20,         // tak för antalet, så spelet klarar av dem
-    maxPower: 10,        // tak för styrkan (nivå 10 = 174 hälsa och 37 skada per viking)
+    maxPower: 10,        // tak för styrkan (nivå 10 = 174 hälsa och 37 skada per sjörövare)
     fullPop: 3000,       // vid så här många invånare nås båda taken
     sightTurns: 4,       // så många dagar före landstigningen syns skeppen
-    shipCrew: 7,         // högst så många vikingar per skepp
+    shipCrew: 7,         // högst så många sjörövare per skepp
     maxShips: 3,
     shipGap: 3,          // minsta avstånd mellan två skepp på stranden (rutor)
     shipSpeed: 1.6       // rutor per sekund när skeppen seglar hem
@@ -632,7 +632,7 @@ const BUILD_DEFS = {
     id: 'gate',
     cat: 'defense',
     name: 'Stadsport',
-    shortDesc: 'Vägen går rakt igenom muren. Gallret fälls när vikingar har landstigit, men ditt folk släpps alltid igenom. Kan byggas på en väg eller mur.',
+    shortDesc: 'Vägen går rakt igenom muren. Gallret fälls när sjörövare har landstigit, men ditt folk släpps alltid igenom. Kan byggas på en väg eller mur.',
     get yieldText() { return `${this.maxHp} HP skydd`; },
     cost: { gold: 5, wood: 5, stone: 10 },
     maxHp: 420,
@@ -693,5 +693,5 @@ const UPKEEP = { church: 2, cathedral: 5, infirmary: 5, firehouse: 3, bathhouse:
 
 // Trämur och stenmur är två slags mur: de kopplar ihop sig och stoppar fiender på samma sätt
 const isWallType = type => type === 'wall' || type === 'woodwall';
-// Här går det egna folket igenom. Vikingar släpps bara fram på vägen, porten måste de slå sönder.
+// Här går det egna folket igenom. Sjörövare släpps bara fram på vägen, porten måste de slå sönder.
 const isPassage = type => type === 'road' || type === 'gate';

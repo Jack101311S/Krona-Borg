@@ -221,7 +221,7 @@ function buildMask(type, gx, gy, digging = false) {
   if (type === 'gate') return gateAxis(gx, gy);
   return type === 'moat' && digging ? 1 : 0;
 }
-// Gallret fälls när det finns vikingar i land, och lyfts en stund när någon av de egna ska igenom
+// Gallret fälls när det finns sjörövare i land, och lyfts en stund när någon av de egna ska igenom
 function gateOpen(gx, gy) {
   if (!state?.enemies.length) return true;
   const near = (x, y, r) => Math.hypot(x - gx, y - gy) < r;

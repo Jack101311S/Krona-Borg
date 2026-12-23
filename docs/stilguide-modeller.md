@@ -1,10 +1,10 @@
 # Stilguide för 3D-modeller
 
-Riktmärkena är långskeppet (`js/view3d/ships.js`) och fiskeläget (`fishery` i `js/view3d/models.js`).
+Riktmärkena är koggen (`js/view3d/ships.js`) och fiskeläget (`fishery` i `js/view3d/models.js`).
 
 ## Stil
 - **Siluetten först.** Byggnaden ska kännas igen på långt håll på form och takfärg, utan detaljer.
-- **En egen sak per byggnad.** Något som bara den har: drakhuvud, roddbåt, bassäng, öltunnor.
+- **En egen sak per byggnad.** Något som bara den har: stridstorn, roddbåt, bassäng, öltunnor.
 - **Få men tydliga detaljer.** Kantiga former och rena färger, inga texturer. Variera tonen lite mellan plankor, spån och stenar (`tone`).
 - **Spår av liv.** Mat, varor, tvätt, rök eller ljus i fönstren visar vad huset används till.
 - **Takfärger:** halmgult för stugor, blått för värdshus, koppargrönt för badhus, skiffergrått för borg och kyrka, rött för handel och hantverk.

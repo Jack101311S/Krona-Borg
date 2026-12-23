@@ -997,9 +997,9 @@ function updateWarnBanner(econ) {
   if (rival) {
     lines.push(rival.phase === 'ashore' ? `Soldater från ${rival.name} anfaller` : `Skepp från ${rival.name} i sikte`);
   } else if (nEnemies > 0) {
-    lines.push(nEnemies === 1 ? 'En viking anfaller' : 'Vikingarna anfaller');
+    lines.push(nEnemies === 1 ? 'En vitaliebroder anfaller' : 'Vitaliebröderna anfaller');
   } else if (raidInfo.turnsLeft <= CONFIG.raids.sightTurns) {
-    lines.push(`${incomingShips().length ? 'Vikingaskepp i sikte, de' : 'Vikingarna'} landstiger om ${raidDaysText(raidInfo.turnsLeft)}`);
+    lines.push(`${incomingShips().length ? 'Koggar i sikte, Vitaliebröderna' : 'Vitaliebröderna'} landstiger om ${raidDaysText(raidInfo.turnsLeft)}`);
   }
   const stock = (state.bread || 0) + (state.fish || 0) + (state.apples || 0) + (state.meat || 0);
   const extra = (state.fish || 0) + (state.apples || 0) + (state.meat || 0);
