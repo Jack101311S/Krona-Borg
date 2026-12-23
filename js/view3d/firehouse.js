@@ -87,6 +87,7 @@ MODELS.firehouse = (g, anim) => {
 
   // Brandsprutan, hinkarna, stegen och brandhakarna
   const pump = group3(g, X - 0.29, 0.038, 0.0, -Math.PI / 2);
+  pump.scale.setScalar(LIFE_SCALE);
   pumpBody(pump);
   for (const [x, r] of PUMP_WHEELS) for (const s of [-1, 1]) spokeWheel(pump, x, r, s * 0.105, r);
   for (let i = 0; i < 5; i++) {

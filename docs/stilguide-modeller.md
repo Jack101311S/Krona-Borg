@@ -13,11 +13,14 @@ Riktmärkena är koggen (`js/view3d/ships.js`) och fiskeläget (`fishery` i `js/
 - Återanvänd byggdelarna i `models.js` innan du ritar nytt: `shipHull`, `squareSail`, `roundShield`, `sweep`, `shingleRoof`, `fishNet`, `roundTower`, `timberStorey`, `bigRoof`, `thatch`, `gate`, `win`.
 - Hästar, hjul, kärror, timmerväggar och hö finns i `js/view3d/stable.js`: `standingHorse`, `spokeWheel`, `cartBed`, `logWall`, `hayHeap`. `makeHorse`, `makeHandcart` och `makeWagon` ger ekipage som rör sig.
 - Kor, hudar, garvkar, höhäck och höstack finns i `js/view3d/cattle.js`: `cow`, `hide`, `hideFrame`, `tanVat`, `hayRack`, `hayStack`, `pail`.
+- Kyrkan, hamnen, väderkvarnen och smedjan finns i `js/view3d/village.js`. De är ritade i rutans egna mått (`ownGround`), så rök, lågor och rep hamnar där de ritas. Står röken eller elden en bit från mitten ska typen också in i `TURNED_SOURCES`.
 - I `js/view3d/town.js` finns `pretzel`, `loaf`, `plinth`, `crown`, `flowerBed`, `marketStall` och `marketTent`.
+- Bostadshusen finns i `js/view3d/homes.js`, fyra utseenden av varje. De står nära gatan med gården bakom och fyller nästan hela tomtens bredd, så att grannar bildar en gata: mitt emellan by och stad.
 - Storleken bestäms i `BUILD_LOOK`. Inget får sticka ut över rutorna.
+- **Människans mått:** en bybo är cirka 0,21 rutor hög. En dörr på marknivå ska bli 0,20–0,24 hög i spelet (efter `BUILD_LOOK`), portar för kärror högre. Människor, djur och kärror skalas med `LIFE_SCALE` i `models.js`. Test: `tests/people-scale-check.js`.
 - Figurerna går på markhöjd. Bryggor och golv där folk arbetar behöver därför vara låga.
 - Porten ska sitta nära framkanten (+z), annars ritas ingen stig till vägen.
-- Riktvärden för vikt: vanligt hus högst cirka 3 500 trianglar, landmärke högst cirka 9 000.
+- Riktvärden för vikt: vanligt hus högst cirka 3 500 trianglar, hus på 2×1 rutor cirka 6 500, landmärke och 2×2 rutor högst cirka 11 000, katedralen på 2×3 rutor högst 16 000.
 
 ## Arbetsgång
 En version i taget, och Adam säger till mellan stegen.
