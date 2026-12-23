@@ -85,7 +85,7 @@ function animateBuildings(group, t, dt) {
       else m.mesh.position.set(m.x + Math.sin(sway) * drop, m.y + 0.22 - Math.cos(sway) * drop, m.z);
     }
   }
-  const s = group.scale.x, base = group.position;
+  const s = group.scale.x, tall = group.scale.y, base = group.position; // höjden kan vara skalad för sig
   const alight = Boolean(u.cell && state.tiles[u.cell.gy]?.[u.cell.gx]?.building?.fire); // då ryker det från elden i stället (fire.js)
   if (!alight) a.smoke.forEach((source, n) => {
     const at = sourceSpot(group, source);
@@ -95,7 +95,7 @@ function animateBuildings(group, t, dt) {
       const wobble = Math.sin(t * 1.3 + i * 2 + own) * 0.025 * life;
       puffDummy.position.set(
         base.x + (at.x + life * life * 0.26 + wobble) * s,
-        base.y + (at.y + life * 0.55) * s,
+        base.y + at.y * tall + life * 0.55 * s,
         base.z + (at.z + life * 0.07 - wobble) * s
       );
       puffDummy.scale.setScalar((0.5 + life * 1.6) * source.size * s);
@@ -110,7 +110,7 @@ function animateBuildings(group, t, dt) {
     if (flameUsed >= FLAME_MAX) return;
     const flick = Math.sin(t * 13 + own + n * 4) * 0.18 + Math.sin(t * 23 + n * 9 + own) * 0.14;
     const at = sourceSpot(group, source);
-    puffDummy.position.set(base.x + at.x * s, base.y + at.y * s, base.z + at.z * s);
+    puffDummy.position.set(base.x + at.x * s, base.y + at.y * tall, base.z + at.z * s);
     puffDummy.scale.set(source.size * s * (1 - flick * 0.4), source.size * s * (1 + flick), source.size * s * (1 - flick * 0.4));
     puffDummy.rotation.set(0, t * 3 + n, Math.sin(t * 9 + own + n) * 0.14);
     puffDummy.updateMatrix();
@@ -889,6 +889,7 @@ function syncWorld() {
       // Stora byggnader växer mindre, så att de inte går in i grannarna. Borgen ritas om per nivå.
       // Modellen är redan anpassad till rutan, så uppgraderingar växer bara lite för att inte gå in i grannarna.
       group.userData.levelMul = levelMulOf(b.type, b.level);
+      group.userData.levelRise = levelRiseOf(b.type, b.level);
       applyBuildingScale(group);
       group.userData.cell = { gx: t.x, gy: t.y };
       buildingGroup.add(group);
@@ -936,7 +937,7 @@ function syncGhost() {
   if (ghost) { scene.remove(ghost); ghost = null; }
   if (!sig) return;
   const { x, y } = pendingBuildTile;
-  ghost = makeBuilding(selectedBuildId, buildMask(selectedBuildId, x, y));
+  ghost = makeBuilding(selectedBuildId, buildMask(selectedBuildId, x, y), variantFor(selectedBuildId, x, y));
   const mat = valid ? ghostMats.ok : ghostMats.bad;
   ghost.traverse(o => {
     if (!o.isMesh && !o.isInstancedMesh) return;

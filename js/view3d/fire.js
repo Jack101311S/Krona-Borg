@@ -211,12 +211,12 @@ const syncFires = (() => {
   /* ---------- Läser husets form: tak, fönster, nock och takfot ---------- */
   const GLASS_DARK = new THREE.Color(DARKGLASS), GLASS_LIT = new THREE.Color(GLASS);
   const near = (c, i, to) => Math.abs(c.getX(i) - to.r) + Math.abs(c.getY(i) - to.g) + Math.abs(c.getZ(i) - to.b) < 0.05;
-  function readHouse(geometry, stone, count) {
+  function readHouse(geometry, stones, count) {
     const { position: p, normal: n, color: c } = geometry.attributes;
     const rand = seeded(p.count);
     let top = 0;
     const slope = [], panes = [];
-    const offStone = (x, z) => !stone || Math.max(Math.abs(x - stone.x), Math.abs(z - stone.z)) > 0.1;
+    const offStone = (x, z) => stones.every(s => Math.max(Math.abs(x - s.x), Math.abs(z - s.z)) > 0.1);
     for (let i = 0; i < p.count; i += 3) {
       const x = (p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3, y = (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3, z = (p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3;
       if (!offStone(x, z)) continue;
@@ -228,7 +228,13 @@ const syncFires = (() => {
     // Nocken: de högsta punkterna på taket. Den riktning de sträcker ut sig i är nockens.
     const pts = [];
     for (const s of roofs) for (let k = 0; k < 3; k++) pts.push([p.getX(s.i + k), p.getY(s.i + k), p.getZ(s.i + k)]);
-    const crest = pts.filter(q => q[1] > top - 0.05);
+    // Små snedställda ytor (gavelkulor, äpplen) räknas inte: nocken hittas på de stora takfallen.
+    const large = s => {
+      const [a, b, c] = [0, 1, 2].map(k => new THREE.Vector3().fromBufferAttribute(p, s.i + k));
+      return b.sub(a).cross(c.sub(a)).length() > 0.004;
+    };
+    const ridge = Math.max(0, ...roofs.filter(large).flatMap(s => [0, 1, 2].map(k => p.getY(s.i + k)))) || top;
+    const crest = pts.filter(q => q[1] > ridge - 0.05 && q[1] < ridge + 0.02);
     const span = (list, a) => [Math.min(...list.map(q => q[a])), Math.max(...list.map(q => q[a]))];
     let truss = null;
     if (crest.length) {
@@ -239,7 +245,7 @@ const syncFires = (() => {
       const ys = flank.map(q => q[1]).sort((a, b) => a - b);
       const eave = ys[Math.floor(ys.length * 0.12)] ?? top * 0.5;
       const off = flank.filter(q => q[1] < eave + 0.05).map(q => Math.abs(q[alongX ? 2 : 0] - mid)).sort((a, b) => a - b);
-      truss = { alongX, from: from + 0.05, to: to - 0.05, mid, ridge: top - 0.055, eave: Math.max(0.08, eave - 0.02), half: (off[Math.floor(off.length / 2)] ?? 0.2) * 0.86 };
+      truss = { alongX, from: from + 0.05, to: to - 0.05, mid, ridge: ridge - 0.055, eave: Math.max(0.08, eave - 0.02), half: (off[Math.floor(off.length / 2)] ?? 0.2) * 0.86 };
     }
     // Lågornas platser, utspridda över taket
     const spots = [];
@@ -269,7 +275,7 @@ const syncFires = (() => {
     const still = group.children[0].geometry;
     const [w, d] = sizeOf(type);
     const stone = group.userData.anim.smoke[0] || null;
-    const shape = readHouse(still, stone, Math.min(24, Math.round(11 * w * d + 3)));
+    const shape = readHouse(still, group.userData.anim.smoke, Math.min(24, Math.round(11 * w * d + 3)));
     const mat = burnMaterial({ uTop: shape.top, uGround: 0.0185 / fit.y, uStart: V(shape.start.x, shape.start.y, shape.start.z), uStone: stone ? V(stone.x, 0, stone.z) : V(99, 0, 99) });
     const world = v => v.multiply(group.scale).applyAxisAngle(THREE.Object3D.DEFAULT_UP, group.rotation.y).add(group.position);
     for (const s of shape.spots) s.at = world(V(s.x, s.y, s.z));

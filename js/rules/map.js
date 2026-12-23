@@ -8,6 +8,7 @@ let state = null;
 let selectedBuildId = null;
 let pendingBuildTile = null; // { x, y } för ghost-förhandsvisning & bekräftelse
 let pendingBuildRot = 0; // 0–3, 90° per steg, R vrider
+let buildTurned = false; // spelaren har vridit själv, då vänder sig huset inte mot vägen
 let selectedInspectTile = null; // { x, y } för senast valda/inspekterade ruta
 let activeCategory = 'town';
 let activeSheet = null;

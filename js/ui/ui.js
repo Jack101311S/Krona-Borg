@@ -418,6 +418,7 @@ function cancelBuildSelection() {
   selectedBuildId = state && !state.castle ? 'castle' : null;
   pendingBuildTile = null;
   pendingBuildRot = 0;
+  buildTurned = false;
   renderPlacePanel();
   renderBuildList();
 }
@@ -453,8 +454,9 @@ function renderBuildList() {
       } else {
         selectedBuildId = def.id;
         pendingBuildRot = 0;
+        buildTurned = false;
         if (selectedInspectTile && canBuildOn(def, state.tiles[selectedInspectTile.y][selectedInspectTile.x])) {
-          pendingBuildTile = { x: selectedInspectTile.x, y: selectedInspectTile.y };
+          pickBuildTile(selectedInspectTile.x, selectedInspectTile.y);
         } else {
           pendingBuildTile = null;
         }
@@ -1222,7 +1224,7 @@ window.addEventListener('pointermove', (e) => {
     const cell = window.View3D.pick(e.clientX, e.clientY);
     if (cell) {
       if (!pendingBuildTile || pendingBuildTile.x !== cell.gx || pendingBuildTile.y !== cell.gy) {
-        pendingBuildTile = { x: cell.gx, y: cell.gy };
+        pickBuildTile(cell.gx, cell.gy);
         renderPlacePanel();
       }
     } else if (pendingBuildTile) {
@@ -1324,12 +1326,12 @@ function handleTap(pt) {
             } else if (!canAfford(BUILD_DEFS[selectedBuildId].cost)) {
               cancelBuildSelection();
             } else {
-              pendingBuildTile = { x: cell.gx, y: cell.gy };
+              pickBuildTile(cell.gx, cell.gy);
               renderPlacePanel();
             }
           }
         } else {
-          pendingBuildTile = { x: cell.gx, y: cell.gy };
+          pickBuildTile(cell.gx, cell.gy);
           sound.click();
           renderPlacePanel();
         }
