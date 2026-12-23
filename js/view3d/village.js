@@ -262,13 +262,13 @@
       box(g, 0.29, 0.04, 0.24, STONE_DARK, px, 0, 0.25);
       box(g, 0.26, 0.24, 0.22, LIME, px, 0, 0.25);
       slateRoof(group3(g, px, 0.24, 0.255, Math.PI / 2), 0.2, 0.26, 0.2, 0, 0, 0, 5, 4, 0.035);
-      gothicDoor(g, px, 0.02, 0.364, 0.11, 0.1, STONE_MID);
+      gothicDoor(g, px, 0.02, 0.364, 0.11, 0.13, STONE_MID);
       for (const y of [0.055, 0.105]) box(g, 0.095, 0.01, 0.012, IRON, px, y, 0.383);
       roseWindow(g, px, 0.3, 0.362, 0.026, 0, STONE_MID);
       for (const s of [-1, 1]) {
         quoins(g, px + s * 0.13, 0.36, s, 1, 0.04, 3);
-        cyl(g, 0.011, 0.013, 0.1, STONE_LIGHT, px + s * 0.077, 0.03, 0.376, 7);
-        box(g, 0.032, 0.014, 0.03, STONE_MID, px + s * 0.077, 0.13, 0.374);
+        cyl(g, 0.011, 0.013, 0.13, STONE_LIGHT, px + s * 0.077, 0.03, 0.376, 7);
+        box(g, 0.032, 0.014, 0.03, STONE_MID, px + s * 0.077, 0.16, 0.374);
       }
       box(g, 0.011, 0.075, 0.011, GOLD, px, 0.455, 0.365);
       box(g, 0.045, 0.011, 0.011, GOLD, px, 0.497, 0.365);
@@ -586,7 +586,7 @@
         box(g, w, 0.024, 0.02, trim, x, h * 0.52, front + 0.012);
         box(g, w, 0.024, 0.02, trim, x, h - 0.01, front + 0.012);
         // Port nere, lucka på övervåningen med gods innanför, liten lucka under nocken
-        gate(g, x, 0.02, front + 0.012, 0.12, 0.12, trim);
+        gate(g, x, 0.02, front + 0.012, 0.11, 0.155, trim);
         box(g, 0.13, 0.13, 0.012, DARK, x, h * 0.52 + 0.04, front + 0.009);
         for (const s of [-1, 1]) {
           const leaf = group3(g, x + s * 0.066, h * 0.52 + 0.035, front + 0.014, s > 0 ? -0.55 : 0.55 + Math.PI);

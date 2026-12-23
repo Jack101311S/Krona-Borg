@@ -110,6 +110,7 @@ function horseBody(g, look, harness = false) {
 // Stillastående häst som bakas in i en byggnad
 function standingHorse(p, x, z, ry, look) {
   const g = group3(p, x, 0, z, ry);
+  g.scale.setScalar(LIFE_SCALE);
   horseBody(g, look);
   for (const [lx, ly, lz] of HORSE_LEGS) horseLeg(group3(g, lx, ly, lz), lx > 0, look);
 }
@@ -120,6 +121,7 @@ function standingHorse(p, x, z, ry, look) {
    Kärrorna har också setLoad(vara, 1–4), med samma travar som i js/view3d/piles.js. setLoad(null) tömmer. */
 function rollingRig() {
   const g = new THREE.Group(), inner = group3(g, 0, 0, 0, -Math.PI / 2), wheels = [], legs = [];
+  g.scale.setScalar(LIFE_SCALE);
   const part = (key, draw, x = 0, y = 0, z = 0) => {
     const m = new THREE.Mesh(baked(key, draw), paintMat);
     m.position.set(x, y, z);
@@ -148,7 +150,8 @@ function rollingRig() {
         if (m.visible) m.geometry = baked(`pile-${good}-${n}`, d => PILE_LOOK[good](d, n));
       });
     },
-    roll(distance) {
+    roll(way) {
+      const distance = way / LIFE_SCALE; // i ekipagets egna mått
       for (const [m, r] of wheels) m.rotation.z = -distance / r;
       // Diagonala ben går i takt
       legs.forEach((m, i) => { m.rotation.z = Math.sin(distance * 13 + (i === 0 || i === 3 ? 0 : Math.PI)) * 0.42; });
@@ -213,6 +216,7 @@ function makeWagon(coat = 0) {
 // Parkerad släpkärra med last, inbakad i en byggnad
 function parkedCart(p, x, z, ry) {
   const g = group3(p, x, 0, z, ry);
+  g.scale.setScalar(LIFE_SCALE);
   cartBed(g, 0.28, 0.17, 0.095, 0.06);
   strut(g, -0.02, 0.085, -0.12, -0.02, 0.085, 0.12, 0.018, IRON);
   for (const s of [-1, 1]) {
@@ -286,7 +290,11 @@ MODELS.stable = g => {
     strut(g, x - 0.11, 0.065, front + 0.034, x + 0.11, 0.195, front + 0.034, 0.018, WOOD);
     box(g, 0.02, 0.03, 0.014, IRON, x + 0.1, 0.12, front + 0.042);
     box(g, 0.27, 0.016, 0.045, WOOD_LIGHT, x, 0.23, front + 0.014);
-    if (i !== 2) horseHead(group3(g, x, 0, front - 0.17, -Math.PI / 2), HORSE_COATS[i % 3]);
+    if (i !== 2) {
+      const head = group3(g, x, 0, front - 0.17 * LIFE_SCALE, -Math.PI / 2);
+      head.scale.setScalar(LIFE_SCALE);
+      horseHead(head, HORSE_COATS[i % 3]);
+    }
   });
   hayHeap(g, 0.42, front - 0.02, 0.075, 0.2);
   // Hästtäcke över den tomma boxens dörr
@@ -345,7 +353,7 @@ MODELS.stable = g => {
   }
   strut(g, 0.04, 0.185, 0.72, 0.86, 0.185, 0.72, 0.03, WOOD_LIGHT);
   standingHorse(g, 0.4, 0.5, -0.35, HORSE_COATS[3]);
-  strut(g, 0.69, 0.4, 0.62, 0.7, 0.2, 0.715, 0.008, '#e3d4ae');
+  strut(g, 0.618, 0.3, 0.59, 0.63, 0.2, 0.715, 0.008, '#e3d4ae');
   const saddle = group3(g, 0.24, 0.2, 0.72);
   box(saddle, 0.12, 0.012, 0.09, '#5b2f1a');
   box(saddle, 0.02, 0.035, 0.07, '#5b2f1a', -0.05, 0.01);
