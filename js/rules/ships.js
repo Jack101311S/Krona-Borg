@@ -1,5 +1,5 @@
-// Vikingaskepp: var de landar, rutten in från havet och vad som händer med dem efter striden.
-// Rutorna i rutten är spelkoordinater för rutans hörn, precis som x och y hos soldater och vikingar.
+// Vitaliebrödernas koggar: var de landar, rutten in från havet och vad som händer med dem efter striden.
+// Rutorna i rutten är spelkoordinater för rutans hörn, precis som x och y hos soldater och sjörövare.
 
 const isOpenSea = t => Boolean(t && t.terrain === 'water' && !t.river);
 
@@ -39,11 +39,11 @@ function landingSpots(sea = seaReach()) {
   return out;
 }
 
-// Vikingarnas skepp på väg in. Skepp från en annan spelare har raid satt och sköts i rivals.js.
+// Vitaliebrödernas skepp på väg in. Skepp från en annan spelare har raid satt och sköts i rivals.js.
 const incomingShips = () => (state.ships || []).filter(s => s.phase === 'in' && !s.raid);
 
 // Skickar i väg skeppen till nästa räd. Platser och besättning bestäms här, så att varningen stämmer.
-// Med rival är det en annan spelares soldater ombord i stället för vikingar.
+// Med rival är det en annan spelares soldater ombord i stället för sjörövare.
 function launchShips(turn, seconds, rival = null) {
   const r = CONFIG.raids;
   const sea = seaReach();
@@ -149,7 +149,7 @@ function updateShips(dt) {
     lastLaunchTry = { tiles: state.tiles, turn: state.turn };
     const seen = launchShips(state.turn + turnsLeft, seconds);
     if (seen.length) {
-      showToast(seen.length === 1 ? 'Ett vikingaskepp närmar sig' : `${seen.length} vikingaskepp närmar sig`);
+      showToast(seen.length === 1 ? 'En kogg närmar sig' : `${seen.length} koggar närmar sig`);
       sound.alert();
     }
   }

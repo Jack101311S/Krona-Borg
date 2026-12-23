@@ -1,4 +1,4 @@
-// Kontrollerar vikingaskepp och vadning i det riktiga spelet.
+// Kontrollerar Vitaliebrödernas koggar och vadning i det riktiga spelet.
 // Kör: node tests/ships-check.js [--shots mapp]
 // Kräver Playwright och Chromium. Sätt THREE_DIR till en lokal three@0.160.0 om webbläsaren inte når CDN:en.
 const fs = require('fs');
@@ -171,7 +171,7 @@ const MAPS = 12;
       const viaBridge = walkPath({ x: c.x + 7, y: c.y }, { x: c.x + 10, y: c.y });
       out.bridge = viaBridge.every(t => !isWading(t));
 
-      // Mur längs hela floden på andra sidan utom i vattnet: vikingen vadar runt den
+      // Mur längs hela floden på andra sidan utom i vattnet: sjörövaren vadar runt den
       c = strip();
       for (let y = c.y - 25; y <= c.y + 25; y++) if (y !== c.y + 5) state.tiles[y][c.x + 5].building = { type: 'wall', level: 1, hp: 500, maxHp: 500 };
       state.tiles[c.y + 5][c.x + 5].terrain = 'water'; state.tiles[c.y + 5][c.x + 5].river = true;
@@ -180,7 +180,7 @@ const MAPS = 12;
       state.enemies = [e];
       let wet = false;
       T.run(200, () => { wet = wet || isWading(state.tiles[e.y][e.x]); return tileGap(e, c) <= 2; });
-      out.viking = { wet, inside: tileGap(e, c) <= 2, walls: state.tiles.flat().filter(t => t.building?.type === 'wall' && t.building.hp < 500).length };
+      out.pirate = { wet, inside: tileGap(e, c) <= 2, walls: state.tiles.flat().filter(t => t.building?.type === 'wall' && t.building.hp < 500).length };
 
       // Invånare vadar när det inte finns någon bro
       strip();
@@ -196,7 +196,7 @@ const MAPS = 12;
     check('vadningen är klart långsammare', wade.river.secs > wade.land.secs * 1.8);
     check('djupt hav stoppar', wade.deepBlocked && wade.shoreDeep);
     check('bron väljs när den ligger nära', wade.bridge);
-    check('viking vadar runt muren utan att bryta den', wade.viking.wet && wade.viking.inside && wade.viking.walls === 0, JSON.stringify(wade.viking));
+    check('sjörövare vadar runt muren utan att bryta den', wade.pirate.wet && wade.pirate.inside && wade.pirate.walls === 0, JSON.stringify(wade.pirate));
     check('invånare vadar långsamt', wade.villagerPath && wade.villager > 5.5 && wade.villager < 8.5, `${wade.villager.toFixed(1)} s för tre rutor, två av dem vatten`);
 
     const cost = await page.evaluate(() => {
@@ -233,7 +233,7 @@ const MAPS = 12;
       await look('strand', 9);
       await page.evaluate(() => { state.enemies.forEach(startFlee); T.run(40, () => state.enemies.some(e => isWading(state.tiles[e.y][e.x]))); T.run(3); });
       await look('flykt', 6);
-      // Soldat och viking som vadar i en flod
+      // Soldat och sjörövare som vadar i en flod
       await page.evaluate(() => {
         T.fresh();
         const n = CONFIG.gridSize, mid = n / 2;

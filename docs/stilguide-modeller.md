@@ -1,10 +1,10 @@
 # Stilguide för 3D-modeller
 
-Riktmärkena är långskeppet (`js/view3d/ships.js`) och fiskeläget (`fishery` i `js/view3d/models.js`).
+Riktmärkena är koggen (`js/view3d/ships.js`) och fiskeläget (`fishery` i `js/view3d/models.js`).
 
 ## Stil
 - **Siluetten först.** Byggnaden ska kännas igen på långt håll på form och takfärg, utan detaljer.
-- **En egen sak per byggnad.** Något som bara den har: drakhuvud, roddbåt, bassäng, öltunnor.
+- **En egen sak per byggnad.** Något som bara den har: stridstorn, roddbåt, bassäng, öltunnor.
 - **Få men tydliga detaljer.** Kantiga former och rena färger, inga texturer. Variera tonen lite mellan plankor, spån och stenar (`tone`).
 - **Spår av liv.** Mat, varor, tvätt, rök eller ljus i fönstren visar vad huset används till.
 - **Takfärger:** halmgult för stugor, blått för värdshus, koppargrönt för badhus, skiffergrått för borg och kyrka, rött för handel och hantverk.
@@ -15,7 +15,7 @@ Riktmärkena är långskeppet (`js/view3d/ships.js`) och fiskeläget (`fishery` 
 - Kor, hudar, garvkar, höhäck och höstack finns i `js/view3d/cattle.js`: `cow`, `hide`, `hideFrame`, `tanVat`, `hayRack`, `hayStack`, `pail`.
 - Kyrkan, hamnen, väderkvarnen och smedjan finns i `js/view3d/village.js`. De är ritade i rutans egna mått (`ownGround`), så rök, lågor och rep hamnar där de ritas. Står röken eller elden en bit från mitten ska typen också in i `TURNED_SOURCES`.
 - I `js/view3d/town.js` finns `pretzel`, `loaf`, `plinth`, `crown`, `flowerBed`, `marketStall` och `marketTent`.
-- Bostadshusen finns i `js/view3d/homes.js`, fyra utseenden av varje. De står nära gatan med gården bakom och fyller nästan hela tomtens bredd, så att grannar bildar en gata: mitt emellan by och stad.
+- Bostadshusen (fyra utseenden av varje) och bageri, värdshus, bryggeri och sjukstuga finns i `js/view3d/homes.js`. De står nära gatan med gården bakom och fyller nästan hela tomtens bredd, så att grannar bildar en gata: mitt emellan by och stad.
 - Storleken bestäms i `BUILD_LOOK`. Inget får sticka ut över rutorna.
 - **Människans mått:** en bybo är cirka 0,21 rutor hög. En dörr på marknivå ska bli 0,20–0,24 hög i spelet (efter `BUILD_LOOK`), portar för kärror högre. Människor, djur och kärror skalas med `LIFE_SCALE` i `models.js`. Test: `tests/people-scale-check.js`.
 - Figurerna går på markhöjd. Bryggor och golv där folk arbetar behöver därför vara låga.

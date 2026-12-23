@@ -134,7 +134,7 @@ const THREE_DIR = process.env.THREE_DIR || '';
     const cap = JSON.parse(d.letters[0]);
     check('rövade invånare flyttar till anfallaren', cap.captives > 0 && r.result.captives > 0, `${cap.captives} tagna, ${r.result.captives} fick plats`);
 
-    // 5. Vikingarna går före, och räden överlever att spelet stängs
+    // 5. Sjörövarna går före, och räden överlever att spelet stängs
     const wait = await b.evaluate(text => {
       T.fresh();
       state.turn = CONFIG.raids.firstTurn - 5;
@@ -151,7 +151,7 @@ const THREE_DIR = process.env.THREE_DIR || '';
       T.run(300, () => state.enemies.some(e => e.raid));
       return { early, sailing, loaded, landed: state.enemies.filter(e => e.raid).length };
     }, s.letter.replace(/"id":"[^"]+"/, '"id":"rsparfil1"'));
-    check('en spelares räd väntar när vikingarna är nära', wait.early === 0 && wait.sailing > 0);
+    check('en spelares räd väntar när sjörövarna är nära', wait.early === 0 && wait.sailing > 0);
     check('en räd på väg finns kvar efter att spelet laddats', wait.loaded && wait.landed === 3, wait.landed);
 
     // 6. Orimliga brev

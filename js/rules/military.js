@@ -1113,7 +1113,7 @@ function spawnEnemiesIfDue() {
   });
   if (!spots.length) return;
   const kinds = [...new Set(landed.map(e => RAID_MISSION_NAME[e.mission]))].join(', ');
-  showToast(`${spots.length} vikingar har landstigit: ${kinds}`);
+  showToast(`${spots.length} ${spots.length === 1 ? 'vitaliebroder' : 'vitaliebröder'} har landstigit: ${kinds}`);
   sound.alert();
 }
 
@@ -1237,7 +1237,7 @@ function updateEnemies(dt) {
 
     const next = enemyStepCandidates(e.x, e.y)[0];
     if (!next) {
-      // Går målet inte att nå runt husen bryter vikingarna sig igenom muren i stället för att fly
+      // Går målet inte att nå runt husen bryter sjörövarna sig igenom muren i stället för att fly
       const siege = siegeStep(e);
       if (siege?.wreck) {
         raidHitBuilding(e, siege.x, siege.y, false);

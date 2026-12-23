@@ -41,8 +41,8 @@ function turnedMask(mask, yaw) {
 
 // Hur långt ned lyftkranarnas last hänger i mitten, och hur mycket den hissas
 const CRANE_DROP = { harbor: [0.6, 0.2] };
-// Byggnader över flera rutor: rök och lågor sitter långt från mitten och måste vridas med huset
-const TURNED_SOURCES = new Set(['townhouse', 'manor']);
+// Husen vid gatan: rök och lågor sitter långt från mitten och måste vridas med huset
+const TURNED_SOURCES = new Set(Object.keys(STREET_FRONT));
 function sourceSpot(group, source) {
   if (!TURNED_SOURCES.has(group.userData.type)) return source;
   const cos = Math.cos(group.rotation.y), sin = Math.sin(group.rotation.y);

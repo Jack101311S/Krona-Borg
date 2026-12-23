@@ -200,7 +200,7 @@ function getBuildingTileEffect(x, y, overrideLevel = null, s = state) {
     lines.push(`Skyddsmur med ${maxHp} HP`);
   } else if (b.type === 'gate') {
     lines.push(`Port med ${maxHp} HP`);
-    lines.push(s.enemies?.length ? 'Gallret är nere, bara ditt folk släpps igenom' : 'Öppen, gallret fälls när vikingar har landstigit');
+    lines.push(s.enemies?.length ? 'Gallret är nere, bara ditt folk släpps igenom' : 'Öppen, gallret fälls när sjörövare har landstigit');
   } else if (b.type === 'woodwall') {
     lines.push(`Trämur med ${maxHp} HP · kan byggas om till stenmur`);
   } else if (b.type === 'road') {
@@ -1131,11 +1131,11 @@ function buildingYaw(rot) {
 }
 
 const FACING = [[0, 1], [1, 0], [0, -1], [-1, 0]]; // åt vilket håll framsidan pekar vid vridning 0–3
-// Bostadshus vänder fasaden mot vägen. Ger vridningen med mest väg framför sig, eller den man redan har.
+// Husen i STREET_FRONT vänder fasaden mot vägen. Ger vridningen med mest väg framför sig, eller den man redan har.
 // Med sameCells prövas bara vridningar som täcker samma rutor.
 function streetRot(type, x, y, sameCells = false) {
   const was = pendingBuildRot;
-  if (buildTurned || type === 'castle' || !HOME_TYPES[type]) return was;
+  if (buildTurned || !STREET_FRONT[type]) return was;
   const [w, h] = sizeOf(type, was);
   let best = was, most = 0;
   for (const rot of [was, was ^ 2, was ^ 1, was ^ 3]) {

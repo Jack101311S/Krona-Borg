@@ -41,7 +41,7 @@ function lobbyFailed(e) {
 function openLobby() {
   showLobby({
     title: 'Spela mot någon',
-    text: `Ni börjar samtidigt med varsitt nytt rike. Den som fäller den andres borg vinner, och vikingarna anfaller er båda. En match tar högst ${MATCH.minutes} minuter och går inte att pausa. Ditt sparade rike rörs inte. Du heter ${matchName}.`,
+    text: `Ni börjar samtidigt med varsitt nytt rike. Den som fäller den andres borg vinner, och Vitaliebröderna anfaller er båda. En match tar högst ${MATCH.minutes} minuter och går inte att pausa. Ditt sparade rike rörs inte. Du heter ${matchName}.`,
     buttons: [['Hitta en motståndare', seekOpponent, true], ['Bjud in en vän', inviteFriend], ['Tillbaka', backToStart]]
   });
 }

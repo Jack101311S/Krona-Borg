@@ -1,5 +1,5 @@
 'use strict';
-// 3D: människor och vikingar.
+// 3D: människor och Vitaliebröder.
 
 /* ---------- Människor ---------- */
 
@@ -70,7 +70,7 @@ const { syncFigures, selectRing, people } = (() => {
     if (rival) return { shirt: role === 'sword' ? '#7d858f' : '#8f2d24', sleeve: role === 'sword' ? '#7d858f' : '#5e3a2a', pants: '#3a2f2a', boot: '#241a14', badge: '#a82a20' };
     if (role === 'sword') return { shirt: '#9aa5b1', sleeve: '#9aa5b1', pants: '#3f4756', boot: '#2b2118', badge: '#2f55b8' };
     if (role === 'archer') return { shirt: '#3b7a3f', sleeve: '#8a6a3f', pants: '#5a4630', boot: '#33261a' };
-    if (role === 'enemy') return { shirt: '#4a1d1d', sleeve: '#3a2a22', pants: '#2f2924', boot: '#1c1713' };
+    if (role === 'enemy') return { shirt: '#26282c', sleeve: '#33363b', pants: '#8a8271', boot: '#1c1713' };
     const pants = { v0: '#6b5234', v6: '#3f4a33', v7: '#4b4a46', v3: '#5a4a42', v5: '#6a6258', v1: '#35385c' }[role] || '#4a4038';
     const own = { v6: '#a63d2f', v7: '#7b7468', v2: '#47608f', tavern: '#8c3b52', fireman: '#a8322a' }[role] || shirt;
     return { shirt: own, sleeve: own, pants, boot: '#3a2a1c' };
@@ -91,7 +91,7 @@ const { syncFigures, selectRing, people } = (() => {
     ];
     if (role === 'sword') parts.push(S(0.031, STEEL, 0, 0.002, 0, 1, 0.75, 1), C(0.019, 0.018, 0.026, 6, IRON, 0, -0.07, 0));
     if (role === 'archer') parts.push(C(0.019, 0.018, 0.028, 6, LEATHER, 0, -0.069, 0));
-    if (role === 'enemy') parts.push(S(0.03, '#8b6b4a', 0, 0.004, 0, 1, 0.8, 1), C(0.019, 0.018, 0.022, 6, IRON, 0, -0.07, 0));
+    if (role === 'enemy') parts.push(C(0.021, 0.02, 0.026, 6, '#e6dcc2', 0, -0.066, 0));
     return parts;
   });
 
@@ -127,16 +127,16 @@ const { syncFigures, selectRing, people } = (() => {
         parts.push(B(0.005, 0.034, 0.005, WOOD, x, y, -0.07, 0, 0, 0.45), B(0.013, 0.016, 0.004, '#f8fafc', x - 0.007, y + 0.016, -0.07, 0, 0, 0.45));
       }
     } else if (role === 'enemy') {
+      // Vadderad jacka: lång, svart, med benvita stickningar och brett bälte
+      parts.push(C(0.058, 0.074, 0.05, 8, '#26282c', 0, -0.022, 0), C(0.0745, 0.0755, 0.008, 8, '#e6dcc2', 0, -0.046, 0), C(0.0585, 0.0595, 0.022, 8, '#7a4a24', 0, 0.026, 0));
+      for (const x of [-0.026, 0, 0.026]) parts.push(B(0.005, 0.085, 0.005, '#e6dcc2', x, 0.076, 0.05 - Math.abs(x) * 0.25, -0.1));
+      for (const h of [0.056, 0.084]) parts.push(C(0.0535 - h * 0.09, 0.0545 - h * 0.09, 0.004, 8, '#4a4d52', 0, h, 0)); // vaddens sömmar
       parts.push(
-        B(0.016, 0.145, 0.008, LEATHER, 0, 0.064, 0.054, -0.08, 0, 0.7),
-        B(0.016, 0.145, 0.008, LEATHER, 0, 0.064, 0.055, -0.08, 0, -0.7),
-        S(0.016, '#a3a9b3', 0, 0.065, 0.062, 1, 1, 0.5),
-        B(0.1, 0.13, 0.012, '#2a1515', 0, 0.045, -0.062, 0.14)    // slängkappa
+        B(0.026, 0.02, 0.008, '#c9ccd0', 0, 0.026, 0.06), B(0.014, 0.01, 0.01, '#7a4a24', 0, 0.026, 0.061),
+        S(0.022, LEATHER, -0.058, 0.004, 0.02), S(0.007, GOLD, -0.066, 0.008, 0.038),              // penningpung
+        B(0.012, 0.06, 0.014, DARKWOOD, 0.058, -0.002, 0.026, 0.25), B(0.022, 0.007, 0.01, IRON, 0.058, 0.03, 0.034), // dolk
+        C(0.03, 0.03, 0.012, 8, '#cbb98a', 0.02, 0.008, -0.066, Math.PI / 2), C(0.014, 0.014, 0.014, 8, '#26282c', 0.02, 0.008, -0.067, Math.PI / 2) // reprulle
       );
-      for (const [x, z, r] of [[-0.044, 0.002, 0.032], [0.044, 0.002, 0.032], [0, -0.034, 0.035], [-0.026, 0.024, 0.022], [0.026, 0.024, 0.022]]) {
-        parts.push(S(r, '#9b7b56', x, 0.11, z, 1, 0.75, 1));      // päls över axlarna
-      }
-      parts.push(B(0.024, 0.034, 0.012, '#e7e0cf', 0, 0.006, 0.065));
     } else if (role === 'v0') {
       parts.push(
         B(0.016, 0.09, 0.008, '#4d6b8f', -0.022, 0.078, 0.052, -0.1),
@@ -210,23 +210,25 @@ const { syncFigures, selectRing, people } = (() => {
         B(0.007, 0.07, 0.018, '#f43f5e', 0.042, y + 0.072, -0.02, -0.6, 0, -0.25)
       );
     } else if (role === 'enemy') {
-      parts.push(
-        D(0.056, '#4b525c', 0, y + 0.017, -0.003, 1, 0.9, 1),
-        C(0.058, 0.058, 0.014, 8, '#2f343b', 0, y + 0.021, -0.003),
-        B(0.012, 0.03, 0.008, '#2f343b', 0, y + 0.007, 0.054),
-        B(0.026, 0.008, 0.008, '#2b1206', -0.018, y + 0.013, 0.048, 0, 0, -0.35),
-        B(0.026, 0.008, 0.008, '#2b1206', 0.018, y + 0.013, 0.048, 0, 0, 0.35),
-        S(0.038, hair, 0, y - 0.034, 0.028, 1.2, 1.15, 0.75),
-        K(0.017, 0.05, 5, hair, -0.018, y - 0.072, 0.032, Math.PI),
-        K(0.017, 0.05, 5, hair, 0.018, y - 0.072, 0.032, Math.PI),
-        S(0.045, hair, 0, y - 0.004, -0.022, 1.15, 1.05, 1)
-      );
-      for (const s of [-1, 1]) {
-        parts.push(
-          C(0.012, 0.018, 0.045, 6, '#d6ccb4', s * 0.065, y + 0.036, 0, 0, 0, -s * 1.15),
-          K(0.012, 0.048, 6, '#f5f0e0', s * 0.088, y + 0.065, 0, 0, 0, -s * 0.35)
+      const COWL = ['#2f4f4a', '#2f4f4a', '#e6dcc2', '#2f4f4a'][variant];
+      // Struthätta runt hals och axlar
+      parts.push(C(0.05, 0.078, 0.036, 8, COWL, 0, y - 0.06, -0.002));
+      if (variant === 1 || variant === 3) {
+        parts.push(S(0.056, COWL, 0, y + 0.008, -0.014, 1.04, 1.08, 1, 1), K(0.022, 0.11, 6, COWL, 0, y + 0.012, -0.088, -2.1));
+      } else hairBack();
+      if (variant === 0 || variant === 3) parts.push( // järnhatt med brett brätte
+        C(0.056, 0.092, 0.018, 12, '#8d959e', 0, y + 0.03, -0.002),
+        C(0.0925, 0.0925, 0.005, 12, '#6b7280', 0, y + 0.021, -0.002),
+        C(0.0575, 0.0575, 0.01, 12, LEATHER, 0, y + 0.042, -0.002),
+        B(0.005, 0.05, 0.008, LEATHER, -0.044, y - 0.012, 0.02), B(0.005, 0.05, 0.008, LEATHER, 0.044, y - 0.012, 0.02),
+        D(0.056, '#a3abb4', 0, y + 0.034, -0.002, 1, 0.9, 1)
         );
-      }
+      if (variant === 2) parts.push( // knuten duk
+        S(0.052, COWL, 0, y + 0.02, -0.008, 1.04, 0.86, 1.02, 1), K(0.016, 0.05, 5, COWL, 0.014, y + 0.002, -0.066, -2.3),
+        C(0.0545, 0.0545, 0.009, 10, '#26282c', 0, y + 0.024, -0.006),
+        B(0.022, 0.018, 0.006, '#1c1713', 0.017, y + 0.003, 0.049), B(0.05, 0.005, 0.005, '#1c1713', 0.012, y + 0.013, 0.047, 0, 0, 0.25)); // lapp för ögat
+      if (variant === 1) parts.push(S(0.03, '#e6dcc2', 0, y - 0.028, 0.026, 1.2, 0.8, 0.8)); // halsduk för munnen
+      if (variant !== 1) beard(hair, variant === 2 ? 1.2 : 1);
     } else if (role === 'v0') {
       hairBack();
       parts.push(
@@ -313,12 +315,13 @@ const { syncFigures, selectRing, people } = (() => {
       B(0.008, 0.135, 0.023, STEEL, 0, 0.094, 0),
       K(0.0125, 0.032, 4, STEEL, 0, 0.177, 0)
     ],
-    waraxe: () => [
-      shaft(-0.05, 0.205, DARKWOOD, 0.0085),
-      B(0.018, 0.034, 0.042, IRON, 0, 0.172, 0.02),
-      B(0.011, 0.088, 0.027, '#cbd5e1', 0, 0.17, 0.052),
-      K(0.01, 0.035, 5, IRON, 0, 0.172, -0.022, -Math.PI / 2),
-      K(0.009, 0.026, 5, IRON, 0, 0.216, 0)
+    falchion: () => [
+      shaft(-0.022, 0.018, DARKWOOD, 0.008), B(0.015, 0.011, 0.05, IRON, 0, 0.022, 0),
+      B(0.008, 0.08, 0.022, STEEL, 0, 0.066, 0), B(0.008, 0.062, 0.034, STEEL, 0, 0.13, 0.005), B(0.008, 0.026, 0.018, STEEL, 0, 0.168, 0.012, 0.5)
+    ],
+    boathook: () => [
+      shaft(-0.13, 0.26, '#8a5a2b', 0.008), K(0.014, 0.06, 4, STEEL, 0, 0.288, 0),
+      B(0.055, 0.013, 0.011, IRON, -0.026, 0.235, 0), B(0.013, 0.05, 0.011, IRON, -0.05, 0.215, 0)
     ],
     axe: () => [
       shaft(-0.04, 0.17),
@@ -382,12 +385,9 @@ const { syncFigures, selectRing, people } = (() => {
       B(0.064, 0.014, 0.006, GOLD, 0, 0.018, 0.009)
     ],
     rivalShield: () => OFFHAND.shield('#a82a20'),
-    roundShield: () => [
-      C(0.073, 0.073, 0.01, 12, DARKWOOD, 0, 0, -0.002, Math.PI / 2),
-      C(0.064, 0.064, 0.012, 12, '#b91c1c', 0, 0, 0.002, Math.PI / 2),
-      B(0.019, 0.125, 0.005, '#e7e0cf', 0, 0, 0.009),
-      B(0.125, 0.019, 0.005, '#e7e0cf', 0, 0, 0.009),
-      S(0.022, '#9aa2ad', 0, 0, 0.012, 1, 1, 0.7)
+    buckler: () => [
+      C(0.052, 0.052, 0.012, 12, '#26282c', 0, 0, 0, Math.PI / 2), C(0.054, 0.054, 0.006, 12, '#8d959e', 0, 0, -0.004, Math.PI / 2),
+      B(0.1, 0.016, 0.004, '#e6dcc2', 0, 0, 0.008), ...[0, 1, 2, 3, 4, 5].map(i => S(0.0055, '#c9ccd0', Math.cos(i * 1.047 + 0.52) * 0.042, Math.sin(i * 1.047 + 0.52) * 0.042, 0.007)), S(0.02, '#a3abb4', 0, 0, 0.012, 1, 1, 0.8)
     ],
     bow: () => [...bowLimbs(), B(0.0035, 0.152, 0.0035, '#f1f5f9', 0, 0, -0.047)],
     // Spänd båge med pil på strängen
@@ -525,8 +525,8 @@ const { syncFigures, selectRing, people } = (() => {
     parent.add(m);
     return m;
   }
-  const TOOL_OF = { sword: 'sword', enemy: 'waraxe', v0: 'hoe', v2: 'spear', v3: 'peel', v5: 'shovel', v6: 'axe', v7: 'pick', tavern: 'mug', fisher: 'rod', herder: 'crook' };
-  const OFF_OF = { sword: 'shield', archer: 'bow', enemy: 'roundShield' };
+  const TOOL_OF = { sword: 'sword', v0: 'hoe', v2: 'spear', v3: 'peel', v5: 'shovel', v6: 'axe', v7: 'pick', tavern: 'mug', fisher: 'rod', herder: 'crook' };
+  const OFF_OF = { sword: 'shield', archer: 'bow' };
 
   function makePerson(look) {
     const { role, variant } = look;
@@ -558,9 +558,10 @@ const { syncFigures, selectRing, people } = (() => {
       return leg;
     });
 
-    const toolName = TOOL_OF[role];
+    // Vitaliebröderna har huggare och bucklare, eller änterhake
+    const toolName = role === 'enemy' ? (variant % 2 ? 'boathook' : 'falchion') : TOOL_OF[role];
     const tool = toolName ? part(armR, shape(`tool-${toolName}`, TOOLS[toolName]), 0, HAND, 0) : null;
-    const offName = look.rival && role === 'sword' ? 'rivalShield' : OFF_OF[role];
+    const offName = look.rival && role === 'sword' ? 'rivalShield' : (role === 'enemy' ? (variant % 2 ? null : 'buckler') : OFF_OF[role]);
     let off = null;
     if (offName) {
       // Skölden sitter strax utanför handen så att den inte skär genom armen
@@ -1100,7 +1101,7 @@ const { syncFigures, selectRing, people } = (() => {
 
     const at = drawPos(e);
     const walking = Boolean(e.md && e.mt < e.md);
-    // Vikingen kliver fram mot soldaten den slåss med (se MELEE_STEP)
+    // Sjörövaren kliver fram mot soldaten den slåss med (se MELEE_STEP)
     const foe = walking ? null : state.units.find(u => tileGap(u, e) <= 1);
     const lunge = foe ? MELEE_STEP : 0;
     travel(rec, at.x + 0.5 + (foe ? (foe.x - e.x) * lunge : 0), at.y + 0.5 + (foe ? (foe.y - e.y) * lunge : 0), walking, ENEMY_SIZE);
@@ -1118,7 +1119,7 @@ const { syncFigures, selectRing, people } = (() => {
     Object.assign(P, REST);
     const seed = variant * 2.1 + 1;
     idlePose(figureTime, seed);
-    // Hotfull hållning: bredbent, framåtlutad, yxan redo
+    // Hotfull hållning: bredbent, framåtlutad, vapnet redo
     P.lean = 0.14;
     P.legR = 0.16; P.legL = -0.16;
     P.aRx = -0.55; P.aRz = -0.4; P.tool = 0.35;

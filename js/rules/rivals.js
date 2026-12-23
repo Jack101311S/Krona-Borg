@@ -6,7 +6,7 @@ const RIVAL = {
   version: 1,
   maxUnits: CONFIG.raids.shipCrew * CONFIG.raids.maxShips, // så många som får plats på skeppen
   missions: ['led', 'loot', 'burn', 'kidnap', 'castle'], // led: anfallaren styr själv (landing.js). Datorn väljer bland de andra.
-  calmTurns: 4,     // så många dagar fritt från vikingar som måste finnas kvar när soldaterna landstiger
+  calmTurns: 4,     // så många dagar fritt från sjörövare som måste finnas kvar när soldaterna landstiger
   maxLoot: 400,     // tak per vara i ett svarsbrev
   nameLength: 32
 };
@@ -117,7 +117,7 @@ function receiveRivalReport(letter) {
 }
 
 /* --- Den som anfalls --- */
-// Tar emot ett brev om en räd. Skeppen syns så snart inga vikingar är i vägen.
+// Tar emot ett brev om en räd. Skeppen syns så snart inga sjörövare är i vägen.
 function receiveRivalRaid(letter) {
   const id = cleanId(letter?.id);
   if (letter?.v !== RIVAL.version || letter.kind !== 'raid' || !id) return false;
