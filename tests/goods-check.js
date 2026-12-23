@@ -248,6 +248,15 @@ const THREE_DIR = process.env.THREE_DIR || '';
       run(120, () => { for (const v of villagers) if (v.trip?.src === 'store' && v.trip.dst === 'store' && !moves.includes(v.trip)) moves.push(v.trip); });
       check('när det är jämnt slutar Teamstern flytta fram och tillbaka', moves.length <= 2, moves.length);
 
+      // Ett påbörjat utjämnande görs klart: det stannar inte så fort skillnaden är mindre än den som satte igång det
+      west.stock = { bread: 120 };
+      east.stock = {};
+      shop.shelf = { bread: 60 };
+      at(0, 0).building.stock.bread = 40;
+      state.bread = 160;
+      run(400);
+      check('Teamstern gör klart när den börjat jämna ut', west.stock.bread - east.stock.bread <= 20, `${west.stock.bread} i väster, ${east.stock.bread} i öster`);
+
       // Släpkärra
       state.wood = 60;
       state.gold = 60;

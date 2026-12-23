@@ -20,7 +20,8 @@ const HORSE_PAIR = 2;                          // ett nytt stall har ett par, oc
 const FOAL_DAYS = 8;                           // ett föl per årstid om hästarna får både vete och äpplen
 const HORSE_FEED = { wheat: 0.8, apples: 0.4 }; // per häst och dag före OUTPUT
 const HORSE_CRIB = { wheat: 3, apples: 2 };    // foder per hästplats som hämtas hem i förväg
-const LEVEL_GAP = 0.25;                        // så olika fulla får två lager vara innan Teamstern jämnar ut
+const LEVEL_GAP = 0.25;                        // så olika fulla får två lager vara innan Teamstern börjar jämna ut
+const evening = new WeakMap();                 // lager -> varor som håller på att jämnas ut dit, tills det är jämnt
 
 const herdOf = b => (b.herd = b.herd || { horse: b.type === 'stable' ? HORSE_PAIR : 0 });
 const horsesIn = b => b.herd?.horse || 0;
@@ -162,7 +163,8 @@ function planTeam(v, size) {
       for (const p of from) add(h, 'out', p, 'store', key, Math.min(n - (going[id(h, key)] || 0), room(p, key)), 1.3);
     }
   }
-  // Mellan lager
+  // Mellan lager. Utan minnet av vad som är påbörjat stannar det vid LEVEL_GAP, och ett lager kan bli stående nästan tomt.
+  const uneven = new Map(from.map(q => [q.b, new Set()]));
   for (const key of STOCK_KEYS) {
     for (const p of from) {
       const cap = capIn(p.b, key), have = lying(p, key);
@@ -179,10 +181,13 @@ function planTeam(v, size) {
         const there = capTo - room(q, key);
         const gap = have / cap - there / capTo;
         const n = (have * capTo - there * cap) / (cap + capTo); // så mycket att de blir lika fulla
-        if (gap > LEVEL_GAP && n >= 5) add(p, 'store', q, 'store', key, n, gap);
+        if (n < 5 || (gap <= LEVEL_GAP && !evening.get(q.b)?.has(key))) continue;
+        add(p, 'store', q, 'store', key, n, gap);
+        uneven.get(q.b).add(key);
       }
     }
   }
+  for (const [b, keys] of uneven) evening.set(b, keys);
   let best = null, bestScore = 0;
   for (const { a, src, b, dst, goods } of tours.values()) {
     goods.sort((x, y) => y.worth - x.worth);
