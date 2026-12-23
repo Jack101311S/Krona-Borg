@@ -54,13 +54,18 @@ function drawLongship(hull, crew) {
     const x = -0.68 + i * 0.22;
     if (Math.abs(x) > 0.08) box(g, 0.05, 0.02, halfAt(x) * 1.75, tone(WOOD_LIGHT, i % 2 ? 0.03 : 0), x, 0.1);
   }
+  const man = (x, y, z, ...look) => {
+    const p = group3(men, x, y, z);
+    p.scale.setScalar(LIFE_SCALE);
+    oarsman(p, 0, 0, 0, ...look);
+  };
   const tunics = ['#6d4a3a', '#4c5b46', '#7b3328', '#3f4c5e'];
   for (let i = 0; i < 6; i++) for (const n of [0, 1]) {
     const x = -0.62 + i * 0.22 + n * 0.02;
-    if (Math.abs(x) > 0.09) oarsman(men, x, 0.085, n ? 0.12 : -0.12, tunics[(i * 3 + n) % 4], (i + n) % 2 === 1);
+    if (Math.abs(x) > 0.09) man(x, 0.085, n ? 0.12 : -0.12, tunics[(i * 3 + n) % 4], (i + n) % 2 === 1);
   }
-  oarsman(men, -0.93, 0.14, 0, '#8c2f25', true);
-  oarsman(men, 0.86, 0.13, 0, '#33415a', true);
+  man(-0.93, 0.14, 0, '#8c2f25', true);
+  man(0.86, 0.13, 0, '#33415a', true);
   strut(g, -0.9, 0.34, 0.13, -1, -0.1, 0.24, 0.02, OAK); // styråran
   // Mast, segel och rep
   cyl(g, 0.017, 0.028, 1.24, BEAM, 0, 0.04, 0, 8);

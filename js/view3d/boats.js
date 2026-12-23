@@ -7,6 +7,7 @@ const ropeOn = g => (...ends) => strut(g, ...ends, 0.006, ROPEC);
 // Skepparen, roddaren eller soldaten. kit: 'helmet', 'hat' eller bart hår
 function sailor(p, x, y, z, tunic, kit, turn = 0) {
   const g = group3(p, x, y, z, turn);
+  g.scale.setScalar(LIFE_SCALE);
   cyl(g, 0.03, 0.044, 0.11, tunic, 0, 0, 0, 8);
   cyl(g, 0.039, 0.041, 0.014, '#3d2817', 0, 0.034, 0, 8);
   for (const s of [-1, 1]) strut(g, 0, 0.095, s * 0.032, 0.05, 0.055, s * 0.03, 0.02, tunic);
