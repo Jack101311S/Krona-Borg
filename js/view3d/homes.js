@@ -1,7 +1,7 @@
 'use strict';
-// 3D: bostadshusen (stuga, korsvirkeshus och köpmansgård), mitt emellan by och stad.
+// 3D: bostadshusen (stuga, korsvirkeshus och köpmansgård) och bageri, värdshus, bryggeri och sjukstuga, mitt emellan by och stad.
 // Fasaden står nära gatan (+z), gården ligger bakom och grannarna skiljs av smala gluggar.
-// Måtten är i rutor och modellerna ritar sin egen mark (ownGround). Fyra utseenden av varje, se VARIANTS.
+// Måtten är i rutor och modellerna ritar sin egen mark (ownGround). Bostadshusen har fyra utseenden var, se VARIANTS.
 {
   const LIME = '#efe6d2',
     OCHRE = '#dba552',
@@ -834,7 +834,353 @@
   MODELS.house = cottage;
   MODELS.townhouse = (g, anim, mask, v = 0) => TOWNHOUSES[v](g, anim);
   MODELS.manor = (g, anim, mask, v = 0) => MANORS[v](g, anim);
+
+  // ---------- Husen längs gatan ----------
+  const PEACH = '#e8b98a',
+    INN = '#4c6a92',
+    COPPER2 = '#d98545',
+    HOT = '#ff7a1a',
+    AWN = ['#c4452f', '#f6f1e2'];
+  function pretzelSign(g, x, y, z) {
+    const r = geo('pretzel', () => new THREE.TorusGeometry(0.043, 0.016, 5, 9));
+    mesh(g, r, '#e89a30', x - 0.026, y, z).scale.setScalar(0.8);
+    mesh(g, r, '#e89a30', x + 0.026, y, z).scale.setScalar(0.8);
+    strut(g, x - 0.03, y - 0.03, z, x + 0.03, y - 0.055, z, 0.018, '#e89a30');
+    strut(g, x + 0.03, y - 0.03, z, x - 0.03, y - 0.055, z, 0.018, '#e89a30');
+  }
+  function keg(g, x, y, z, len = 0.15, r = 0.046) {
+    disc(g, r, len, WOOD_LIGHT, x, y, z, 10);
+    disc(g, r * 0.8, len + 0.006, BEAM, x, y, z, 10);
+    for (const s of [-1, 1]) disc(g, r * 1.05, 0.012, IRON, x, y, z + s * len * 0.34, 10);
+  }
+  function herb(g, x, z, c, n = 4) {
+    box(g, 0.2, 0.03, 0.1, '#7d5128', x, 0.012, z);
+    for (let i = 0; i < n; i++) {
+      tag(cone(g, 0.018, 0.06, '#5fa83c', x - 0.07 + i * 0.047, 0.04, z + ((i % 2) - 0.5) * 0.03, 5), { snow: 0.6 });
+      box(g, 0.014, 0.014, 0.014, c, x - 0.07 + i * 0.047, 0.095, z + ((i % 2) - 0.5) * 0.03);
+    }
+  }
+  // Bageri: gavelhus med disk under markis och den murade ugnen i gluggen mot grannen
+  MODELS.bakery = (g, anim) => {
+    plot(g, 1, 1);
+    const B = -0.18,
+      F = 0.36,
+      x = -0.14,
+      w = 0.66;
+    const y = storeys(g, x, w, B, F, [0.36], PEACH);
+    tiles(g, x, w, B, F, y, 0.42, TILE, PEACH, true);
+    gableWork(g, x, w - 0.06, y, 0.42, F);
+    gableWork(g, x, w - 0.06, y, 0.42, B);
+    panes(g, x, y + 0.1, F, 1, 0, { shut: '#3f6f5a', glow: 0.5 });
+    door(g, x - 0.2, F);
+    panes(g, x - 0.33, 0.16, 0.1, 1, 0, { ry: -Math.PI / 2 });
+    panes(g, x, 0.15, B, 2, 0.28, { ry: Math.PI });
+    // Butiksluckan: varmt ljus, brödhyllor och disk under randig markis
+    box(g, 0.3, 0.18, 0.012, TIMBER, x + 0.1, 0.115, F);
+    tag(box(g, 0.27, 0.15, 0.016, '#f0b95a', x + 0.1, 0.13, F), { glow: 0.6 });
+    for (let r = 0; r < 2; r++) {
+      box(g, 0.26, 0.01, 0.03, WOOD, x + 0.1, 0.175 + r * 0.05, F + 0.008);
+      if (!r) for (let i = 0; i < 5; i++) box(g, 0.034, 0.022, 0.024, i % 2 ? '#d58a2e' : '#b8701f', x - 0.01 + i * 0.054, 0.185, F + 0.014);
+    }
+    box(g, 0.34, 0.024, 0.11, WOOD_LIGHT, x + 0.1, 0.12, F + 0.05);
+    for (const s of [-1, 1]) {
+      box(g, 0.02, 0.115, 0.02, WOOD, x + 0.1 + s * 0.145, 0.006, F + 0.085);
+      strut(g, x + 0.1 + s * 0.17, 0.25, F + 0.01, x + 0.1 + s * 0.17, 0.3, F + 0.12, 0.01, IRON);
+    }
+    for (let i = 0; i < 6; i++) {
+      tag(cbox(g, 0.058, 0.014, 0.15, AWN[i % 2], x - 0.045 + i * 0.058, 0.315, F + 0.06), { snow: 0.8 }).rotation.x = 0.45;
+      box(g, 0.05, 0.026, 0.008, AWN[i % 2], x - 0.045 + i * 0.058, 0.258, F + 0.128);
+    }
+    for (let i = 0; i < 3; i++) ball(g, 0.03, ['#eeb04a', '#d58a2e', '#e3a03c'][i], x - 0.02 + i * 0.062, 0.158, F + 0.05).scale.set(1.1, 0.75, 0.95);
+    cyl(g, 0.036, 0.03, 0.03, '#b98a4e', x + 0.21, 0.144, F + 0.05, 8);
+    for (let i = 0; i < 3; i++) strut(g, x + 0.2 + i * 0.01, 0.16, F + 0.05, x + 0.185 + i * 0.024, 0.225, F + 0.045, 0.014, '#d99a3c');
+    box(g, 0.012, 0.012, 0.1, IRON, x - 0.29, 0.36, F + 0.05);
+    box(g, 0.006, 0.03, 0.006, IRON, x - 0.29, 0.335, F + 0.085);
+    pretzelSign(g, x - 0.29, 0.295, F + 0.085);
+    // Ugnen i gluggen
+    box(g, 0.29, 0.13, 0.4, STONE_MID, 0.345, 0, 0.1);
+    blocks(g, 0.29, 0.12, 0.4, 0, 0.345, 0.1, STONE_MID, 10, 31);
+    lathe(
+      g,
+      [
+        [0.14, 0],
+        [0.13, 0.07],
+        [0.09, 0.13],
+        [0, 0.165]
+      ],
+      '#d98a5c',
+      0.345,
+      0.13,
+      0.12,
+      10
+    );
+    cyl(g, 0.144, 0.146, 0.02, '#b4623c', 0.345, 0.13, 0.12, 10);
+    box(g, 0.15, 0.11, 0.05, '#a8532f', 0.345, 0.13, 0.235);
+    tag(box(g, 0.1, 0.075, 0.02, HOT, 0.345, 0.138, 0.257), { glow: 1.5 });
+    box(g, 0.18, 0.022, 0.07, STONE_LIGHT, 0.345, 0.116, 0.285);
+    anim.flames.push({ x: 0.345, y: 0.16, z: 0.275, size: 1 });
+    stack(g, anim, 0.345, 0.2, -0.04, 0.62, CHIM);
+    strut(g, 0.47, 0.02, 0.37, 0.455, 0.4, 0.25, 0.014, WOOD_LIGHT);
+    box(g, 0.055, 0.075, 0.012, WOOD_LIGHT, 0.455, 0.36, 0.255);
+    // Gården: vete, ved och mjölsäckar
+    shed(g, -0.24, -0.36);
+    logPile(g, 0.35, 0.01, -0.34, 0.2);
+    sackAt(g, 0.02, -0.3);
+    sackAt(g, 0.1, -0.35, '#d3c090');
+    sackAt(g, 0.07, -0.25);
+    barrel(g, 0.18, -0.42, 0.012, 0.8);
+    bush(g, -0.45, F + 0.05, 0.035);
+  };
+  // Värdshus: stenbotten, utkragad övervåning, blått tak och tunnskjul
+  MODELS.tavern = (g, anim) => {
+    plot(g, 1, 1);
+    const B = -0.18,
+      F = 0.36,
+      x = -0.08,
+      w = 0.74,
+      lit = { glow: 0.8 };
+    box(g, w - 0.02, 0.34, F - B - 0.05, STONE_MID, x, 0, (F - 0.05 + B) / 2);
+    box(g, w, 0.05, F - B - 0.03, STONE_DARK, x, 0, (F - 0.05 + B) / 2);
+    blocks(g, w - 0.02, 0.28, F - B - 0.05, 0.05, x, (F - 0.05 + B) / 2, STONE_MID, 18, 51);
+    const p = group3(g, 0, 0.34);
+    const y = 0.28;
+    timberStorey(p, w - 0.012, y, F - B, 0, x, (F + B) / 2, LIME, TIMBER);
+    for (const z of [F, B]) studRow(p, x - w / 2 + 0.1, x + w / 2 - 0.1, 4, 0, y, z, false, TIMBER);
+    box(p, w + 0.01, 0.03, F - B + 0.02, TIMBER, x, -0.015, (F + B) / 2);
+    for (let i = 0; i < 7; i++) box(p, 0.026, 0.03, 0.06, WOOD_LIGHT, x - w / 2 + 0.05 + (i * (w - 0.1)) / 6, -0.042, F - 0.02);
+    tiles(p, x, w, B, F, y, 0.46, INN, LIME, true);
+    gableWork(p, x, w - 0.06, y, 0.46, F);
+    gableWork(p, x, w - 0.06, y, 0.46, B);
+    panes(p, x, 0.09, F, 3, 0.22, { ...lit, h: 0.12, shut: '#8f3b2f', box: true });
+    panes(p, x, y + 0.11, F, 1, 0, lit);
+    for (const z of [0, 0.2]) panes(p, x - w / 2 + 0.004, 0.09, z, 1, 0, { ry: -Math.PI / 2, ...lit, h: 0.12 });
+    panes(p, x, 0.09, B, 3, 0.2, { ry: Math.PI });
+    gate(g, x, 0.012, F - 0.05, 0.17, 0.17, STONE_LIGHT);
+    box(g, 0.27, 0.022, 0.07, STONE_MID, x, 0.01, F - 0.02);
+    for (const s of [-1, 1]) {
+      panes(g, x + s * 0.25, 0.14, F - 0.05, 1, 0, { ...lit, w: 0.1, h: 0.11 });
+      lamp(g, x + s * 0.135, 0.17, F - 0.05);
+    }
+    // Tunnskjulet i gluggen
+    for (let i = 0; i < 3; i++) tag(cbox(g, 0.2, 0.024, 0.135, tone(INN, i % 2 ? -0.03 : -0.07), 0.4, 0.285, -0.1 + i * 0.14), { snow: 0.9 }).rotation.z = -0.3;
+    for (const z of [-0.14, 0.24]) box(g, 0.026, 0.25, 0.026, WOOD, 0.478, 0, z);
+    for (const z of [0.17, 0.0])
+      for (const [a, b] of [
+        [0.355, 0.06],
+        [0.445, 0.06],
+        [0.4, 0.143]
+      ])
+        keg(g, a, b, z, 0.14, 0.042);
+    // Skylten hänger från hörnstolpen, fri från fönstren: en guldkrus på rund träskiva
+    box(g, 0.19, 0.02, 0.02, IRON, x + w / 2 + 0.075, 0.6, F - 0.03);
+    strut(g, x + w / 2, 0.5, F - 0.03, x + w / 2 + 0.1, 0.6, F - 0.03, 0.014, IRON);
+    const sign = mover(g, 'swing', x + w / 2 + 0.105, 0.6, F - 0.03);
+    for (const s of [-0.03, 0.03]) box(sign, 0.007, 0.04, 0.007, IRON, s, -0.04);
+    disc(sign, 0.078, 0.018, '#4a2a12', 0, -0.105, 0, 14);
+    disc(sign, 0.067, 0.024, '#2f4a6e', 0, -0.105, 0, 14);
+    box(sign, 0.052, 0.058, 0.034, GOLD, -0.008, -0.14);
+    box(sign, 0.06, 0.02, 0.038, '#fff8e8', -0.008, -0.084);
+    for (const [a, b, c, d] of [
+      [0.03, 0.01, -0.1, 0.024],
+      [0.03, 0.01, -0.132, 0.024],
+      [0.04, 0.034, -0.132, 0.01]
+    ])
+      box(sign, d, b, 0.03, GOLD, a, c);
+    // Långbord med krus på gatan, trädgård bakom
+    seat(g, -0.31, F + 0.105, 0.2);
+    box(g, 0.2, 0.018, 0.06, WOOD_LIGHT, -0.31, 0.09, F + 0.045);
+    for (const s of [-1, 1]) box(g, 0.018, 0.09, 0.05, WOOD, -0.31 + s * 0.075, 0.006, F + 0.045);
+    for (let i = 0; i < 3; i++) cyl(g, 0.013, 0.013, 0.03, GOLD, -0.36 + i * 0.05, 0.108, F + 0.035 + (i % 2) * 0.02, 6);
+    barrel(g, 0.17, F + 0.06, 0.012, 0.85);
+    parkTree(g, -0.3, -0.35, 0.75);
+    apples(g, -0.3, -0.35, 0.75);
+    for (const [a, b] of [
+      [0.0, -0.34],
+      [0.24, -0.36]
+    ]) {
+      cyl(g, 0.065, 0.065, 0.016, WOOD_LIGHT, a, 0.085, b, 9);
+      cyl(g, 0.016, 0.024, 0.08, WOOD, a, 0.006, b, 5);
+      for (const s of [-1, 1]) cyl(g, 0.024, 0.028, 0.05, BEAM, a + s * 0.095, 0.01, b, 6);
+    }
+    stack(g, anim, x + 0.12, 0.8, -0.02, 0.36);
+  };
+  // Bryggeri: halva huset är öppet mot gatan med kopparkitteln över elden
+  MODELS.brewery = (g, anim) => {
+    plot(g, 1, 1);
+    const B = -0.2,
+      F = 0.36,
+      z0 = (F + B) / 2;
+    storeys(g, -0.24, 0.44, B, F, [0.42], OCHRE);
+    box(g, 0.94, 0.05, F - B, OCHRE, 0, 0.4, z0);
+    // Brygghallen är öppen mot gatan: vägg bak och på sidan, stenlagt golv
+    box(g, 0.5, 0.42, 0.04, OCHRE, 0.22, 0, B + 0.02);
+    studRow(g, 0.06, 0.42, 3, 0.03, 0.38, B, false, TIMBER);
+    box(g, 0.04, 0.42, F - B - 0.04, OCHRE, 0.445, 0, z0 - 0.02);
+    studRow(g, B + 0.08, F - 0.12, 3, 0.02, 0.38, 0.467, true, TIMBER);
+    box(g, 0.44, 0.018, F - B - 0.04, COBBLE, 0.22, 0, z0);
+    for (let i = 0; i < 12; i++)
+      box(g, 0.08, 0.006, 0.07, i % 3 ? '#c9c3b2' : '#9d9686', 0.06 + (i % 4) * 0.105, 0.017, -0.06 + Math.floor(i / 4) * 0.15).rotation.y = ((i % 5) - 2) * 0.12;
+    for (const x of [0.02, 0.44]) {
+      box(g, 0.045, 0.44, 0.045, TIMBER, x, 0, F - 0.02);
+      strut(g, x, 0.3, F - 0.02, x + (x < 0.2 ? 0.1 : -0.1), 0.42, F - 0.02, 0.026, TIMBER);
+    }
+    box(g, 0.5, 0.045, 0.05, TIMBER, 0.22, 0.41, F - 0.02);
+    tiles(g, 0, 0.96, B, F, 0.44, 0.34, TILE, OCHRE);
+    // Lanterninen släpper ut ångan
+    box(g, 0.36, 0.1, 0.13, DARK, 0, 0.72, z0);
+    for (let i = 0; i < 7; i++) for (const s of [-1, 1]) box(g, 0.02, 0.1, 0.012, TIMBER, -0.168 + i * 0.056, 0.72, z0 + s * 0.068);
+    bigRoof(g, 0.42, 0.18, 0.1, 0.82, TILE2, TIMBER, 0, z0, { over: 0.03, end: 0, t: 0.03 });
+    anim.smoke.push({ x: 0, y: 0.86, z: z0 + 0.1, size: 0.8 });
+    gate(g, -0.24, 0.012, F, 0.2, 0.18, STONE_LIGHT);
+    lamp(g, -0.09, 0.24, F);
+    panes(g, -0.24, 0.16, B, 2, 0.2, { ry: Math.PI });
+    panes(g, -0.463, 0.17, z0, 1, 0, { ry: -Math.PI / 2 });
+    // Kopparkitteln på sin murade eldstad
+    cyl(g, 0.14, 0.15, 0.1, STONE_DARK, 0.23, 0.015, 0.2, 10);
+    for (let i = 0; i < 5; i++)
+      box(
+        g,
+        0.06,
+        0.03,
+        0.012,
+        i % 2 ? STONE_MID : '#8a8e8c',
+        0.23 + Math.sin(i * 1.1 - 2.2) * 0.145,
+        0.03 + (i % 2) * 0.04,
+        0.2 + Math.cos(i * 1.1 - 2.2) * 0.145
+      ).rotation.y = i * 1.1 - 2.2;
+    tag(box(g, 0.09, 0.06, 0.02, HOT, 0.23, 0.022, 0.345), { glow: 1.5 });
+    box(g, 0.12, 0.014, 0.03, STONE_LIGHT, 0.23, 0.084, 0.345);
+    anim.flames.push({ x: 0.23, y: 0.04, z: 0.36, size: 0.9 });
+    lathe(
+      g,
+      [
+        [0.12, 0],
+        [0.135, 0.06],
+        [0.11, 0.14],
+        [0.045, 0.19],
+        [0.035, 0.24]
+      ],
+      COPPER2,
+      0.23,
+      0.115,
+      0.2,
+      12
+    );
+    cyl(g, 0.137, 0.137, 0.014, tone(COPPER2, -0.12), 0.23, 0.17, 0.2, 12);
+    strut(g, 0.23, 0.35, 0.2, 0.36, 0.3, 0.1, 0.03, COPPER2);
+    strut(g, 0.36, 0.31, 0.1, 0.36, 0.12, 0.1, 0.026, COPPER2);
+    cyl(g, 0.07, 0.06, 0.12, WOOD_LIGHT, 0.36, 0.018, 0.08, 10);
+    for (const y of [0.04, 0.1]) cyl(g, 0.074, 0.07, 0.012, IRON, 0.36, y, 0.08, 10);
+    for (let i = 0; i < 2; i++) keg(g, 0.08 + i * 0.09, 0.065, -0.08, 0.14, 0.042);
+    keg(g, 0.125, 0.145, -0.08, 0.14, 0.042);
+    // Humle på stör vid väggen, tunnor och maltsäckar
+    box(g, 0.012, 0.36, 0.012, WOOD, -0.46, 0, F + 0.02);
+    for (let i = 0; i < 7; i++) tag(ball(g, 0.021, i % 2 ? '#8fcf5a' : '#6fb54a', -0.45 + Math.sin(i * 2) * 0.018, 0.05 + i * 0.05, F + 0.03), { snow: 0.5 });
+    barrel(g, -0.06, F + 0.07, 0.012, 0.95);
+    sackAt(g, -0.38, F + 0.08);
+    sackAt(g, -0.3, -0.3, '#d3c090');
+    sackAt(g, -0.21, -0.33);
+    logPile(g, -0.4, 0.01, -0.36, 0.18);
+    parkTree(g, 0.33, -0.36, 0.75);
+    crate(g, 0.05, -0.36, 0.1, 0.012);
+    crate(g, 0.05, -0.36, 0.08, 0.098, 0.8);
+    stack(g, anim, 0.3, 0.6, -0.02, 0.4, CHIM);
+  };
+  // Sjukstuga (2x1): långhus med valvgång, klockstapel och örtagård
+  MODELS.infirmary = (g, anim) => {
+    plot(g, 2, 1);
+    const B = -0.18,
+      F = 0.4,
+      x = -0.28,
+      w = 1.36,
+      G = F - 0.16;
+    box(g, w, 0.69, G - B, LIME, x, 0, (G + B) / 2);
+    box(g, w + 0.01, 0.05, G - B + 0.01, STONE_DARK, x, 0, (G + B) / 2);
+    box(g, w, 0.31, 0.16, LIME, x, 0.38, F - 0.08);
+    box(g, w - 0.02, 0.02, 0.17, COBBLE, x, 0, F - 0.075);
+    // Valvgången
+    for (let i = 0; i < 6; i++) {
+      const u = x - w / 2 + 0.05 + (i * (w - 0.1)) / 5;
+      box(g, 0.062, 0.34, 0.062, STONE_LIGHT, u, 0.02, F - 0.045);
+      box(g, 0.085, 0.04, 0.085, STONE_MID, u, 0.01, F - 0.045);
+      box(g, 0.085, 0.03, 0.085, STONE_MID, u, 0.355, F - 0.045);
+    }
+    for (let i = 0; i < 5; i++) {
+      const u = x - w / 2 + 0.05 + ((i + 0.5) * (w - 0.1)) / 5;
+      for (const [r, c, z] of [
+        [0.118, STONE_LIGHT, F - 0.004],
+        [0.098, DARK, F + 0.002]
+      ])
+        halfVault(g, r, 0.016, c, u, 0.382, z, 0.8).rotation.set(0, Math.PI / 2, -Math.PI / 2);
+    }
+    box(g, w + 0.012, 0.022, 0.012, STONE_LIGHT, x, 0.505, F + 0.003);
+    tiles(g, x, w, B, F, 0.69, 0.35, TILE2, LIME);
+    panes(g, x, 0.54, F, 5, (w - 0.1) / 5, { glow: 0.5, h: 0.075 });
+    for (const y of [0.15, 0.42]) panes(g, x, y, B, 5, 0.25, { ry: Math.PI });
+    for (const y of [0.15, 0.42]) panes(g, x - w / 2 + 0.004, y, 0.03, 1, 0, { ry: -Math.PI / 2 });
+    door(g, x, G, 0.15, 0.18);
+    lamp(g, x + 0.12, 0.19, G);
+    for (const i of [-2, -1, 1, 2]) panes(g, x + i * 0.252, 0.17, G, 1, 0, { glow: i % 2 ? 0.6 : 0 });
+    // Bänk med filt, tvättfat och krycka i valvgången
+    seat(g, x - 0.25, G + 0.05, 0.17);
+    tag(box(g, 0.08, 0.014, 0.052, '#4f78b8', x - 0.28, 0.078, G + 0.05), { snow: 0 });
+    cyl(g, 0.034, 0.026, 0.022, COPPER2, x + 0.25, 0.1, G + 0.05, 9);
+    box(g, 0.07, 0.08, 0.05, WOOD, x + 0.25, 0.02, G + 0.05);
+    // Skylt: vit duk med grönt örtkors
+    box(g, 0.012, 0.012, 0.09, IRON, x + 0.63, 0.61, F + 0.04);
+    tag(box(g, 0.09, 0.11, 0.01, '#f6f1e2', x + 0.63, 0.485, F + 0.075), { snow: 0 });
+    box(g, 0.022, 0.07, 0.016, '#4f8f45', x + 0.63, 0.505, F + 0.075);
+    box(g, 0.062, 0.022, 0.016, '#4f8f45', x + 0.63, 0.532, F + 0.075);
+    // Klockstapeln
+    {
+      const z = 0.11;
+      box(g, 0.18, 0.07, 0.18, LIME, x, 0.95, z);
+      for (const a of [-1, 1]) for (const b of [-1, 1]) box(g, 0.025, 0.18, 0.025, TIMBER, x + a * 0.06, 1.02, z + b * 0.06);
+      cone(g, 0.034, 0.07, GOLD, x, 1.08, z, 8);
+      box(g, 0.13, 0.018, 0.018, TIMBER, x, 1.15, z);
+      const c = cone(g, 0.14, 0.22, SLATEB, x, 1.19, z, 4);
+      c.rotation.y = Math.PI / 4;
+      tag(c, { snow: 0.9 });
+      ball(g, 0.018, GOLD, x, 1.42, z);
+    }
+    // Örtagården bakom låg mur med grind
+    for (const [a, l] of [
+      [0.5, 0.14],
+      [0.84, 0.26]
+    ]) {
+      box(g, l, 0.13, 0.06, LIME, a, 0, F - 0.04);
+      tag(box(g, l + 0.01, 0.025, 0.09, TILE2, a, 0.13, F - 0.04), { snow: 0.9 });
+    }
+    for (let i = 0; i < 3; i++) box(g, 0.036, 0.13, 0.018, '#8a6238', 0.6 + i * 0.045, 0.012, F - 0.04);
+    box(g, 0.13, 0.016, 0.026, WOOD, 0.645, 0.1, F - 0.04);
+    box(g, 0.06, 0.13, 0.72, LIME, 0.95, 0, 0.0);
+    tag(box(g, 0.085, 0.025, 0.72, TILE2, 0.95, 0.13, 0.0), { snow: 0.9 });
+    box(g, 0.09, 0.014, 0.62, COBBLE, 0.68, 0, 0.02);
+    ['#8a5fb0', '#f2c14e', '#f6f1e2'].forEach((c, i) => {
+      herb(g, 0.52, 0.18 - i * 0.15, c);
+    });
+    ['#e88fb0', '#8a5fb0'].forEach((c, i) => herb(g, 0.83, 0.2 - i * 0.15, c));
+    parkTree(g, 0.8, -0.28, 1.1);
+    apples(g, 0.8, -0.28, 1.1);
+    hive(g, 0.5, -0.36);
+    bench(g, 0.62, -0.36);
+    // Lakan på tork och ved på baksidan
+    wash(g, -0.75, -0.35, -0.34);
+    wash(g, -0.3, 0.1, -0.34);
+    logPile(g, 0.26, 0.01, -0.34, 0.18);
+    barrel(g, -0.88, -0.32, 0.012, 0.9);
+    stack(g, anim, x - 0.45, 0.9, 0.02, 0.28, CHIM);
+    stack(g, anim, x + 0.45, 0.9, 0.02, 0.28, CHIM);
+  };
 }
-Object.assign(HEIGHT, { house: 0.95, townhouse: 1.25, manor: 1.45 });
-Object.assign(BUILD_LOOK, { house: { ownGround: true }, townhouse: { ownGround: true }, manor: { ownGround: true } });
+Object.assign(HEIGHT, { house: 0.95, townhouse: 1.25, manor: 1.45, bakery: 0.95, tavern: 1.3, brewery: 1.1, infirmary: 1.5 });
+Object.assign(BUILD_LOOK, {
+  house: { ownGround: true },
+  townhouse: { ownGround: true },
+  manor: { ownGround: true },
+  bakery: { ownGround: true },
+  tavern: { ownGround: true },
+  brewery: { ownGround: true },
+  infirmary: { ownGround: true }
+});
 Object.assign(VARIANTS, { house: 4, townhouse: 4, manor: 4 });

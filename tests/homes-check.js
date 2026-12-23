@@ -1,4 +1,4 @@
-// Kontrollerar bostadshusen i js/view3d/homes.js och att de vänder fasaden mot vägen.
+// Kontrollerar bostadshusen och gatuhusen i js/view3d/homes.js och att de vänder fasaden mot vägen.
 // Kör: node tests/homes-check.js (kräver Playwright; sätt THREE_DIR som i building-scale-check.js)
 const fs = require('fs');
 const path = require('path');
@@ -28,11 +28,12 @@ const THREE_DIR = process.env.THREE_DIR || '';
       const ok = (cond, msg) => { if (!cond) out.push(msg); };
 
       // Alla utseenden håller sig på tomten, har en dörr mot gatan och väger lagom
-      const LIMIT = { house: 3500, townhouse: 6500, manor: 11000 };
-      for (const type of ['house', 'townhouse', 'manor']) {
+      const LIMIT = { house: 3500, townhouse: 6500, manor: 11000, bakery: 3500, tavern: 4500, brewery: 4500, infirmary: 6500 };
+      for (const type of Object.keys(STREET_FRONT)) {
+        const kinds = VARIANTS[type] || 1;
         const [w, d] = BUILD_DEFS[type].size || [1, 1];
-        ok(VARIANTS[type] === 4, `${type} ska ha fyra utseenden`);
-        for (let v = 0; v < 4; v++) {
+        ok(!HOME_TYPES[type] || kinds === 4, `${type} ska ha fyra utseenden`);
+        for (let v = 0; v < kinds; v++) {
           const box = new THREE.Box3().setFromObject(makeBuilding(type, 0, v));
           ok(box.min.x > -w / 2 - 0.02 && box.max.x < w / 2 + 0.02 && box.min.z > -d / 2 - 0.02 && box.max.z < d / 2 + 0.02, `${type} ${v} sticker ut över tomten`);
           const made = buildingTemplate(type, 0, v);
@@ -43,7 +44,7 @@ const THREE_DIR = process.env.THREE_DIR || '';
         }
         // Skorstenarna går ner genom taket i alla fyra hörnen, även på takets nedersta sida
         const chimneyWas = window.chimney;
-        for (let v = 0; v < 4; v++) {
+        for (let v = 0; v < kinds; v++) {
           const stacks = [];
           window.chimney = (g, anim, x, y, z, tall) => stacks.push({ x, y, z, tall });
           const draft = new THREE.Group();
@@ -77,6 +78,8 @@ const THREE_DIR = process.env.THREE_DIR || '';
       ok(pick('townhouse', C + 3, C + 9) === 2, 'korsvirkeshus söder om vägen');
       ok(pick('townhouse', C + 1, C + 13) === 3, 'korsvirkeshus öster om vägen');
       ok(pick('manor', C + 3, C + 9) === 2, 'köpmansgård söder om vägen');
+      ok(pick('bakery', C + 3, C + 9) === 2, 'bageri söder om vägen');
+      ok(pick('infirmary', C + 1, C + 13) === 3, 'sjukstuga öster om vägen');
       ok(pick('house', C + 5, C + 14) === 0, 'stuga utan väg behåller vridningen');
 
       // Det man ser är det som byggs, och egen vridning vinner

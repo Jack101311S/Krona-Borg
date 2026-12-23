@@ -69,7 +69,7 @@ const syncPiles = (() => {
   const shown = new Map(); // "x,y" → { mesh, sig }
   // Bredvid dörren om huset har en, annars i det främre hörnet
   // Fiskeläget har båt och korg på bryggan: där står fisken mitt emellan (mått i modellens koordinater)
-  const OWN_SPOT = { fishery: [-0.17, 0.27], mill: [0.32, 0.34], smithy: [0.36, 0.36] };
+  const OWN_SPOT = { fishery: [-0.17, 0.27], mill: [0.32, 0.34], smithy: [0.36, 0.36], bakery: [0.31, 0.38], brewery: [0.4, 0.38] };
   function spotOf(t, b) {
     if (OWN_SPOT[b.type]) {
       const [x, z] = OWN_SPOT[b.type], a = buildingYaw(b.rot);
