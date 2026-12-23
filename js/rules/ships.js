@@ -50,14 +50,21 @@ function launchShips(turn, seconds, rival = null) {
   const spots = landingSpots(sea);
   if (!spots.length) return [];
   const size = rival ? rival.units.length : getRaidSize(turn);
-  const count = Math.min(r.maxShips, Math.ceil(size / r.shipCrew));
-  const first = spots[(turn * 11) % spots.length];
+  // Truppskeppen lägger till först. Får inte alla plats vid stranden ligger resten kvar till havs, med last och allt.
+  const kinds = rival && BOAT_TYPES.flatMap(type => Array(rival.boats?.[type] ?? boatsFor(size)[type]).fill(type));
+  const count = kinds ? kinds.length : Math.min(r.maxShips, Math.ceil(size / r.shipCrew));
+  // En spelare som styr sina egna soldater kan välja strand (rival.near)
+  const near = rival?.near;
+  const first = near
+    ? spots.reduce((a, b) => Math.hypot(b.land.x - near.x, b.land.y - near.y) < Math.hypot(a.land.x - near.x, a.land.y - near.y) ? b : a)
+    : spots[(turn * 11) % spots.length];
   const gap = (a, b) => Math.hypot(a.water.x - b.water.x, a.water.y - b.water.y);
   const picked = [];
   for (const s of [...spots].sort((a, b) => gap(a, first) - gap(b, first))) {
     if (picked.length < count && picked.every(p => gap(p, s) >= r.shipGap)) picked.push(s);
   }
   state.ships = state.ships || [];
+  const manned = kinds ? Math.min(picked.length, kinds.filter(k => k === 'troop').length) : picked.length;
   const launched = picked.map((s, i) => {
     const steps = [];
     for (let t = s.outer; t; t = sea.get(t)) steps.unshift({ x: t.x, y: t.y });
@@ -66,12 +73,12 @@ function launchShips(turn, seconds, rival = null) {
     path.push({ x: s.water.x + s.dx * 0.7, y: s.water.y + s.dy * 0.7 });
     return {
       id: rival ? `${rival.id}_s${i}` : `s${turn}_${i}`,
-      ...(rival && { raid: rival.id }),
+      ...(rival && { raid: rival.id, kind: kinds[i] }),
       phase: 'in',
       path,
       t: 0,
       secs: Math.max(1, seconds),
-      crew: Math.floor(size / picked.length) + (i < size % picked.length ? 1 : 0),
+      crew: i < manned ? Math.floor(size / manned) + (i < size % manned ? 1 : 0) : 0,
       aboard: 0,
       land: { x: s.land.x, y: s.land.y },
       water: { x: s.water.x, y: s.water.y }
@@ -128,8 +135,8 @@ function disembarkTiles(ship, taken) {
 }
 
 function boardShip(e) {
-  const ship = (state.ships || []).find(s => s.id === e.ship);
-  if (ship) ship.aboard++;
+  // De som överlevde en räd från en annan spelare seglar hem alla båtarna
+  for (const s of state.ships || []) if (s.id === e.ship || e.raid && s.raid === e.raid) s.aboard++;
   boardRival(e);
 }
 
@@ -147,11 +154,12 @@ function updateShips(dt) {
     }
   }
   updateRivalRaids();
+  updateLanding(dt);
   const landing = (state.rivalRaids || []).find(r => r.phase === 'sailing');
   if (landing && !state.defeat && state.ships.filter(s => s.raid === landing.id).every(s => s.t >= s.secs)) landRivalRaid(landing);
   for (const ship of state.ships || []) {
     if (ship.phase === 'ashore') {
-      if (state.enemies.some(e => e.ship === ship.id && e.hp > 0)) continue;
+      if (state.enemies.some(e => e.hp > 0 && (e.ship === ship.id || ship.raid && e.raid === ship.raid))) continue; // båtarna från en annan spelare väntar in alla
       ship.phase = ship.aboard > 0 ? 'out' : 'sink';
       ship.t = 0;
       ship.secs = ship.aboard > 0 ? shipPathLength(ship.path) / CONFIG.raids.shipSpeed : 8;

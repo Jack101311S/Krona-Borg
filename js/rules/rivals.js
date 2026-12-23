@@ -5,7 +5,7 @@
 const RIVAL = {
   version: 1,
   maxUnits: CONFIG.raids.shipCrew * CONFIG.raids.maxShips, // så många som får plats på skeppen
-  missions: ['loot', 'burn', 'kidnap', 'castle'],
+  missions: ['led', 'loot', 'burn', 'kidnap', 'castle'], // led: anfallaren styr själv (landing.js). Datorn väljer bland de andra.
   calmTurns: 4,     // så många dagar fritt från vikingar som måste finnas kvar när soldaterna landstiger
   maxLoot: 400,     // tak per vara i ett svarsbrev
   nameLength: 32
@@ -37,31 +37,36 @@ function cleanSoldier(u) {
 const finishedHarbors = () => state.tiles.flat().filter(t => t.building?.type === 'harbor' && !t.building.build);
 
 /* --- Den som anfaller --- */
-function rivalRaidProblem(units, mission) {
+function rivalRaidProblem(units, mission, boats = boatsFor(units.length)) {
   if (!state.castle) return 'Placera borgen först';
   const wait = matchRaidProblem();
   if (wait) return wait;
   if (!RIVAL.missions.includes(mission)) return 'Välj vad soldaterna ska göra';
   if (!units.length) return 'Välj soldater att skicka';
-  if (units.length > RIVAL.maxUnits) return `Skeppen rymmer högst ${RIVAL.maxUnits} soldater`;
   if (!finishedHarbors().length) return 'Bygg en hamn för att skicka soldater';
+  if (!boatSeats()) return boatCount('troop') ? 'Truppskeppet är inte klart, eller ute' : 'Bygg ett truppskepp i hamnen';
+  if (units.length > boatSeats()) return `Truppskeppen rymmer högst ${boatSeats()} soldater`;
+  if (boats.cargo > freeBoats('cargo').length) return 'Så många varubåtar är inte hemma';
   return null;
 }
 
 // Soldaterna lämnar byn. Ger brevet som ska till motståndaren, eller null.
-function sendRivalRaid(ids, mission, name) {
+// Truppskeppen räknas ut efter soldaterna, cargo är antalet varubåtar.
+function sendRivalRaid(ids, mission, name, cargo = 0) {
   const wanted = new Set(ids);
   const units = state.units.filter(u => wanted.has(u.id));
-  const problem = rivalRaidProblem(units, mission);
+  const boats = { ...boatsFor(units.length), cargo };
+  const problem = rivalRaidProblem(units, mission, boats);
   if (problem) { showToast(problem); return null; }
   const id = newRaidId();
   const crew = units.map(cleanSoldier);
   state.units = state.units.filter(u => !wanted.has(u.id));
   for (const u of units) selectedUnitIds.delete(u.id);
-  awayRaids().push({ id, mission, turn: state.turn, units: crew });
+  awayRaids().push({ id, mission, turn: state.turn, units: crew, boats });
+  sendBoats(boats, id);
   showToast(crew.length === 1 ? 'En soldat seglar i väg' : `${crew.length} soldater seglar i väg`);
   saveGame(true);
-  return { v: RIVAL.version, kind: 'raid', id, name: cleanName(name), mission, units: crew.map(u => ({ ...u })) };
+  return { v: RIVAL.version, kind: 'raid', id, name: cleanName(name), mission, boats, units: crew.map(u => ({ ...u })) };
 }
 
 // Svarsbrevet: de överlevande kommer hem med bytet. Samma brev två gånger gör ingenting andra gången.
@@ -87,10 +92,11 @@ function receiveRivalReport(letter) {
     if (u) Object.assign(u, s);
   }
   const dead = raid.units.length - home.length;
+  returnBoats(raid.id, home.length > 0);
   for (let i = 0; i < dead; i++) removeResident(state);
 
   const loot = {};
-  for (const key of ['gold', 'wood', 'bread', 'stone']) {
+  for (const key of ['gold', ...STOCK_KEYS]) {
     const n = Math.floor(Number(letter.loot?.[key]));
     if (!home.length || !(n > 0)) continue;
     loot[key] = addGoods(key, Math.min(RIVAL.maxLoot, n), harbor); // det som inte får plats i lagren går förlorat
@@ -122,7 +128,7 @@ function receiveRivalRaid(letter) {
   state.seenRaids = state.seenRaids || [];
   if (state.seenRaids.includes(id)) return false;
   state.seenRaids.push(id);
-  rivalRaids().push({ id, name: cleanName(letter.name), mission: letter.mission, units, phase: 'waiting', survivors: [], loot: {}, captives: 0 });
+  rivalRaids().push({ id, name: cleanName(letter.name), mission: letter.mission, units, boats: cleanBoats(letter.boats, units.length), phase: 'waiting', survivors: [], loot: {}, captives: 0 });
   saveGame(true);
   return true;
 }
@@ -163,9 +169,10 @@ function landRivalRaid(raid) {
     for (const tile of disembarkTiles(ship, taken)) spots.push([tile, ship]);
     ship.phase = 'ashore';
     ship.t = 0;
+    if (ship.home) ship.path = ship.home;
   }
   const target = pickRaidTarget(raid.mission, new Set()) || { x: state.castle.x, y: state.castle.y };
-  const mission = raid.mission === 'loot' || raid.mission === 'castle' ? raid.mission : target.keep || 'loot';
+  const mission = ['led', 'loot', 'castle'].includes(raid.mission) ? raid.mission : target.keep || 'loot';
   raid.units.forEach((u, i) => {
     const [tile, ship] = spots[i];
     state.enemies.push({
@@ -185,7 +192,9 @@ function landRivalRaid(raid) {
       wave: raidWave(state.turn),
       wrecksLeft: mission === 'castle' ? 4 : 1,
       raid: raid.id,
-      crew: i
+      crew: i,
+      type: u.type,
+      shod: u.shod
     });
   });
   raid.phase = 'ashore';
@@ -209,6 +218,11 @@ function finishRivalRaid(raid) {
     for (const e of state.enemies) if (e.raid === raid.id && e.hp > 0) boardRival(e);
   } else {
     raid.survivors = raid.units.map((u, i) => ({ i, hp: Math.ceil(u.hp) }));
+  }
+  // Stupade alla ligger bytet kvar i de övergivna skeppen, och byn hämtar hem det
+  if (!raid.survivors.length && !state.defeat) {
+    for (const [key, n] of Object.entries(raid.loot)) addGoods(key, n);
+    raid.loot = {};
   }
   state.rivalRaids = rivalRaids().filter(r => r !== raid);
   outbox().push({

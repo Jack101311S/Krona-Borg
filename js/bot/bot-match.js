@@ -19,6 +19,7 @@ function botLink(level, setup, save) {
   let ready = false, busy = false, broken = false;
   let last = { simmed: 0, score: 0, defeat: null };
   let savedAt = 0;
+  let waitingOrders = null;
   const waiting = []; // brev som väntar på att datorn ska komma i gång
   const ask = msg => frame.contentWindow.postMessage(msg, '*');
 
@@ -34,9 +35,17 @@ function botLink(level, setup, save) {
       return;
     }
     if (d.error) { broken = true; busy = false; return; }
-    if (d.task === 'start') { ready = true; waiting.splice(0).forEach(letter => ask({ task: 'letter', letter })); }
+    if (d.task === 'start') { 
+      ready = true;
+      waiting.splice(0).forEach(letter => ask({ task: 'letter', letter }));
+      if (waitingOrders) ask({ task: 'orders', orders: waitingOrders });
+    }
     if (d.task === 'play') busy = false;
     last = d;
+    if (d.live) {
+      if (d.live.map) receiveLive('map', d.live.map);
+      receiveLive('tick', d.live.tick);
+    }
     if (d.letters.length) {
       d.letters.forEach(receiveMatchLetter);
       saveBoth();
@@ -66,6 +75,10 @@ function botLink(level, setup, save) {
       if (!ready) { waiting.push(letter); return; }
       ask({ task: 'letter', letter });
       ask({ task: 'save' });
+    },
+    orders(orders) {
+      if (ready) ask({ task: 'orders', orders });
+      else waitingOrders = orders;
     },
     update() {
       const m = state.match;

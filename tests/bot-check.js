@@ -78,6 +78,7 @@ function headless() {
     Object.assign(state, { turn, pop, enemies: [], rivalRaids: [], awayRaids: [], outbox: [], units: [] });
     Object.assign(state.bot, { raidTurn: 0, foe: null, grew: null });
     if (!finishedHarbors().length) botSpot("harbor").t.building = { type: "harbor", level: 1, hp: 50, maxHp: 50, rot: 0 };
+    state.boats = ['troop', 'troop', 'troop'].map((type, i) => ({ id: "t" + i, type, left: 0 }));
     for (let i = 0; i < n; i++) addUnit("sword");
     botRaid();
     return takeOutbox().length;
@@ -94,7 +95,7 @@ function headless() {
   check('sparfilen är liten nog för en telefon', save.length < 400000, `${Math.round(save.length / 1000)} kB`);
 
   // En stark här går till anfall, och tror den på ett starkt försvar stannar den hemma
-  const arm = n => twin.run('n => { state.bot.level = "hard"; state.turn = 90; state.pop = 100; state.enemies = []; state.rivalRaids = []; state.awayRaids = []; state.outbox = []; state.bot.raidTurn = 0; state.units = []; for (let i = 0; i < n; i++) addUnit("sword"); }')(n);
+  const arm = n => twin.run('n => { state.bot.level = "hard"; state.turn = 90; state.pop = 100; state.enemies = []; state.rivalRaids = []; state.awayRaids = []; state.outbox = []; state.bot.raidTurn = 0; state.units = []; state.boats = ["troop", "troop", "troop"].map((type, i) => ({ id: "t" + i, type, left: 0 })); for (let i = 0; i < n; i++) addUnit("sword"); }')(n);
   const raid = foe => twin.run('foe => { state.bot.foe = foe; botRaid(); return takeOutbox()[0] || null; }')(foe);
   arm(27);
   const first = raid({ size: 4, seen: 0 });
@@ -177,6 +178,7 @@ async function browserPart() {
         const spot = state.tiles.flat().filter(t => t.terrain === 'grass' && !t.building).sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y));
         spot[30].building = { type: 'harbor', level: 1, hp: 50, maxHp: 50, rot: 0 };
       }
+      state.boats = ['troop', 'troop', 'troop'].map((type, i) => ({ id: `t${i}`, type, left: 0 }));
       while (state.units.length < 21) addUnit('sword');
       sendMatchRaid(state.units.map(u => u.id), 'castle');
       window.skip = s => { state.match.simmed += s; state.match.start -= s * 1000; };
