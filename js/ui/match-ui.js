@@ -41,7 +41,7 @@ function lobbyFailed(e) {
 function openLobby() {
   showLobby({
     title: 'Spela mot någon',
-    text: `Ni börjar samtidigt med varsitt nytt rike. Den som fäller den andres borg vinner, och Vitaliebröderna anfaller er båda. En match tar högst ${MATCH.minutes} minuter och går inte att pausa. Ditt sparade rike rörs inte. Du heter ${matchName}.`,
+    text: `Ni börjar samtidigt med varsitt nytt rike. Den som fäller den andres borg vinner, och Vitaliebröderna anfaller er båda. Matchen har ingen tidsgräns och går inte att pausa. Ditt sparade rike rörs inte. Du heter ${matchName}.`,
     buttons: [['Hitta en motståndare', seekOpponent, true], ['Bjud in en vän', inviteFriend], ['Tillbaka', backToStart]]
   });
 }
@@ -97,9 +97,8 @@ function startMatchView() {
 function updateMatchBar() {
   const m = state?.match;
   if (!m) return;
-  const calm = matchCalmLeft();
   updateVisitButton();
-  // Freden räknas ned även medan rutan är öppen
+  // Båtar och soldater kan bli klara medan rutan är öppen
   const sendBtn = activeSheet?.type === 'match' && document.getElementById('raidSendBtn');
   if (sendBtn) {
     const { off, text } = raidSendState();
@@ -107,9 +106,8 @@ function updateMatchBar() {
     if (sendBtn.textContent !== text) sendBtn.textContent = text;
   }
   document.getElementById('matchFoe').textContent = `Mot ${m.foe}`;
-  document.getElementById('matchTime').textContent = clockText(matchSecondsLeft());
-  document.getElementById('matchNote').textContent = matchLink?.note() || (calm > 0 ? `Fred i ${clockText(calm)}`
-    : awaySoldiers() ? `${awaySoldiers()} soldater ute` : 'Skicka soldater');
+  document.getElementById('matchTime').textContent = clockText(Math.max(0, matchElapsed()));
+  document.getElementById('matchNote').textContent = matchLink?.note() || (awaySoldiers() ? `${awaySoldiers()} soldater ute` : 'Skicka soldater');
 }
 
 // Vad Skicka-knappen säger just nu, och om den går att trycka på
@@ -183,19 +181,18 @@ function openMatchSheet() {
   });
 }
 
-function showMatchEnd(won, reason, scores) {
+function showMatchEnd(won, reason) {
   const foe = state.match.foe;
   const why = {
     castle: won ? `Borgen hos ${foe} har fallit.` : 'Din borg har fallit.',
     deserted: won ? `Alla har lämnat riket hos ${foe}.` : 'Alla invånare har lämnat ditt rike.',
     away: won ? `${foe} lämnade matchen.` : 'Du var borta för länge.',
-    gaveup: won ? `${foe} gav upp.` : 'Du gav upp.',
-    time: scores ? `Tiden är ute. Invånare och soldater: du ${scores.mine}, ${foe} ${scores.theirs}.` : `Tiden är ute och ${foe} svarade inte.`
+    gaveup: won ? `${foe} gav upp.` : 'Du gav upp.'
   }[reason] || '';
   sound.alert();
   updateMatchBar();
   document.getElementById('endNewBtn').textContent = 'Till startsidan';
-  showEndScreen(won === null ? 'Oavgjort' : won ? 'Du vann' : 'Du förlorade', why);
+  showEndScreen(won ? 'Du vann' : 'Du förlorade', why);
 }
 
 document.getElementById('matchBar').addEventListener('click', () => { sound.click(); openMatchSheet(); });

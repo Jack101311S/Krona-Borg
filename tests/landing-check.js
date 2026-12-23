@@ -81,8 +81,23 @@ const shots = shotIdx >= 0 ? process.argv[shotIdx + 1] : null;
     const page = await phone('spelaren mot datorn');
     await page.evaluate(() => {
       startBotMatch('easy');
-      MATCH.calmMinutes = 0;
+      const early = { problem: matchRaidProblem(), hidden: visitBtn.hidden };
       placeMatchCastle();
+      updateVisitButton();
+      visitBtn.click();
+      const s = visit.state;
+      window.early = {
+        ...early, shown: !visitBtn.hidden, on: visit.on, houses: s.tiles.flat().filter(t => t.building).length, castle: s.castle, clear: s.sight.includes(1),
+        land: s.tiles.flat().filter(t => t.terrain !== 'water').length, title: document.getElementById('unitTitle').textContent
+      };
+      drawOnce();
+      visitBtn.click();
+      View3D.focusMap();
+      drawOnce();
+      const isle = View3D.project(56 - 0.6 * 112, 56 - 0.95 * 112);
+      handleTap(isle);
+      window.early.tapped = visit.on;
+      leaveVisit();
       const c = state.castle;
       const spot = state.tiles.flat().filter(t => t.terrain === 'grass' && !t.building).sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y));
       spot[30].building = { type: 'harbor', level: 1, hp: 50, maxHp: 50, rot: 0 };
@@ -95,15 +110,20 @@ const shots = shotIdx >= 0 ? process.argv[shotIdx + 1] : null;
       sendMatchRaid(state.units.map(u => u.id));
       window.hurry = setInterval(() => { if (state.match && !state.match.over) skip(2); }, 250);
     });
+    const early = await page.evaluate(() => window.early);
+    check('ön syns från början, helt i dimma och utan hus', early.hidden && early.shown && early.on && early.land > 1000 && !early.houses && !early.castle && !early.clear, JSON.stringify(early));
+    check('ett tryck på ön på andra sidan havet går dit', early.tapped);
+    check('man får anfalla direkt, utan fred', early.problem === null);
     await page.waitForFunction(() => visit?.tick?.ph === 'ashore', null, { timeout: 90000 });
     const first = await page.evaluate(() => {
       enterVisit();
-      const res = { units: visit.state.units.length, castle: visit.state.tiles[visit.state.castle.y][visit.state.castle.x].building?.type };
-      giveOrders(visit.state.units.map(u => ({ u, k: 'storm', ...visit.state.castle })));
+      const res = { units: visit.state.units.length, houses: Object.keys(visit.seen.houses).length, all: visit.truth.houses.size, clear: visit.state.sight.includes(1), dim: visit.state.sight.includes(0) };
+      const at = [...visit.truth.houses.values()].find(h => h.split(',')[2] === 'castle').split(',').map(Number);
+      giveOrders(visit.state.units.map(u => ({ u, k: 'storm', x: at[0], y: at[1] })));
       drawOnce();
       return res;
     });
-    check('mot datorn: man ser datorns by och sina soldater', first.units === 21 && first.castle === 'castle');
+    check('mot datorn: man ser sina soldater, och dimma där de inte är', first.units === 21 && first.clear && first.dim, `${first.houses} av ${first.all} hus syns`);
     if (shots) await page.screenshot({ path: path.join(shots, 'datorn.png') });
     await page.waitForFunction(() => state.match.over, null, { timeout: 90000 });
     check('mot datorn: borgen går att storma själv', await page.evaluate(() => state.match.over.won && state.match.over.reason === 'castle' && !document.body.classList.contains('visiting') && !visit));
@@ -151,7 +171,7 @@ const shots = shotIdx >= 0 ? process.argv[shotIdx + 1] : null;
     let s = await start({ soldiers: 6 }, {}, [-12, 3]);
     const seen = await a.evaluate(() => ({ units: visit.state.units.length, castle: visit.state.tiles[T.C][T.C].building?.type, houses: visit.state.tiles.flat().filter(t => t.building && t.building.type !== 'part').length, own: state.units.length, x: Math.max(...visit.state.units.map(u => u.x)) - T.C }));
     const real = await b.evaluate(() => state.tiles.flat().filter(t => t.building && t.building.type !== 'part').length);
-    check('anfallaren ser byn och sina soldater', seen.units === 6 && seen.castle === 'castle' && seen.houses === real && seen.own === 0, `${seen.houses} hus`);
+    check('anfallaren ser sina soldater, men inte borgen inne i dimman', seen.units === 6 && !seen.castle && seen.houses < real && seen.own === 0, `${seen.houses} av ${real} hus`);
     check('skeppen lägger till vid den valda stranden', seen.x < -8, `x ${seen.x}`);
     if (shots) {
       await a.evaluate(() => { enterVisit(); renderUnitPanel(); drawOnce(); });
@@ -189,11 +209,17 @@ const shots = shotIdx >= 0 ? process.argv[shotIdx + 1] : null;
     await order('home');
     s = await until(150, () => false);
     let r = s.letters.length ? await report(s) : {};
+    const memory = await a.evaluate(() => {
+      endVisitRaid();
+      const burnt = visit.state.tiles[T.C - 7][T.C - 2].building;
+      return { store: visit.state.tiles[T.C + 6][T.C - 6].building?.type, burnt: Boolean(burnt), fire: burnt ? isBurning(burnt) : false, dark: !visit.state.sight.includes(1), units: visit.state.units.length, castle: visit.state.castle };
+    });
+    check('efter räden ligger dimman tät, men hus man sett finns kvar', memory.store === 'warehouse' && memory.burnt && !memory.fire && memory.dark && !memory.units, JSON.stringify(memory));
     check('alla kommer hem med bytet', r.home === 6 && sumOf(r.loot) >= 45 && r.captives === 1, JSON.stringify(r));
 
     // 2. Mur, försvarare och borgen
     s = await start({ soldiers: 18, archers: 3 }, { soldiers: 3, wall: true });
-    await a.evaluate(() => { const foe = visit.state.enemies[0]; giveOrders(visit.state.units.map(u => ({ u, k: 'hit', t: foe.id }))); });
+    await a.evaluate(() => { giveOrders(visit.state.units.map(u => ({ u, k: 'hit', t: visit.tick.foe[0][0] }))); });
     s = await until(150, () => b.evaluate(() => state.units.length <= 2));
     check('man kan anfalla en utvald försvarare', !s.timeout, `${s.t} s`);
     await order('storm', 0, 0);
@@ -207,6 +233,24 @@ const shots = shotIdx >= 0 ? process.argv[shotIdx + 1] : null;
     }
     s = await until(300, () => false);
     check('de bryter igenom muren och fäller borgen', s.defeat === 'castle', `${s.t} s`);
+
+    // Det som ändras i dimman märks först när någon ser dit
+    const fogged = await a.evaluate(() => {
+      T.fresh();
+      visit = openVisit();
+      const s = visit.state, C = T.C, pack = (x, y, type) => [`${x},${y}`, [x, y, type, 0, 1, 100, '', '', '', 0].join()];
+      const look = (x, y, houses) => { lookAround(s, [{ x, y, r: 4 }]); revealSeen(visit, new Map(houses), new Map()); };
+      const at = (x, y) => s.tiles[y][x].building?.type || null;
+      const out = [];
+      look(C, C, [pack(C, C, 'house'), pack(C + 20, C, 'house')]);
+      out.push(at(C, C), at(C + 20, C));
+      look(C + 20, C, [pack(C + 20, C, 'house')]);
+      out.push(at(C, C), at(C + 20, C));
+      look(C, C, []);
+      out.push(at(C, C), at(C + 20, C));
+      return out.join();
+    });
+    check('ett rivet hus står kvar i minnet tills man ser platsen igen', fogged === 'house,,house,house,,house', fogged);
 
     // 3. Ingen styr: de plundrar på egen hand och kommer hem
     s = await start({ soldiers: 4 }, {});
