@@ -272,6 +272,7 @@ function addTilesToSelection(added) {
 }
 
 function renderUnitPanel() {
+  if (visit?.on) { onVisit(renderVisitPanel); return; }
   const panel = document.getElementById('unitPanel');
   const actionsEl = document.getElementById('multiTileActions');
   const selected = getSelectedUnits();
@@ -513,15 +514,17 @@ function assignGroupDestinations(units, cx, cy) {
   return assigned;
 }
 
+// Figuren man tryckte på. Den sticker upp ovanför sin ruta, så träffytan följer figuren.
+const figureAt = (list, pt, cell) => list.find(o => {
+  const at = drawPos(o);
+  const p = window.View3D?.project(at.x + 0.5, at.y + 0.5, 0.3);
+  return p && Math.hypot(pt.x - p.x, pt.y - p.y) < Math.max(18, p.unit * 0.35);
+}) || (cell && list.find(o => o.x === cell.gx && o.y === cell.gy));
+
 // Returnerar true om trycket handlade om en soldat
 function handleUnitTap(pt, cell, shiftKey = false) {
   if (!state.castle) return false;
-  // Figuren sticker upp ovanför sin ruta, så träffytan följer figuren
-  const hit = list => list.find(o => {
-    const at = drawPos(o);
-    const p = window.View3D?.project(at.x + 0.5, at.y + 0.5, 0.3);
-    return p && Math.hypot(pt.x - p.x, pt.y - p.y) < Math.max(18, p.unit * 0.35);
-  }) || (cell && list.find(o => o.x === cell.gx && o.y === cell.gy));
+  const hit = list => figureAt(list, pt, cell);
 
   const selected = getSelectedUnits();
   if (pickingGuardBuilding) {
@@ -747,6 +750,7 @@ function raidFlood(tx, ty) {
   const key = `${tx},${ty},${raidWalkGen}`;
   const hit = raidFloodMemo.get(key);
   if (hit) return hit;
+  if (raidFloodMemo.size > 80) raidFloodMemo.clear();
   const n = CONFIG.gridSize;
   const dist = Array.from({ length: n }, () => new Array(n).fill(Infinity));
   const queue = [];
@@ -775,6 +779,7 @@ const RAID_MISSION_NAME = {
   loot: 'rån',
   kidnap: 'kidnappning',
   castle: 'stormning',
+  led: 'anfall',
   burn: 'brand',
   flee: 'flykt'
 };
@@ -871,8 +876,12 @@ function startFlee(e) {
 }
 function raidSteal(e) {
   const wave = e.wave || 0;
+  // Soldater från en annan spelare tar inte mer än deras båtar rymmer
+  let room = e.raid ? Math.floor(shipRoom(raidOfEnemy(e))) : Infinity;
+  const full = room <= 0;
   const take = (key, n) => {
-    const got = Math.min(Math.floor(state[key] || 0), n);
+    const got = Math.max(0, Math.min(Math.floor(state[key] || 0), n, room));
+    room -= got;
     if (got > 0) addGoods(key, -got, e);
     return got;
   };
@@ -888,7 +897,7 @@ function raidSteal(e) {
   ].filter(Boolean);
   if (e.raid) e.loot = { gold, wood, bread, stone };
   shiftAllJoy(state, -3);
-  showToast(bits.length ? `Rånare stal ${bits.join(', ')}` : 'Rånarna fann tomma kistor');
+  showToast(bits.length ? `Rånare stal ${bits.join(', ')}` : full ? 'Rånarnas båtar var redan fulla' : 'Rånarna fann tomma kistor');
   startFlee(e);
 }
 function raidKidnap(e) {
@@ -996,7 +1005,7 @@ function siegeStep(e) {
   }
   if (!best) return null;
   const wreck = Boolean(best.building && best.building.type !== 'road');
-  if (!wreck && enemyAt(best.x, best.y)) return null;
+  if (!wreck && e.mission !== 'led' && enemyAt(best.x, best.y)) return null;
   return { x: best.x, y: best.y, wreck };
 }
 function blockingRaidNeighbor(e) {
@@ -1197,21 +1206,12 @@ function updateEnemies(dt) {
       e.wrecksLeft = e.wrecksLeft ?? 1;
     }
 
+    if (e.mission === 'led') { updateLed(e); continue; } // styrs av sin egen spelare (landing.js)
+
     // En soldat intill hejdar fienden, som slåss i stället för att gå vidare
     const guard = state.units.find(u => tileGap(u, e) <= 1);
     if (guard) {
-      if (e.atkCd > 0) continue;
-      e.atkCd = CONFIG.strikeSeconds;
-      const dmg = Math.max(2, enemyHit(e) - unitArmor(guard));
-      guard.hp -= dmg;
-      spawnBurst(guard.x, guard.y, '#f87171', 8);
-      spawnFloatingText(guard.x, guard.y, `-${dmg} HP`, '#f87171');
-      if (guard.hp <= 0) {
-        state.units = state.units.filter(u => u !== guard);
-        removeResident(state);
-        showToast(`${UNIT_DEFS[guard.type].name} stupade`);
-        if (state.pop === 0) state.defeat = 'deserted';
-      }
+      if (e.atkCd <= 0) strikeSoldier(e, guard, Math.max(2, enemyHit(e) - unitArmor(guard)));
       continue;
     }
 

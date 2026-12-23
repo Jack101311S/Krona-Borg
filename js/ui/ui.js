@@ -166,6 +166,7 @@ const sound = new SoundEngine();
 
 function bindRecruitButtons(root) {
   root.querySelectorAll('[data-trade]').forEach(btn => btn.addEventListener('click', () => trade(...btn.dataset.trade.split(':'))));
+  root.querySelectorAll('[data-boat]').forEach(btn => btn.addEventListener('click', () => buildBoat(btn.dataset.boat)));
   root.querySelector('[data-buy-person]')?.addEventListener('click', buyPerson);
   root.querySelectorAll('[data-recruit]').forEach(btn => btn.addEventListener('click', () => recruit(btn.dataset.recruit)));
   // === KRONA-JARN START: BIND_CRAFT ===
@@ -937,7 +938,7 @@ function openTileSheet(x, y) {
 
     ${isBurning(b) ? `<div class="sheet-sub neg">${fireText(x, y)}</div>` : ''}
     ${JOBS[b.type] ? staffControls(x, y) : ''}
-    ${b.type === 'harbor' ? tradeSection(tradeGoodIds()) : ''}
+    ${b.type === 'harbor' ? (b.build ? '' : boatSection()) + tradeSection(tradeGoodIds()) : ''}
     ${MARKET_SIZE[b.type] ? festButton(x, y) : ''}
 
     <div class="effect-compare">
@@ -1176,7 +1177,9 @@ function loop(now) {
   lastFrame = now;
   const dt = Number.isFinite(rawDt) ? Math.max(0.001, Math.min(0.05, rawDt)) : 0.016;
   tickGame(dt);
-  window.View3D?.render(dt);
+  advanceVisit(dt);
+  if (visit?.on) onVisit(() => window.View3D?.render(dt));
+  else window.View3D?.render(dt);
   requestAnimationFrame(loop);
 }
 
@@ -1246,6 +1249,10 @@ window.addEventListener('pointerup', (e) => {
   rightStart = null;
   tapStart = null;
 
+  if (box && e.button === 0 && visit?.on) {
+    onVisit(() => selectVisitors(getBoxSelection(box).unitIds));
+    return;
+  }
   if (box && e.button === 0 && state && window.View3D) {
     const sel = getBoxSelection(box);
     if (sel.unitIds.length > 0) {
@@ -1312,6 +1319,7 @@ window.addEventListener('keydown', (e) => {
 
 function handleTap(pt) {
   if (!state || !window.View3D) return;
+  if (visit?.on) { onVisit(() => visitTap(pt)); return; }
   const cell = window.View3D.pick(pt.x, pt.y);
   if (cell) {
     if (selectedBuildId) {
@@ -1408,6 +1416,7 @@ document.getElementById('openBuildBtn').addEventListener('click', () => {
   sound.click();
   const drawer = document.getElementById('buildDrawer');
   const willOpen = !drawer.classList.contains('open');
+  leaveVisit(); // man bygger hemma
   closeAllDrawers();
   if (willOpen) {
     drawer.classList.add('open');

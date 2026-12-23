@@ -42,6 +42,15 @@
             }
           }
         },
+        "live": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && root.child('rooms/' + $room + '/start').exists() && !root.child('rooms/' + $room + '/result').exists() && (root.child('rooms/' + $room + '/host/uid').val() === $uid || root.child('rooms/' + $room + '/guest/uid').val() === $uid)",
+            "map": { ".validate": "newData.isString() && newData.val().length < 120000" },
+            "tick": { ".validate": "newData.isString() && newData.val().length < 20000" },
+            "orders": { ".validate": "newData.isString() && newData.val().length < 6000" },
+            "$other": { ".validate": false }
+          }
+        },
         "scores": {
           "$uid": {
             ".write": "auth != null && auth.uid === $uid && !data.exists() && root.child('rooms/' + $room + '/start').val() < now - 2390000 && (root.child('rooms/' + $room + '/host/uid').val() === $uid || root.child('rooms/' + $room + '/guest/uid').val() === $uid)",

@@ -65,8 +65,10 @@ const { syncFigures, selectRing, people } = (() => {
   const SKINS = ['#fcd9b6', '#f1c27d', '#e8b48a', '#fbd0a8'];
   const HAIRS = ['#6b3f1d', '#2b1d12', '#d9a441', '#a8481c'];
 
-  function roleColors(role, shirt) {
-    if (role === 'sword') return { shirt: '#9aa5b1', sleeve: '#9aa5b1', pants: '#3f4756', boot: '#2b2118' };
+  // rival: en annan spelares soldater går i rött
+  function roleColors(role, shirt, rival) {
+    if (rival) return { shirt: role === 'sword' ? '#7d858f' : '#8f2d24', sleeve: role === 'sword' ? '#7d858f' : '#5e3a2a', pants: '#3a2f2a', boot: '#241a14', badge: '#a82a20' };
+    if (role === 'sword') return { shirt: '#9aa5b1', sleeve: '#9aa5b1', pants: '#3f4756', boot: '#2b2118', badge: '#2f55b8' };
     if (role === 'archer') return { shirt: '#3b7a3f', sleeve: '#8a6a3f', pants: '#5a4630', boot: '#33261a' };
     if (role === 'enemy') return { shirt: '#4a1d1d', sleeve: '#3a2a22', pants: '#2f2924', boot: '#1c1713' };
     const pants = { v0: '#6b5234', v6: '#3f4a33', v7: '#4b4a46', v3: '#5a4a42', v5: '#6a6258', v1: '#35385c' }[role] || '#4a4038';
@@ -93,7 +95,7 @@ const { syncFigures, selectRing, people } = (() => {
     return parts;
   });
 
-  const torsoGeo = (role, c) => shape(`torso${role}${c.shirt}`, () => {
+  const torsoGeo = (role, c) => shape(`torso${role}${c.shirt}${c.badge || ''}`, () => {
     const parts = [
       C(0.043, 0.056, 0.118, 8, c.shirt, 0, 0.062, 0),
       C(0.056, 0.064, 0.034, 8, c.shirt, 0, -0.004, 0),     // tunikans fåll
@@ -108,8 +110,8 @@ const { syncFigures, selectRing, people } = (() => {
     );
     if (role === 'sword') {
       parts.push(
-        B(0.062, 0.12, 0.01, '#2f55b8', 0, 0.045, 0.054, -0.09),
-        B(0.062, 0.12, 0.01, '#2f55b8', 0, 0.045, -0.054, 0.09),
+        B(0.062, 0.12, 0.01, c.badge, 0, 0.045, 0.054, -0.09),
+        B(0.062, 0.12, 0.01, c.badge, 0, 0.045, -0.054, 0.09),
         B(0.014, 0.06, 0.006, GOLD, 0, 0.072, 0.058, -0.09),
         B(0.042, 0.014, 0.006, GOLD, 0, 0.08, 0.058, -0.09),
         C(0.046, 0.05, 0.014, 8, STEEL, 0, 0.114, 0),
@@ -119,7 +121,7 @@ const { syncFigures, selectRing, people } = (() => {
       parts.push(
         B(0.018, 0.145, 0.008, LEATHER, 0, 0.064, 0.052, -0.08, 0, 0.65),
         C(0.025, 0.02, 0.11, 6, LEATHER, -0.014, 0.085, -0.07, 0, 0, 0.45),  // koger
-        K(0.045, 0.05, 8, '#2c5e31', 0, 0.1, -0.012)
+        K(0.045, 0.05, 8, c.badge ? '#6d1f18' : '#2c5e31', 0, 0.1, -0.012)
       );
       for (const [x, y] of [[-0.044, 0.15], [-0.032, 0.158], [-0.052, 0.162]]) {
         parts.push(B(0.005, 0.034, 0.005, WOOD, x, y, -0.07, 0, 0, 0.45), B(0.013, 0.016, 0.004, '#f8fafc', x - 0.007, y + 0.016, -0.07, 0, 0, 0.45));
@@ -372,13 +374,14 @@ const { syncFigures, selectRing, people } = (() => {
 
   /* ----- Det som hålls i vänster hand ----- */
   const OFFHAND = {
-    shield: () => [
-      B(0.092, 0.075, 0.012, '#2f55b8', 0, 0.015, 0),
-      K(0.065, 0.058, 4, '#2f55b8', 0, -0.051, 0, Math.PI, Math.PI / 4),
+    shield: (color = '#2f55b8') => [
+      B(0.092, 0.075, 0.012, color, 0, 0.015, 0),
+      K(0.065, 0.058, 4, color, 0, -0.051, 0, Math.PI, Math.PI / 4),
       B(0.1, 0.012, 0.016, STEEL, 0, 0.056, 0),
       B(0.014, 0.1, 0.006, GOLD, 0, -0.004, 0.009),
       B(0.064, 0.014, 0.006, GOLD, 0, 0.018, 0.009)
     ],
+    rivalShield: () => OFFHAND.shield('#a82a20'),
     roundShield: () => [
       C(0.073, 0.073, 0.01, 12, DARKWOOD, 0, 0, -0.002, Math.PI / 2),
       C(0.064, 0.064, 0.012, 12, '#b91c1c', 0, 0, 0.002, Math.PI / 2),
@@ -527,7 +530,7 @@ const { syncFigures, selectRing, people } = (() => {
 
   function makePerson(look) {
     const { role, variant } = look;
-    const c = roleColors(role, look.shirt);
+    const c = roleColors(role, look.shirt, look.rival);
     const g = new THREE.Group();
     g.rotation.order = 'YXZ'; // först vridning, sedan lutning i figurens egen riktning
     const upper = new THREE.Group();
@@ -557,7 +560,7 @@ const { syncFigures, selectRing, people } = (() => {
 
     const toolName = TOOL_OF[role];
     const tool = toolName ? part(armR, shape(`tool-${toolName}`, TOOLS[toolName]), 0, HAND, 0) : null;
-    const offName = OFF_OF[role];
+    const offName = look.rival && role === 'sword' ? 'rivalShield' : OFF_OF[role];
     let off = null;
     if (offName) {
       // Skölden sitter strax utanför handen så att den inte skär genom armen
@@ -1017,20 +1020,22 @@ const { syncFigures, selectRing, people } = (() => {
     // Hjälpobjektet följer soldatens hälsa så att hela truppen faller när soldaten stupar
     return keys[i] || (keys[i] = { get hp() { return u.hp; } });
   }
-  function updateUnitFigure(u, seen, liveBoxUnitIds = null) {
+  function updateUnitFigure(u, seen, liveBoxUnitIds = null, foes = state.enemies) {
+    const rival = foes !== state.enemies;
+    const cd = u.cd ?? u.atkCd ?? 0;
     const role = u.type === 'sword' ? 'sword' : 'archer';
     const at = drawPos(u);
     const walking = Boolean(u.md && u.mt < u.md);
     let foe = null;
     if (!walking) {
       const range = UNIT_DEFS[u.type].range;
-      foe = state.enemies.find(e => e.id === u.targetId && tileGap(u, e) <= range)
-        || state.enemies.find(e => tileGap(u, e) <= range);
+      foe = foes.find(e => e.id === u.targetId && tileGap(u, e) <= range)
+        || foes.find(e => tileGap(u, e) <= range);
     }
     const strikeTime = CONFIG.strikeSeconds || 1;
     // Hugget får svinga klart även när det fällde fienden
-    const fighting = !walking && (Boolean(foe) || u.cd > strikeTime * 0.6);
-    const p = clamp01(1 - (u.cd || 0) / strikeTime);
+    const fighting = !walking && (Boolean(foe) || cd > strikeTime * 0.6);
+    const p = clamp01(1 - cd / strikeTime);
 
     // I närstrid kliver truppen fram mot fienden, så att de möts mitt emellan rutorna i stället för att hugga i luften
     let cx = at.x, cy = at.y;
@@ -1042,7 +1047,7 @@ const { syncFigures, selectRing, people } = (() => {
     for (let i = 0; i < SQUAD.length; i++) {
       const key = squadKey(u, i);
       const variant = (String(u.id).charCodeAt(String(u.id).length - 1) + i) % 4;
-      const rec = figureOf(key, { sig: `u${role}.${variant}`, role, variant }, SOLDIER_SIZE);
+      const rec = figureOf(key, { sig: `u${role}.${variant}${rival ? 'r' : ''}`, role, variant, rival }, SOLDIER_SIZE);
       seen.add(key);
       if (i === 0 && rec.yaw !== null) heading = rec.yaw;
       const fx = Math.sin(heading), fy = Math.cos(heading); // framåt
@@ -1197,7 +1202,10 @@ const { syncFigures, selectRing, people } = (() => {
     selectRingCount = 0;
     for (const u of state.units) updateUnitFigure(u, seen, liveBoxUnitIds);
     for (let i = selectRingCount; i < selectRings.length; i++) selectRings[i].visible = false;
-    for (const e of state.enemies) updateEnemyFigure(e, seen);
+    for (const e of state.enemies) {
+      if (e.type) updateUnitFigure(e, seen, null, state.units);
+      else updateEnemyFigure(e, seen);
+    }
 
     for (const [o, rec] of people) {
       if (seen.has(o)) continue;

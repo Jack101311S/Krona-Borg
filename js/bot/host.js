@@ -8,6 +8,7 @@ const hostTasks = {
     else botStart(level, name, setup);
   },
   letter({ letter }) { botReceive(letter); },
+  orders({ orders }) { receiveOrders(orders); },
   // Spelar fram till samma tid som spelaren, men högst några sekunder åt gången så att bilden inte hackar
   play({ until }) {
     const m = state.match;
@@ -25,7 +26,7 @@ window.addEventListener('message', e => {
   try {
     hostTasks[e.data.task](e.data);
     if (e.data.task === 'save') return;
-    hostReply({ task: e.data.task, letters: botOutbox(), simmed: state.match.simmed, score: matchScore(), defeat: state.defeat || null });
+    hostReply({ task: e.data.task, letters: botOutbox(), live: liveFrame(), simmed: state.match.simmed, score: matchScore(), defeat: state.defeat || null });
   } catch (err) {
     console.error('datorn', err);
     hostReply({ task: e.data.task, error: String(err?.message || err) });

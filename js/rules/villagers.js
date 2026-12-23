@@ -131,6 +131,8 @@ function syncVillagers(s = state) {
 // ---- Fri gång: vägen jämnas ut till raka sträckor i valfri vinkel, men vägar föredras starkt ----
 const ROAD_COST = 0.3;
 const WALK_DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+// Bilden vet var dörrar och arbetsplatser är, men bara på den ö som visas
+const ownView = () => visit?.on ? null : window.View3D;
 const roadAt = t => isPassage(t?.building?.type) && t.terrain !== 'water';
 const blockedTerrain = t => !t || isDeep(t) || t.terrain === 'mountain' || t.terrain === 'ironhill';
 
@@ -280,7 +282,7 @@ function walkTo(v, tile, mode) {
   // Mitt på rutorna längs vägen, och framför huset när man är framme
   // Sista stoppet är framför dörren (eller på stigen från den) om byggnaden har en, annars i rutans sydöstra del
   const a = anchorOf(tile.x, tile.y);
-  const door = window.View3D?.doorSpot?.(a.x, a.y);
+  const door = ownView()?.doorSpot?.(a.x, a.y);
   // Utomhusjobb (gård, äppelplantage, fiskeläge, hage) har en egen arbetsplats som slumpas för varje tur,
   // helst en som ingen annan på samma ställe redan står på
   const at = state.tiles[a.y]?.[a.x]?.building;
@@ -290,7 +292,7 @@ function walkTo(v, tile, mode) {
   if (mode === 'toWork' && at && !at.build) {
     const key = `${a.x},${a.y}`;
     for (let i = 0; i < 8; i++) {
-      const c = window.View3D?.workSpot?.(a.x, a.y);
+      const c = ownView()?.workSpot?.(a.x, a.y);
       if (!c) break;
       spot = c;
       if (!villagers.some(o => o !== v && o.workKey === key && Math.hypot(o.workX - c.x, o.workY - c.y) < 0.22)) break;

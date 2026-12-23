@@ -1,5 +1,5 @@
 'use strict';
-// 3D: vikingaskepp. Reglerna ligger i js/rules/ships.js.
+// 3D: vikingaskepp, och allt som rör sig till sjöss. Reglerna ligger i js/rules/ships.js, egna båtar ritas i boats.js.
 
 // Drakhuvud på böjd hals, vänt mot +x
 function dragonHead(p, x, y, color, gold) {
@@ -54,13 +54,18 @@ function drawLongship(hull, crew) {
     const x = -0.68 + i * 0.22;
     if (Math.abs(x) > 0.08) box(g, 0.05, 0.02, halfAt(x) * 1.75, tone(WOOD_LIGHT, i % 2 ? 0.03 : 0), x, 0.1);
   }
+  const man = (x, y, z, ...look) => {
+    const p = group3(men, x, y, z);
+    p.scale.setScalar(LIFE_SCALE);
+    oarsman(p, 0, 0, 0, ...look);
+  };
   const tunics = ['#6d4a3a', '#4c5b46', '#7b3328', '#3f4c5e'];
   for (let i = 0; i < 6; i++) for (const n of [0, 1]) {
     const x = -0.62 + i * 0.22 + n * 0.02;
-    if (Math.abs(x) > 0.09) oarsman(men, x, 0.085, n ? 0.12 : -0.12, tunics[(i * 3 + n) % 4], (i + n) % 2 === 1);
+    if (Math.abs(x) > 0.09) man(x, 0.085, n ? 0.12 : -0.12, tunics[(i * 3 + n) % 4], (i + n) % 2 === 1);
   }
-  oarsman(men, -0.93, 0.14, 0, '#8c2f25', true);
-  oarsman(men, 0.86, 0.13, 0, '#33415a', true);
+  man(-0.93, 0.14, 0, '#8c2f25', true);
+  man(0.86, 0.13, 0, '#33415a', true);
   strut(g, -0.9, 0.34, 0.13, -1, -0.1, 0.24, 0.02, OAK); // styråran
   // Mast, segel och rep
   cyl(g, 0.017, 0.028, 1.24, BEAM, 0, 0.04, 0, 8);
@@ -81,11 +86,39 @@ function drawLongship(hull, crew) {
   flag(pennant, 0, 0, 0, '#2f2a28', GOLD);
 }
 
+// Förtöjda båtar: fria vattenrutor nära hamnen, tre i rad för varje båt
+function boatBerths(count) {
+  const out = [], taken = new Set();
+  const harbors = finishedHarbors();
+  const open = (x, y) => { const t = state.tiles[y]?.[x]; return t?.terrain === 'water' && !t.building && !taken.has(t); };
+  const gap = c => Math.min(...harbors.map(h => Math.hypot(h.x - c.x, h.y - c.y)));
+  const spots = state.tiles.flat().filter(t => t.terrain === 'water' && !t.building).map(t => ({ x: t.x, y: t.y, d: 0 }));
+  for (const s of spots) s.d = harbors.length ? gap(s) : 99;
+  spots.sort((a, b) => a.d - b.d);
+  for (const { x, y, d } of spots) {
+    if (out.length >= count || d > 9) break;
+    const along = [[1, 0], [0, 1]].find(([dx, dy]) => [-1, 0, 1].every(k => open(x + dx * k, y + dy * k)));
+    if (!along) continue;
+    const [dx, dy] = along;
+    // En ruta fri på var sida, så att båtarna inte ligger i varandra
+    for (const k of [-2, -1, 0, 1, 2]) for (const side of [-1, 0, 1]) taken.add(state.tiles[y + dy * k + dx * side]?.[x + dx * k + dy * side]);
+    out.push({ x, y, dx, dy });
+  }
+  return out;
+}
+
 const syncShips = (() => {
-  const shown = new Map(); // skepp → { g, crew }
-  function make() {
-    const hull = new THREE.Group(), crew = new THREE.Group();
-    drawLongship(hull, crew);
+  const shown = new Map(); // skepp → { g, crew, load, yaw }
+  let moored = [], mooredSig = '', mooredTiles = null;
+  // look: longship, troop (egen, blå), foe (motståndarens truppskepp, rött) eller cargo
+  function make(look) {
+    const hull = new THREE.Group(), crew = new THREE.Group(), load = new THREE.Group();
+    if (look === 'longship') drawLongship(hull, crew);
+    else {
+      const part = p => group3(p, 0, 0, 0, -Math.PI / 2); // fören mot +z som långskeppet
+      if (look === 'cargo') drawCargoBoat(part(hull), part(crew), part(load));
+      else drawTroopShip(part(hull), part(crew), part(load), look === 'foe' ? '#a8322a' : '#2f55b8');
+    }
     const g = new THREE.Group();
     const part = (key, from) => {
       const m = new THREE.Mesh(geo(key, () => bake(from, true).still), paintMat);
@@ -93,29 +126,53 @@ const syncShips = (() => {
       g.add(m);
       return m;
     };
-    part('longship', hull);
-    return { g, crew: part('longship-crew', crew) };
+    part(look, hull);
+    return { g, crew: part(`${look}-crew`, crew), load: look === 'cargo' ? part('cargo-load', load) : null };
+  }
+  const show = (key, look) => {
+    let rec = shown.get(key);
+    if (!rec) {
+      shown.set(key, rec = make(look));
+      scene.add(rec.g);
+    }
+    return rec;
+  };
+  // De egna båtarna ligger vid hamnen när de är hemma
+  function syncMoored(t) {
+    const home = state.visit ? [] : (state.boats || []).filter(b => !b.left && !b.away);
+    const sig = `${home.map(b => b.id)}|${state.turn}`;
+    if (sig !== mooredSig || mooredTiles !== state.tiles) {
+      mooredSig = sig;
+      mooredTiles = state.tiles;
+      const berths = home.length ? boatBerths(home.length) : [];
+      moored = home.slice(0, berths.length).map((boat, i) => ({ boat, ...berths[i] }));
+    }
+    moored.forEach((m, i) => {
+      const rec = show(m.boat, m.boat.type);
+      rec.crew.visible = false;
+      rec.g.position.set(W(m.x + 0.5), 0.09 + Math.sin(t * 1.3 + i * 2) * 0.012, W(m.y + 0.5));
+      rec.g.rotation.set(0, Math.atan2(m.dx, m.dy), Math.sin(t * 0.9 + i) * 0.02, 'YXZ');
+    });
   }
   return t => {
     const ships = state.ships || [];
     ships.forEach((ship, i) => {
-      let rec = shown.get(ship);
-      if (!rec) {
-        shown.set(ship, rec = make());
-        scene.add(rec.g);
-      }
+      const rec = show(ship, !ship.raid && !state.visit ? 'longship' : ship.kind === 'cargo' ? 'cargo' : state.visit ? 'troop' : 'foe');
       const at = shipPos(ship);
       const moving = ship.phase === 'in' || ship.phase === 'out';
       rec.crew.visible = moving;
+      if (rec.load) rec.load.visible = ship.phase === 'out'; // tom dit, lastad hem
       rec.g.position.set(W(at.x + 0.5), 0.09 + Math.sin(t * 1.6 + i * 2) * 0.015 - at.sunk * 1.2, W(at.y + 0.5));
       const goal = Math.atan2(at.dx, at.dy);
       if (rec.yaw == null) rec.yaw = goal;
       rec.yaw += Math.atan2(Math.sin(goal - rec.yaw), Math.cos(goal - rec.yaw)) * 0.05;
       rec.g.rotation.set(at.sunk * 0.5, rec.yaw, Math.sin(t * 1.1 + i) * 0.03, 'YXZ');
     });
-    for (const [ship, rec] of shown) {
-      if (ships.includes(ship)) continue;
-      shown.delete(ship);
+    syncMoored(t);
+    const boats = new Set(moored.map(m => m.boat));
+    for (const [key, rec] of shown) {
+      if (ships.includes(key) || boats.has(key)) continue;
+      shown.delete(key);
       scene.remove(rec.g);
     }
   };

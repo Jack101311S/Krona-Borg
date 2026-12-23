@@ -21,6 +21,7 @@ const clockText = s => `${Math.floor(Math.ceil(s) / 60)}:${String(Math.ceil(s) %
 function newMatchState({ room, seed, start, foe }) {
   const s = createNewState(seed);
   Object.assign(s, MATCH.start);
+  keepFreshLand(s); // sparar tid när bilden av ön ska skickas (landing.js)
   s.match = { room, start, foe, simmed: 0, log: [], over: null };
   return s;
 }
@@ -76,6 +77,8 @@ function simulateMatch() {
 //   name          vad man själv heter för motståndaren
 //   send(brev)    lämnar över ett brev. Motståndarens brev kommer in genom receiveMatchLetter.
 //   update()      anropas några gånger i sekunden, avgör när matchen är slut och anropar då endMatch
+//   orders(o)     lämnar över order till egna soldater på motståndarens ö (landing.js)
+//   live(bild)    lämnar över bilden av en landstigning här, till den som anfaller. Behövs inte mot datorn.
 //   giveUp()      spelaren ger upp
 //   note()        kort text om motståndarens kontakt, eller null
 //   close()       matchen är slut
@@ -92,11 +95,16 @@ function startMatch(link, setup) {
 function updateMatch() {
   if (!matchLink || state.match.over) return;
   if (state.outbox?.length) { takeOutbox().forEach(l => matchLink.send(l)); saveGame(true); }
+  sendLedOrders();
+  if (matchLink.live) {
+    const frame = liveFrame();
+    if (frame) matchLink.live(frame);
+  }
   matchLink.update();
 }
 
-function sendMatchRaid(ids, mission) {
-  const letter = sendRivalRaid(ids, mission, matchLink?.name);
+function sendMatchRaid(ids, mission = 'led', cargo = 0) {
+  const letter = sendRivalRaid(ids, mission, matchLink?.name, cargo);
   if (!letter) return false;
   matchLink.send(letter);
   matchLog(`Du skickade ${letter.units.length} ${letter.units.length === 1 ? 'soldat' : 'soldater'}`);
@@ -112,7 +120,10 @@ function receiveMatchLetter(letter) {
     return;
   }
   const res = receiveRivalReport(letter);
-  if (res) matchLog(raidResultText(res));
+  if (!res) return;
+  if (visit?.id === res.id) { leaveVisit(); visit = null; }
+  matchLog(raidResultText(res));
+  showToast(raidResultText(res));
 }
 
 function raidResultText(r) {
@@ -133,6 +144,8 @@ function endMatch(won, reason, scores) {
   state.match.over = { won, reason };
   matchLink?.close();
   matchLink = null;
+  leaveVisit();
+  visit = null;
   forgetMatch();
   showMatchEnd(won, reason, scores);
 }

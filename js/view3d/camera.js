@@ -160,7 +160,7 @@ function drawOverlay(dt, econ) {
         const at = project(t.x + fw / 2, t.y + fh / 2, 0.75);
         if (at) {
           bar(at, clamp(at.unit * 0.6, 20, 60), buildProgress(b.build), '#d8a638');
-          const wait = buildStatus(t);
+          const wait = state.visit ? '' : buildStatus(t);
           if (wait.startsWith('Bygge väntar')) {
             ctx.font = '800 11px -apple-system, BlinkMacSystemFont, sans-serif';
             ctx.textAlign = 'center';
@@ -174,7 +174,7 @@ function drawOverlay(dt, econ) {
         continue;
       }
       if (b.type === 'road') continue;
-      const cap = jobCap(b);
+      const cap = state.visit ? 0 : jobCap(b);
       const got = staffed.get(`${t.x},${t.y}`) || 0;
       const isIdle = idle.has(`${t.x},${t.y}`);
       const shortStaff = cap > 0 && got < cap && !CARRIER_TYPES.includes(b.type);
@@ -340,7 +340,7 @@ function render(dt) {
   keepOnMap();
   camera.updateMatrixWorld();
 
-  const econ = computeEconomy(state);
+  const econ = state.visit ? { idle: new Set() } : computeEconomy(state); // på motståndarens ö syns bara det som skickats
   const threats = state.castle ? getCoastalThreatTiles() : [];
   syncWorld();
   syncGhost();
@@ -367,7 +367,7 @@ function rotateView(angle) {
   camera.position.copy(controls.target).add(off);
   controls.update();
 }
-window.View3D = { render, pick, project, preview, doorSpot, workSpot, focusMap, focusCastle: focusCastleView, rotateView, camera, controls };
+window.View3D = { render, pick, project, preview, doorSpot, workSpot, focusMap, focusCastle: focusCastleView, focusOn: (x, y) => focus(x + 0.5, y + 0.5, portrait() ? 19 : 13), rotateView, camera, controls };
 
 // Hindra webbläsaren från att zooma hela sidan med två fingrar (iOS)
 ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault()));

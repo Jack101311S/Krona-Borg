@@ -1,9 +1,10 @@
 // Kö, inbjudan och brev över Firebase Realtime Database. SDK:t hämtas först när någon vill spela mot en annan.
 //   lobby/open      den som väntar i kön: { uid, room, at }
 //   rooms/<rum>     host, guest, seed, start, online/<uid>, letters/<avsändare>/<brev>, scores/<uid>, result
+//                   live/<avsändare>/map, tick, orders: en landstigning just nu (js/rules/landing.js). Skrivs över hela tiden.
 // Vem som får skriva vad bestäms i firebase/database.rules.json.
 
-const NET = { staleMs: 60000, refreshMs: 20000, joinMs: 10000, scoreMs: 30000, startMs: 3000 };
+const NET = { staleMs: 60000, refreshMs: 20000, joinMs: 10000, scoreMs: 30000, startMs: 3000, tickMs: 450 };
 let net = null;        // { db, uid }
 let netReady = null;
 let room = null;       // det rum man sitter i
@@ -204,6 +205,8 @@ function enterMatch(id, r) {
   startMatch({
     name: cleanName(host ? r.host.name : r.guest.name),
     send: postLetter,
+    orders: o => postLive('orders', o),
+    live: postFrame,
     update: updateMatchNet,
     giveUp: () => postResult(net.uid, 'gaveup'),
     note: netNote,
@@ -221,6 +224,16 @@ function enterMatch(id, r) {
   };
   listen(`online/${foe.uid}`, 'value', s => { room.foeOnline = s.val() ?? true; });
   listen(`letters/${foe.uid}`, 'child_added', s => { try { receiveMatchLetter(JSON.parse(s.val())); } catch (e) { console.warn('trasigt brev', e); } });
+  for (const kind of ['map', 'tick', 'orders']) {
+    listen(`live/${foe.uid}/${kind}`, 'value', s => {
+      if (!s.val()) return;
+      try {
+        const data = JSON.parse(s.val());
+        if (kind === 'orders') receiveOrders(data);
+        else receiveLive(kind, data);
+      } catch (e) { console.warn('trasig bild', e); }
+    });
+  }
   listen('scores', 'value', s => { room.scores = s.val() || {}; });
   listen('result', 'value', s => { if (!room.asking) takeResult(s.val()); });
   return 'started';
@@ -228,6 +241,19 @@ function enterMatch(id, r) {
 
 function postLetter(letter) {
   roomRef(room.id, `letters/${net.uid}/${letter.kind}_${letter.id}`).set(JSON.stringify(letter)).catch(() => {});
+}
+function postLive(kind, data) {
+  roomRef(room.id, `live/${net.uid}/${kind}`).set(JSON.stringify(data)).catch(e => {
+    if (!room || room.liveFailed) return;
+    room.liveFailed = true;
+    console.warn('bilden av striden kom inte fram', e?.message || e);
+  });
+}
+function postFrame({ map, tick }) {
+  if (map) postLive('map', map);
+  if (!map && Date.now() < (room.nextTick || 0)) return;
+  room.nextTick = Date.now() + (tick.ph === 'ashore' ? NET.tickMs : NET.tickMs * 2);
+  postLive('tick', tick);
 }
 const takeResult = r => { if (r && room) endMatch(r.loser !== net.uid, r.reason); };
 // Firebase visar det man själv skriver direkt, även om servern sedan säger nej. Därför gäller resultatet först när servern har svarat.

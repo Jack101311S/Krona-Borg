@@ -274,6 +274,7 @@ function botWants() {
   const L = botLevel();
   const P = state.pop, cap = getPopCapacity();
   const n = Object.fromEntries(Object.keys(BUILD_DEFS).map(type => [type, 0]));
+  for (const type of BOAT_TYPES) n[type] = boatCount(type);
   let coming = 0;
   for (const t of state.tiles.flat()) {
     const b = t.building;
@@ -314,6 +315,7 @@ function botWants() {
   want('fishery', 1);
   if (P >= 10) { want('ironmine', 1); want('charcoal', 1); want('smithy', 1); want('barracks', 1); want('well', 1); }
   botArmyWants(wants, L);
+  botBoatWants(want);
   want('granary', Math.ceil(Math.max(0, farms * WHEAT_PER_FARM - 100) / 180));
   if (P >= 16) { want('warehouse', 1); want('lumber', 2); }
   if (P >= 22) { want('ironmine', 2); want('orchard', 1); want('tower', 2); want('charcoal', 2); want('smithy', 2); }
@@ -323,6 +325,14 @@ function botWants() {
   if (P >= 80) { want('church', 2); want('firehouse', 2); want('lumber', 4); }
   if (state.gold > 60 && state.happiness < 80) fest();
   return wants;
+}
+
+// Ett truppskepp i taget, i takt med hären. En varubåt när det finns soldater nog att fylla den.
+function botBoatWants(want) {
+  if (!botDone('harbor') || botBooming()) return;
+  const crew = Math.min(RIVAL.maxUnits, soldierCount() - botLevel().guard + 2);
+  want('troop', Math.ceil(Math.max(0, crew) / BOATS.troop.crew));
+  if (boatCount('troop') >= 2) want('cargo', 1);
 }
 
 function botArmyWants(wants, L) {
@@ -355,7 +365,7 @@ function botBuild() {
   let short = false;
   for (const type of botWants()) {
     const unit = UNIT_DEFS[type];
-    const cost = type === 'fest' ? FEST_COST : type === 'person' ? PERSON_COST : unit ? unit.cost : BUILD_DEFS[type].cost;
+    const cost = type === 'fest' ? FEST_COST : type === 'person' ? PERSON_COST : unit ? unit.cost : (BOATS[type] || BUILD_DEFS[type]).cost;
     const ok = Object.entries(cost).every(([key, c]) => left(key) >= c);
     if (tried.has(type)) continue;
     let done = false;
@@ -365,6 +375,9 @@ function botBuild() {
       if (done) botMind().fest = state.turn;
     } else if (ok && type === 'person') {
       done = buyPerson();
+    } else if (ok && BOATS[type]) {
+      done = !boatProblem(type) && buildBoat(type);
+      if (!done) { tried.add(type); continue; }
     } else if (ok && unit) {
       done = botRecruit(type);
       if (!done) tried.add(type);
@@ -479,7 +492,7 @@ function botRaid() {
   const vikings = getNextRaidTurnInfo().turnsLeft;
   const home = vikings < 14 ? Math.max(L.guard, getRaidSize(state.turn)) : L.guard;
   const fit = state.units.filter(u => u.hp > unitMaxHp(u) * 0.55).sort((a, b) => b.hp - a.hp);
-  const ready = Math.min(RIVAL.maxUnits, Math.min(fit.length, state.units.length - home));
+  const ready = Math.min(boatSeats(), fit.length, state.units.length - home);
   if (ready < BOT_CREW.least) return;
   // Den som försvarar har övertaget: utan rustning krävs ungefär dubbelt så många
   const edge = 2 - 0.6 * fit.filter(u => u.armored).length / Math.max(1, fit.length);
@@ -492,7 +505,7 @@ function botRaid() {
     mission = kinds[(mind.raids || 0) % kinds.length];
     size = Math.min(ready, Math.ceil(foe.size * 1.4 + 3));
   } else return;
-  const letter = sendRivalRaid(fit.slice(0, size).map(u => u.id), mission, mind.name);
+  const letter = sendRivalRaid(fit.slice(0, size).map(u => u.id), mission, mind.name, mission === 'loot' ? freeBoats('cargo').length : 0);
   if (!letter) return;
   mind.raids = (mind.raids || 0) + 1;
   outbox().push(letter);

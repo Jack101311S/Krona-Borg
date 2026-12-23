@@ -146,6 +146,7 @@ function simulate(dt) {
   updateUnits(dt);
   updateEnemies(dt);
   updateShips(dt);
+  updateBoats(dt);
   if (!state.defeat) updateMigration(dt);
   state.dayTime = (state.dayTime || 0) + dt;
   if (state.dayTime >= CONFIG.daySeconds && !state.defeat) {
@@ -241,7 +242,7 @@ function updateClockButtons() {
 function saveGame(silent = false) {
   try {
     if (simQuiet) return;
-    if (!state) return;
+    if (!state || state.visit) return;
     localStorage.setItem(state.match ? CONFIG.matchSaveKey : CONFIG.saveKey, JSON.stringify({ ...state, inHands: goodsInHands() }));
     if (!silent) showToast('Riket är sparat');
     refreshLoadButton();
