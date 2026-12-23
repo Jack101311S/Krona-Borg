@@ -22,6 +22,7 @@
 - [x] Folk på en bro som revs dog
 - [x] Vikingar, soldater och invånare kan vada i grunt vatten, långsamt
 - [x] Vikingarna kommer in med skepp
+- [x] Fienden är Vitaliebröderna i stället för vikingar: nya krigare, kogg i stället för långskepp, nya texter
 
 ## Gränssnitt och byggplacering
 - [x] Gör borgen mer pampig
