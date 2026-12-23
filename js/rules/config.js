@@ -268,7 +268,7 @@ const BUILD_DEFS = {
   lumber: {
     id: 'lumber',
     cat: 'industry',
-    name: 'Sågverk',
+    name: 'Skogshuggare',
     get shortDesc() { return `Fäller och planterar skog inom ${CONFIG.lumberRange} rutor. Kan ställas om till att bara fälla.`; },
     get yieldText() { return `+${goods(PROD.lumber.wood)} trä/årstid`; },
     cost: { wood: 15 },
@@ -685,7 +685,10 @@ const BUILD_DEFS = {
 const HAPPY_AURA = { church: 2.2, tavern: 1.2, bathhouse: 1.6, bakery: 0.4, bigbakery: 0.5, manor: 0.4, cathedral: 5.5, park: 0.6, square: 1.2, rider: 0.7, guardian: 0.5, tannery: -0.6 };
 const HOME_TYPES = { house: 1, townhouse: 1, manor: 1, castle: 1 };
 // Hus som fyller tomten och vänder fasaden mot vägen när de byggs
-const STREET_FRONT = { house: 1, townhouse: 1, manor: 1, bakery: 1, tavern: 1, brewery: 1, infirmary: 1 };
+const STREET_FRONT = {
+  house: 1, townhouse: 1, manor: 1, bakery: 1, tavern: 1, brewery: 1, infirmary: 1,
+  lumber: 1, lodge: 1, smokehouse: 1, warehouse: 1, bigwarehouse: 1, granary: 1, biggranary: 1
+};
 
 // === BALANS START: UPKEEP_COSTS ===
 // Underhåll i guld per dag (före OUTPUT) för byggnader som har folk i tjänst. Torn och soldater har egna poster.

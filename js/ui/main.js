@@ -111,7 +111,7 @@ function playDo(line) {
       'handel vete|bröd|trä|sten|öl köp|lasta|sälj | fest X Y',
       'läge N near|all | vakta N X Y | gå N X Y',
       'TYP: castle farm mill bakery bigbakery fishery orchard pasture cowpasture tannery well house lumber quarry market bigmarket tavern brewery church cathedral park square rider guardian infirmary firehouse bathhouse harbor charcoal ironmine smithy granary biggranary smokehouse saltcellar warehouse bigwarehouse teamster stable road stoneroad woodwall wall gate moat tower',
-      'uppgradera X Y (Teamster) | smedja X Y tools|weapons|armor | sågverk X Y plantera|fäll'
+      'uppgradera X Y (Teamster) | smedja X Y tools|weapons|armor | skogshuggare X Y plantera|fäll'
     ].join('\n');
   }
   if (op === 'nytt' || op === 'new') {
@@ -140,13 +140,13 @@ function playDo(line) {
       if (!b || b.type !== 'smithy') out = 'ingen smedja där';
       else if (!['tools', 'weapons', 'armor'].includes(craft)) out = 'smedja X Y tools|weapons|armor';
       else b.craft = craft;
-    } else if (op === 'sågverk' || op === 'virke') {
+    } else if (op === 'skogshuggare' || op === 'sågverk' || op === 'virke') {
       const x = Number(parts[1]), y = Number(parts[2]);
       const raw = parts[3];
       const b = state.tiles[y]?.[x]?.building;
       const mode = raw === 'fäll' || raw === 'clear' ? 'clear' : raw === 'plantera' || raw === 'cycle' ? 'cycle' : null;
-      if (!b || b.type !== 'lumber') out = 'inget sågverk där';
-      else if (!mode) out = 'sågverk X Y plantera|fäll';
+      if (!b || b.type !== 'lumber') out = 'ingen skogshuggare där';
+      else if (!mode) out = 'skogshuggare X Y plantera|fäll';
       else b.lumberMode = mode;
     } else if (op === 'reparera' || op === 'repair') {
       const x = Number(parts[1]), y = Number(parts[2]);

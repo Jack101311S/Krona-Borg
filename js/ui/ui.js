@@ -1137,7 +1137,7 @@ function spawnBurst(gx, gy, color, count = 10) {
 
 function getActiveTowerRangeInfo() {
   const info = (type, level, x, y, rot) => {
-    // Väderkvarnen hjälper bara åkrar kant i kant, sågverket arbetar i en fyrkant runt sig
+    // Väderkvarnen hjälper bara åkrar kant i kant, skogshuggaren arbetar i en fyrkant runt sig
     if (type === 'mill') {
       return { x, y, tiles: neighbors(x, y), color: '#f5d76e' };
     }
@@ -1356,7 +1356,7 @@ function handleTap(pt) {
           : def.id === 'moat' ? 'Vallgraven grävs på gräs'
           : def.id === 'quarry' ? 'Stenbrottet måste stå intill ett berg'
           : def.id === 'ironmine' ? 'Järngruvan måste stå intill ett järnberg'
-          : def.id === 'lumber' ? `Sågverket måste stå inom ${CONFIG.lumberRange} rutor från en skog`
+          : def.id === 'lumber' ? `Skogshuggaren måste stå inom ${CONFIG.lumberRange} rutor från en skog`
           : def.id === 'fishery' ? 'Fiskeläget måste stå intill vatten'
           : def.id === 'harbor' ? 'Hamnen måste stå intill vatten'
           : 'Det går inte att bygga här');
