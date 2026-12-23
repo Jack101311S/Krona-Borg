@@ -2020,162 +2020,6 @@ const MODELS = {
     bush(g, -0.86, 0.86, 0.055);
     bush(g, 0.86, -0.86, 0.05);
   },
-  // Katedral (2×3, bredd 2 i x, djup 3 i z, portalen mot +z): gotik i perpendicular style med västtorn och spira, långskepp,
-  // sidoskepp, strävbågar, tvärskepp med rosettfönster, kor med absid, kyrkogård med mur och lych-grind
-  cathedral(g, anim) {
-    const slate = '#4a6178', ashlar = '#d5d0c4', shingle = '#6f6254';
-    // Mark: sand, gräs och en grusgång till portalen
-    box(g, 1.8, 0.006, 2.74, '#8cb35a', 0, 0.012, 0);
-    box(g, 0.17, 0.008, 0.32, '#dcd3b4', 0, 0.014, 1.2);
-    for (let i = 0; i < 4; i++) box(g, 0.13, 0.006, 0.05, i % 2 ? '#cfc6a6' : '#e6dec2', 0, 0.022, 1.08 + i * 0.07);
-    // Långskeppet med sidoskepp (lägre) och skiffertak
-    const nz = -0.065, nl = 1.23;
-    box(g, 0.6, 0.05, nl + 0.04, STONE_DARK, 0, 0, nz);
-    box(g, 0.56, 0.74, nl, ashlar, 0, 0.05, nz);
-    blocks(g, 0.56, 0.72, nl, 0.06, 0, nz, ashlar, 22, 501);
-    const az = 0.105, al = 0.89;
-    for (const s of [-1, 1]) {
-      box(g, 0.27, 0.05, al + 0.04, STONE_DARK, s * 0.385, 0, az);
-      box(g, 0.23, 0.37, al, ashlar, s * 0.395, 0.05, az);
-      blocks(g, 0.23, 0.35, al, 0.06, s * 0.395, az, ashlar, 8, 510 + s);
-      bigRoof(g, al + 0.02, 0.26, 0.12, 0.42, slate, ashlar, s * 0.395, az, { alongZ: true, over: 0.03, end: 0.03 });
-    }
-    bigRoof(g, nl + 0.02, 0.62, 0.27, 0.79, slate, ashlar, 0, nz, { alongZ: true, over: 0.05, end: 0.035 });
-    // Gotiska fönster i högfönsterraden och sidoskeppen
-    for (const s of [-1, 1]) for (const z of [0.45, 0.25, 0.05, -0.15]) {
-      gothicWin(g, s * 0.284, 0.56, z, { w: 0.06, h: 0.13, ry: s * Math.PI / 2, glow: 0.6 });
-      gothicWin(g, s * 0.504, 0.14, z, { w: 0.07, h: 0.17, ry: s * Math.PI / 2, glow: 0.5 });
-    }
-    for (const s of [-1, 1]) gothicWin(g, s * 0.39, 0.14, 0.558, { w: 0.08, h: 0.18, glow: 0.5 });
-    // Strävpelare och strävbågar från sidoskeppets yttervägg upp mot högfönsterraden
-    for (const s of [-1, 1]) for (const z of [0.35, 0.15, -0.05, -0.25]) {
-      box(g, 0.07, 0.5, 0.1, STONE_MID, s * 0.535, 0, z);
-      tag(box(g, 0.082, 0.02, 0.112, STONE_LIGHT, s * 0.535, 0.5, z), { snow: 0.85 });
-      cone(g, 0.04, 0.1, STONE_LIGHT, s * 0.535, 0.52, z, 4);
-      tag(strut(g, s * 0.535, 0.49, z, s * 0.29, 0.7, z, 0.034, STONE_MID), { snow: 0.8 });
-    }
-    // Tvärskeppet med rosettfönster i gavlarna
-    for (const s of [-1, 1]) {
-      const tx = s * 0.56, tz = -0.51;
-      box(g, 0.6, 0.05, 0.38, STONE_DARK, tx, 0, tz);
-      box(g, 0.56, 0.57, 0.34, ashlar, tx, 0.05, tz);
-      blocks(g, 0.56, 0.55, 0.34, 0.06, tx, tz, ashlar, 10, 520 + s);
-      bigRoof(g, 0.58, 0.38, 0.21, 0.62, slate, ashlar, tx, tz, { over: 0.04, end: 0.03 });
-      roseWindow(g, s * 0.846, 0.42, tz, 0.085, s * Math.PI / 2);
-      for (const dz of [-0.08, 0.08]) gothicWin(g, s * 0.844, 0.07, tz + dz, { w: 0.045, h: 0.12, ry: s * Math.PI / 2, glow: 0.5 });
-      for (const x of [0.46, 0.66]) gothicWin(g, s * x, 0.2, -0.336, { w: 0.07, h: 0.2, glow: 0.5 });
-      for (const [px, pz] of [[s * 0.85, -0.335], [s * 0.85, -0.685]]) {
-        box(g, 0.07, 0.5, 0.07, STONE_MID, px, 0, pz);
-        cone(g, 0.04, 0.1, STONE_LIGHT, px, 0.5, pz, 4);
-      }
-    }
-    flag(g, 0.62, 0.84, -0.51, RED);
-    flag(g, -0.62, 0.84, -0.51, '#2f62b8');
-    // Koret med absid
-    box(g, 0.56, 0.05, 0.4, STONE_DARK, 0, 0, -0.84);
-    box(g, 0.52, 0.5, 0.34, ashlar, 0, 0.05, -0.85);
-    blocks(g, 0.52, 0.48, 0.34, 0.06, 0, -0.85, ashlar, 8, 530);
-    bigRoof(g, 0.34, 0.58, 0.22, 0.55, slate, ashlar, 0, -0.85, { alongZ: true, over: 0.04, end: 0.03 });
-    cyl(g, 0.33, 0.34, 0.05, STONE_DARK, 0, 0, -1.0, 6);
-    cyl(g, 0.3, 0.3, 0.5, ashlar, 0, 0.05, -1.0, 6);
-    tag(cone(g, 0.34, 0.24, slate, 0, 0.55, -1.0, 6), { snow: 0.9 });
-    for (const s of [-1, 1]) for (const z of [-0.76, -0.9]) gothicWin(g, s * 0.264, 0.16, z, { w: 0.055, h: 0.15, ry: s * Math.PI / 2, glow: 0.55 });
-    for (const s of [-1, 1]) {
-      const a = (s > 0 ? 150 : 210) * Math.PI / 180;
-      gothicWin(g, Math.sin(a) * 0.264, 0.16, -1.0 + Math.cos(a) * 0.264, { w: 0.07, h: 0.16, ry: a, glow: 0.6 });
-    }
-    for (const s of [-1, 1]) {
-      box(g, 0.06, 0.4, 0.06, STONE_MID, s * 0.265, 0, -0.69);
-      cone(g, 0.035, 0.09, STONE_LIGHT, s * 0.265, 0.4, -0.69, 4);
-    }
-    // Spiretopp på korsningen
-    box(g, 0.1, 0.07, 0.1, ashlar, 0, 1.0, -0.51);
-    tag(cone(g, 0.08, 0.3, slate, 0, 1.07, -0.51, 8), { snow: 0.9 });
-    ball(g, 0.014, '#f2c14e', 0, 1.385, -0.51);
-    // Västtornet med portal, fönster, tinnar, hörnpinnaklar och spira
-    squareTower(g, 0, 0.8, 0.52, 1.12, STONE, 541);
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-      const bx = sx * 0.27, bz = 0.8 + sz * 0.27;
-      box(g, 0.07, 0.7, 0.07, STONE_MID, bx, 0, bz);
-      box(g, 0.055, 0.3, 0.055, STONE_MID, bx, 0.7, bz);
-      cone(g, 0.04, 0.09, STONE_LIGHT, bx, 1.0, bz, 4);
-      box(g, 0.05, 0.12, 0.05, STONE_LIGHT, sx * 0.235, 1.165, 0.8 + sz * 0.235);
-      cone(g, 0.04, 0.1, STONE_LIGHT, sx * 0.235, 1.285, 0.8 + sz * 0.235, 4);
-    }
-    box(g, 0.56, 0.02, 0.54, STONE_LIGHT, 0, 0.44, 0.8);
-    box(g, 0.56, 0.02, 0.54, STONE_LIGHT, 0, 0.93, 0.8);
-    gothicDoor(g, 0, 0.06, 1.062, 0.12, 0.2, STONE_LIGHT);
-    box(g, 0.24, 0.02, 0.09, STONE_MID, 0, 0.012, 1.1);
-    box(g, 0.18, 0.02, 0.06, STONE_LIGHT, 0, 0.032, 1.095);
-    gothicWin(g, 0, 0.52, 1.062, { w: 0.12, h: 0.26, glow: 0.8 });
-    for (const [x, z, ry] of [[0, 1.066, 0], [0.266, 0.8, Math.PI / 2], [-0.266, 0.8, -Math.PI / 2], [0, 0.534, Math.PI]]) {
-      gothicWin(g, x, 0.97, z, { w: 0.07, h: 0.12, ry, glass: DARKGLASS, trim: STONE_LIGHT });
-    }
-    for (const s of [-1, 1]) {
-      gothicWin(g, s * 0.266, 0.52, 0.8, { w: 0.08, h: 0.2, ry: s * Math.PI / 2, glow: 0.5 });
-      torch(g, anim, s * 0.17, 0.012, 1.12);
-    }
-    banner(g, -0.17, 0.84, 1.07, RED);
-    banner(g, 0.17, 0.84, 1.07, '#2f62b8');
-    tag(lathe(g, [[0.2, 0], [0.19, 0.04], [0.17, 0.1], [0.13, 0.25], [0.085, 0.42], [0.04, 0.54], [0, 0.6]], '#5b6b7b', 0, 1.165, 0.8, 8), { snow: 0.9 });
-    ball(g, 0.022, '#f2c14e', 0, 1.78, 0.8);
-    box(g, 0.012, 0.09, 0.012, '#f2c14e', 0, 1.79, 0.8);
-    box(g, 0.05, 0.012, 0.012, '#f2c14e', 0, 1.845, 0.8);
-    // Kyrkogårdsmur med lych-grind
-    const wall = (x1, z1, x2, z2) => {
-      const len = Math.hypot(x2 - x1, z2 - z1), a = -Math.atan2(z2 - z1, x2 - x1);
-      const mx = (x1 + x2) / 2, mz = (z1 + z2) / 2;
-      box(g, len, 0.075, 0.045, STONE_MID, mx, 0.012, mz).rotation.y = a;
-      tag(box(g, len, 0.014, 0.06, STONE_LIGHT, mx, 0.087, mz), { snow: 0.85 }).rotation.y = a;
-    };
-    wall(-0.915, 1.33, -0.17, 1.33);
-    wall(0.17, 1.33, 0.915, 1.33);
-    wall(-0.915, -1.38, 0.915, -1.38);
-    wall(-0.915, -1.38, -0.915, 1.33);
-    wall(0.915, -1.38, 0.915, 1.33);
-    for (const [x, z] of [[-0.915, 1.33], [0.915, 1.33], [-0.915, -1.38], [0.915, -1.38], [-0.17, 1.33], [0.17, 1.33]]) {
-      box(g, 0.065, 0.11, 0.065, STONE_MID, x, 0.012, z);
-      tag(cone(g, 0.04, 0.05, STONE_LIGHT, x, 0.122, z, 4), { snow: 0.85 });
-    }
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(g, 0.036, 0.26, 0.036, WOOD, sx * 0.11, 0.012, 1.33 + sz * 0.065);
-    for (const sz of [-1, 1]) box(g, 0.25, 0.03, 0.03, BEAM, 0, 0.25, 1.33 + sz * 0.065);
-    bigRoof(g, 0.15, 0.3, 0.1, 0.275, shingle, BEAM, 0, 1.33, { alongZ: true, over: 0.02, end: 0.015, t: 0.03 });
-    // Kyrkogård: gravstenar, kors, gravkista och träd
-    const grave = (x, z, ry, kind) => {
-      const q = group3(g, x, 0.012, z, ry);
-      box(q, 0.06, 0.008, 0.13, '#8a7a5a', 0, 0, 0.09);
-      if (kind === 0) {
-        box(q, 0.05, 0.05, 0.014, STONE_MID);
-        disc(q, 0.025, 0.014, STONE_MID, 0, 0.05, 0, 8);
-      } else if (kind === 1) {
-        box(q, 0.016, 0.1, 0.014, STONE_LIGHT);
-        box(q, 0.056, 0.016, 0.014, STONE_LIGHT, 0, 0.058);
-      } else {
-        box(q, 0.1, 0.05, 0.16, STONE, 0, 0, 0.05);
-        box(q, 0.11, 0.014, 0.17, STONE_LIGHT, 0, 0.05, 0.05);
-      }
-    };
-    [[0.5, 1.15, 0.1, 0], [0.72, 1.2, -0.1, 1], [0.78, 0.9, 0.2, 0], [0.62, 0.9, 0, 2], [0.78, 0.62, 0.1, 1], [0.66, 0.62, -0.1, 0],
-      [0.74, 0.3, 0.05, 0], [0.7, 0.05, 0, 1], [0.8, -0.2, 0.1, 0],
-      [-0.5, 1.12, -0.1, 1], [-0.74, 1.15, 0.1, 0], [-0.64, 0.88, 0, 0], [-0.78, 0.85, -0.2, 1], [-0.7, 0.55, 0.1, 2],
-      [-0.78, 0.25, -0.1, 0], [-0.66, 0.02, 0, 0], [-0.8, -0.2, 0.1, 1]].forEach(([x, z, ry, k]) => grave(x, z, ry, k));
-    // Kors av sten vid porten
-    box(g, 0.16, 0.03, 0.16, STONE_MID, -0.4, 0.012, 1.14);
-    box(g, 0.1, 0.03, 0.1, STONE, -0.4, 0.042, 1.14);
-    box(g, 0.03, 0.2, 0.03, STONE_LIGHT, -0.4, 0.072, 1.14);
-    box(g, 0.1, 0.03, 0.03, STONE_LIGHT, -0.4, 0.2, 1.14);
-    const yew = (x, z, s = 1) => {
-      cyl(g, 0.02 * s, 0.028 * s, 0.1 * s, '#5a3418', x, 0.012, z, 6);
-      tag(cone(g, 0.11 * s, 0.32 * s, '#2f6b34', x, 0.09 * s, z, 7), { snow: 0.8, sway: 0.02, base: 0.15 });
-    };
-    yew(0.65, -1.05, 1.1);
-    yew(-0.65, -1.05, 1.0);
-    yew(0.8, -0.85, 0.8);
-    parkTree(g, 0.74, 1.12, 0.7);
-    parkTree(g, -0.74, 1.12, 0.62, '#4fa738');
-    for (const [x, z, r] of [[0.86, 1.28, 0.045], [-0.86, 1.28, 0.05], [0.24, 1.28, 0.04], [-0.24, 1.28, 0.04], [0.84, -1.34, 0.05], [-0.84, -1.34, 0.05],
-      [0.58, 0.56, 0.04], [-0.58, 0.56, 0.04], [0.45, -1.3, 0.045], [-0.45, -1.3, 0.045]]) bush(g, x, z, r);
-  },
   // Park (1×1): gräsmatta, grusgångar i kors, fontän, ek, lusthus, blomsterbäddar och bänkar
   park(g, anim) {
     const gravel = '#dccd9f', hedge = '#3f8a32';
@@ -2264,7 +2108,7 @@ const HEIGHT = { castle: 2.7, tower: 1.25, tavern: 0.98, bakery: 0.8, market: 0.
   brewery: 0.82, infirmary: 0.92, bathhouse: 0.95,
   charcoal: 0.62, ironmine: 0.72,
   // === NYA-BYGGNADER START: HEIGHT ===
-  smokehouse: 0.7, saltcellar: 0.8, bigwarehouse: 0.9, biggranary: 1.1, cathedral: 1.9, park: 0.55, woodwall: 0.55,
+  smokehouse: 0.7, saltcellar: 0.8, bigwarehouse: 0.9, biggranary: 1.1, park: 0.55, woodwall: 0.55,
   // === NYA-BYGGNADER END: HEIGHT ===
 };
 // Hur många utseenden en byggnadstyp har. Vilket det blir beror på rutan.
@@ -2317,7 +2161,6 @@ const BUILD_LOOK = {
   saltcellar:   { h: 1.10, fill: 0.92, pad: '#bdb398' },
   treasury:     { h: 1.50, fill: 0.92, pad: '#b9b4a4' },
   // Landmärken: siluetten ska synas på långt håll
-  cathedral:    { h: 3.00, fill: 0.94, pad: '#c4be9f' },
   tower:        { h: 2.20, pad: '#bcb09a' },
   // Små: kroppen behåller sin storlek, marken fyller rutan
   well:         { h: 0.50, pad: '#c3b089' },

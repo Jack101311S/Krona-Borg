@@ -20,7 +20,7 @@ Riktmärkena är långskeppet (`js/view3d/ships.js`) och fiskeläget (`fishery` 
 - **Människans mått:** en bybo är cirka 0,21 rutor hög. En dörr på marknivå ska bli 0,20–0,24 hög i spelet (efter `BUILD_LOOK`), portar för kärror högre. Människor, djur och kärror skalas med `LIFE_SCALE` i `models.js`. Test: `tests/people-scale-check.js`.
 - Figurerna går på markhöjd. Bryggor och golv där folk arbetar behöver därför vara låga.
 - Porten ska sitta nära framkanten (+z), annars ritas ingen stig till vägen.
-- Riktvärden för vikt: vanligt hus högst cirka 3 500 trianglar, hus på 2×1 rutor cirka 6 500, landmärke och 2×2 rutor högst cirka 11 000.
+- Riktvärden för vikt: vanligt hus högst cirka 3 500 trianglar, hus på 2×1 rutor cirka 6 500, landmärke och 2×2 rutor högst cirka 11 000, katedralen på 2×3 rutor högst 16 000.
 
 ## Arbetsgång
 En version i taget, och Adam säger till mellan stegen.
