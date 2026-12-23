@@ -39,6 +39,8 @@ function turnedMask(mask, yaw) {
   return out;
 }
 
+// Hur långt ned lyftkranarnas last hänger i mitten, och hur mycket den hissas
+const CRANE_DROP = { harbor: [0.6, 0.2] };
 // Byggnader över flera rutor: rök och lågor sitter långt från mitten och måste vridas med huset
 const TURNED_SOURCES = new Set(['townhouse', 'manor']);
 function sourceSpot(group, source) {
@@ -71,17 +73,19 @@ function animateBuildings(group, t, dt) {
       const goal = !u.cell || gateOpen(u.cell.gx, u.cell.gy) ? GRATE_OPEN : 1;
       m.mesh.scale.y += (goal - m.mesh.scale.y) * Math.min(1, dt * (goal === 1 ? 5 : 3));
     }
+    else if (m.kind === 'tread') m.mesh.rotation.z = Math.sin(t * 0.8 + own) * 2.6; // går i takt med lasten
     else if (m.kind === 'saw') m.mesh.position.y = m.y + Math.sin(t * 6 + own) * 0.038 * Math.min(1, Math.max(0, Math.sin(t * 0.7 + own) * 3 + 1.5));
     else {
       // Lyftkranen: blocket hissas upp och ner och gungar lite
-      const drop = 0.22 + Math.sin(t * 0.8 + own) * 0.09;
+      const [hang, lift] = CRANE_DROP[u.type] || [0.22, 0.09];
+      const drop = hang + Math.sin(t * 0.8 + own) * lift;
       const sway = Math.sin(t * 1.7 + own) * 0.07;
       m.mesh.rotation.z = sway;
       if (m.kind === 'rope') m.mesh.scale.y = drop;
-      else m.mesh.position.set(Math.sin(sway) * drop, m.y + 0.22 - Math.cos(sway) * drop, m.z);
+      else m.mesh.position.set(m.x + Math.sin(sway) * drop, m.y + 0.22 - Math.cos(sway) * drop, m.z);
     }
   }
-  const s = group.scale.x, base = group.position;
+  const s = group.scale.x, tall = group.scale.y, base = group.position; // höjden kan vara skalad för sig
   const alight = Boolean(u.cell && state.tiles[u.cell.gy]?.[u.cell.gx]?.building?.fire); // då ryker det från elden i stället (fire.js)
   if (!alight) a.smoke.forEach((source, n) => {
     const at = sourceSpot(group, source);
@@ -91,7 +95,7 @@ function animateBuildings(group, t, dt) {
       const wobble = Math.sin(t * 1.3 + i * 2 + own) * 0.025 * life;
       puffDummy.position.set(
         base.x + (at.x + life * life * 0.26 + wobble) * s,
-        base.y + (at.y + life * 0.55) * s,
+        base.y + at.y * tall + life * 0.55 * s,
         base.z + (at.z + life * 0.07 - wobble) * s
       );
       puffDummy.scale.setScalar((0.5 + life * 1.6) * source.size * s);
@@ -106,7 +110,7 @@ function animateBuildings(group, t, dt) {
     if (flameUsed >= FLAME_MAX) return;
     const flick = Math.sin(t * 13 + own + n * 4) * 0.18 + Math.sin(t * 23 + n * 9 + own) * 0.14;
     const at = sourceSpot(group, source);
-    puffDummy.position.set(base.x + at.x * s, base.y + at.y * s, base.z + at.z * s);
+    puffDummy.position.set(base.x + at.x * s, base.y + at.y * tall, base.z + at.z * s);
     puffDummy.scale.set(source.size * s * (1 - flick * 0.4), source.size * s * (1 + flick), source.size * s * (1 - flick * 0.4));
     puffDummy.rotation.set(0, t * 3 + n, Math.sin(t * 9 + own + n) * 0.14);
     puffDummy.updateMatrix();
@@ -885,6 +889,7 @@ function syncWorld() {
       // Stora byggnader växer mindre, så att de inte går in i grannarna. Borgen ritas om per nivå.
       // Modellen är redan anpassad till rutan, så uppgraderingar växer bara lite för att inte gå in i grannarna.
       group.userData.levelMul = levelMulOf(b.type, b.level);
+      group.userData.levelRise = levelRiseOf(b.type, b.level);
       applyBuildingScale(group);
       group.userData.cell = { gx: t.x, gy: t.y };
       buildingGroup.add(group);
@@ -932,7 +937,7 @@ function syncGhost() {
   if (ghost) { scene.remove(ghost); ghost = null; }
   if (!sig) return;
   const { x, y } = pendingBuildTile;
-  ghost = makeBuilding(selectedBuildId, buildMask(selectedBuildId, x, y));
+  ghost = makeBuilding(selectedBuildId, buildMask(selectedBuildId, x, y), variantFor(selectedBuildId, x, y));
   const mat = valid ? ghostMats.ok : ghostMats.bad;
   ghost.traverse(o => {
     if (!o.isMesh && !o.isInstancedMesh) return;
