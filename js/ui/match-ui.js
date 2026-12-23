@@ -99,19 +99,32 @@ function updateMatchBar() {
   if (!m) return;
   const calm = matchCalmLeft();
   updateVisitButton();
+  // Freden räknas ned även medan rutan är öppen
+  const sendBtn = activeSheet?.type === 'match' && document.getElementById('raidSendBtn');
+  if (sendBtn) {
+    const { off, text } = raidSendState();
+    if (sendBtn.disabled !== off) sendBtn.disabled = off;
+    if (sendBtn.textContent !== text) sendBtn.textContent = text;
+  }
   document.getElementById('matchFoe').textContent = `Mot ${m.foe}`;
   document.getElementById('matchTime').textContent = clockText(matchSecondsLeft());
   document.getElementById('matchNote').textContent = matchLink?.note() || (calm > 0 ? `Fred i ${clockText(calm)}`
     : awaySoldiers() ? `${awaySoldiers()} soldater ute` : 'Skicka soldater');
 }
 
+// Vad Skicka-knappen säger just nu, och om den går att trycka på
+function raidSendState() {
+  const total = raidPlan.sword + raidPlan.archer;
+  const problem = matchRaidProblem() || (finishedHarbors().length ? null : 'Bygg en hamn för att skicka soldater') || (ledAway() ? 'Dina skepp är redan ute' : null) || (boatSeats() ? null : boatCount('troop') ? 'Truppskeppet är inte klart' : 'Bygg ett truppskepp i hamnen') || (state.units.length ? null : 'Du har inga soldater hemma. Värva i kasernen.');
+  return { off: Boolean(problem) || !total, text: problem || (total ? `Skicka ${total} ${total === 1 ? 'soldat' : 'soldater'}` : 'Välj soldater') };
+}
 function matchSheetHtml() {
   const count = type => state.units.filter(u => u.type === type).length;
   for (const type of ['sword', 'archer']) raidPlan[type] = Math.min(raidPlan[type], count(type));
   const total = raidPlan.sword + raidPlan.archer;
   const cargo = freeBoats('cargo').length;
   raidPlan.cargo = Math.min(raidPlan.cargo, cargo);
-  const problem = matchRaidProblem() || (finishedHarbors().length ? null : 'Bygg en hamn för att skicka soldater') || (ledAway() ? 'Dina skepp är redan ute' : null) || (boatSeats() ? null : boatCount('troop') ? 'Truppskeppet är inte klart' : 'Bygg ett truppskepp i hamnen') || (state.units.length ? null : 'Du har inga soldater hemma. Värva i kasernen.');
+  const send = raidSendState();
   const row = type => `
     <div class="staff-row">
       <button type="button" class="act-btn staff-btn" data-raid="${type}:-1" ${raidPlan[type] <= 0 ? 'disabled' : ''} aria-label="Färre">${svgIcon('minus', 18)}</button>
@@ -135,7 +148,7 @@ function matchSheetHtml() {
     </div>` : ''}</div>
     ${boatSeats() ? `<div class="sheet-sub">Truppskeppen hemma rymmer ${boatSeats()} soldater. ${total ? `Du kan ta hem ${boatHold({ ...boatsFor(total), cargo: raidPlan.cargo })} varor.` : ''}</div>` : ''}
     <div class="sheet-sub">Du styr dem själv på ön: plundra, bränn hus eller storma borgen. Faller den har du vunnit.</div>
-    <div class="action-row"><button type="button" class="act-btn primary" id="raidSendBtn" ${problem || !total ? 'disabled' : ''}>${problem || (total ? `Skicka ${total} ${total === 1 ? 'soldat' : 'soldater'}` : 'Välj soldater')}</button></div>
+    <div class="action-row"><button type="button" class="act-btn primary" id="raidSendBtn" ${send.off ? 'disabled' : ''}>${send.text}</button></div>
     ${state.match.log.length ? `<div class="stat-grid">${state.match.log.map(l => `<div class="stat-box"><div class="stat-label">${l.text}</div><div class="stat-label">${clockText(l.at)}</div></div>`).join('')}</div>` : ''}
     <div class="action-row"><button type="button" class="act-btn danger" id="giveUpBtn">Ge upp matchen</button></div>`;
 }
