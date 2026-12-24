@@ -1,4 +1,4 @@
-// Kontrollerar veteåkern, äppelgården och fårhagen (js/view3d/fields.js): tomt, öppning mot vägen, vikt och var folk arbetar.
+// Kontrollerar veteåkern, äppelgården och fårhagen (js/view3d/fields.js) i alla årstider: tomt, öppning mot vägen, vikt, var folk arbetar och bytet mellan årstiderna.
 // Kör: node tests/fields-check.js (kräver Playwright; sätt THREE_DIR som i building-scale-check.js)
 const fs = require('fs');
 const path = require('path');
@@ -30,7 +30,7 @@ const THREE_DIR = process.env.THREE_DIR || '';
       for (const type of Object.keys(LIMIT)) {
         const [w, d] = BUILD_DEFS[type].size || [1, 1];
         ok(levelMulOf(type, 3) === 1 && levelRiseOf(type, 3) > 1, `${type} ska bara växa på höjden`);
-        for (let v = 0; v < (VARIANTS[type] || 1); v++) {
+        for (let v = 0; v < (VARIANTS[type] || 1) * (SEASONAL.has(type) ? 4 : 1); v++) {
           const b = new THREE.Box3().setFromObject(makeBuilding(type, 0, v));
           ok(b.min.x > -w / 2 - 0.005 && b.max.x < w / 2 + 0.005 && b.min.z > -d / 2 - 0.005 && b.max.z < d / 2 + 0.005,
             `${type} ${v} sticker ut: x ${b.min.x.toFixed(3)}..${b.max.x.toFixed(3)}, z ${b.min.z.toFixed(3)}..${b.max.z.toFixed(3)}`);
@@ -48,6 +48,21 @@ const THREE_DIR = process.env.THREE_DIR || '';
           }
         }
       }
+      // Åkern i spelet följer årstiden: byter den här dagen, men väntar medan den brinner
+      state = createNewState();
+      const t = state.tiles[20][20], look = () => Math.floor(variantFor('farm', 20, 20) / VARIANTS.farm);
+      const wanted = { spring: 2, summer: 3, autumn: 0, winter: 1 };
+      CONFIG.seasons.forEach((s, i) => {
+        state.turn = i * CONFIG.seasonDays + 2;
+        ok(look() === wanted[s.id], `åkern visar årstid ${look()} när det är ${s.name}`);
+      });
+      const farm = makeBuilding('farm', 0, 0);
+      farm.userData.cell = { gx: 20, gy: 20 };
+      t.building = { type: 'farm', level: 1, hp: 70, maxHp: 70 };
+      const seen = turn => { state.turn = turn; animateBuildings(farm, 0, 0.1); return Math.floor(farm.userData.variant / VARIANTS.farm); };
+      ok(seen(10) === 3 && seen(18) === 0 && seen(26) === 1 && seen(34) === 2, 'åkern på kartan byter inte med årstiden');
+      t.building.fire = { char: 0, heat: 1 };
+      ok(seen(42) === 2, 'en brinnande åker ska inte byta utseende');
       return [...new Set(out)];
     });
     for (const f of [...errors, ...failures]) console.log('FAIL', f);

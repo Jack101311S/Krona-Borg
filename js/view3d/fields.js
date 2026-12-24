@@ -76,6 +76,18 @@
       return new THREE.ExtrudeGeometry(shape, { depth: 0.004, bevelEnabled: false }).rotateX(-PI / 2);
     }), color, 0, 0.0135, 0);
 
+  /* ---------- Årstider ---------- */
+  // Numret på utseendet är look + årstid × antal look, se variantFor i models.js. Hösten är 0, så att byggmenyn visar skörden.
+  const AUTUMN = 0, WINTER = 1, SPRING = 2, SUMMER = 3;
+  // Kråka med näbben mot +x
+  function crow(p, x, y, z, ry) {
+    const k = group3(p, x, y, z, ry);
+    bead(k, 0.019, 0.034, '#23232a', 0, 0.018, 0).rotation.z = -1;
+    bead(k, 0.015, 0.015, '#23232a', 0.026, 0.04, 0);
+    strut(k, 0.036, 0.04, 0, 0.056, 0.036, 0, 0.008, '#4d4d55');
+    strut(k, -0.02, 0.012, 0, -0.055, 0.002, 0, 0.014, '#23232a');
+  }
+
   /* ---------- Veteåker ---------- */
   // Kärve: strån knutna på mitten, med ax upptill
   function sheaf(p, x, y, z, tiltX, tiltZ, s = 1) {
@@ -95,64 +107,107 @@
     for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) sheaf(g, a * 0.048, 0, b * 0.04, -b * 0.24, a * 0.27, 0.95);
   }
   const ROWS = [-0.34, -0.17, 0, 0.17, 0.34];
-  // En rygg med vete från x1 till x2
-  function wheat(g, z, x1, x2, rand) {
+  const RIPE = { stalk: STALK, ears: EARS, k: 1 }, GREEN = { stalk: '#7da83a', ears: ['#a4cf4c', '#93c043', '#b8da62'], k: 0.86 };
+  // En rygg med vete från x1 till x2, mogen eller grön
+  function wheat(g, z, x1, x2, rand, { stalk, ears, k: high } = RIPE) {
     const n = Math.max(1, Math.round((x2 - x1) / 0.076)), s = (x2 - x1) / n;
     for (let i = 0; i < n; i++) {
-      const x = x1 + (i + 0.5) * s, h = 0.09 + rand() * 0.022, d = 0.04 + rand() * 0.006, c = tone(STALK, (rand() - 0.5) * 0.035);
+      const x = x1 + (i + 0.5) * s, h = (0.09 + rand() * 0.022) * high, d = 0.04 + rand() * 0.006, c = tone(stalk, (rand() - 0.5) * 0.035);
       const V = (u, y, q) => new THREE.Vector3(x + u * s, y, z + q);
       surf(g, [-0.5, 0.5].map(u => [V(u, 0.02, d - 0.008), V(u, 0.03 + h, d), V(u, 0.03 + h, -d), V(u, 0.02, 0.008 - d)]), c, sway);
       // Strån längs sidorna och ax överst
       for (let k = 0; k < 4; k++) {
         const q = k < 2 ? 1 : -1;
-        ear(g, 0.112 + rand() * 0.02, tone(EARS[(i + k) % 3], -0.05), x + ((k % 2) - 0.5) * 0.5 * s + (rand() - 0.5) * 0.01, 0.022, z + q * (d - 0.007), sway, 0.0125).rotation.set(q * 0.13, 0, (rand() - 0.5) * 0.12);
+        ear(g, (0.112 + rand() * 0.02) * high, tone(ears[(i + k) % 3], -0.05), x + ((k % 2) - 0.5) * 0.5 * s + (rand() - 0.5) * 0.01, 0.022, z + q * (d - 0.007), sway, 0.0125).rotation.set(q * 0.13, 0, (rand() - 0.5) * 0.12);
       }
       for (let k = 0; k < 7; k++) {
         const u = ((k % 4) - (k < 4 ? 1.5 : 1)) * 0.25 * s + (rand() - 0.5) * 0.012, q = k < 4 ? 0.026 : -0.02;
-        ear(g, 0.062 + rand() * 0.022, EARS[(i * 2 + k) % 3], x + u, 0.012 + h + rand() * 0.012, z + q, sway).rotation.set(q * 11 + (rand() - 0.5) * 0.3, rand(), (rand() - 0.5) * 0.5);
+        ear(g, 0.062 + rand() * 0.022, ears[(i * 2 + k) % 3], x + u, 0.012 + h + rand() * 0.012, z + q, sway).rotation.set(q * 11 + (rand() - 0.5) * 0.3, rand(), (rand() - 0.5) * 0.5);
       }
     }
     // Gavlarna på ryggen
-    for (const x of [x1, x2]) box(g, 0.006, 0.1, 0.074, STALK, x, 0.025, z);
+    for (const x of [x1, x2]) box(g, 0.006, 0.1 * high, 0.074, stalk, x, 0.025, z);
   }
   // Stubb där vetet är skuret
   function stubble(g, z, x1, x2, rand) {
     for (let x = x1 + 0.03; x < x2; x += 0.055) for (const q of [-0.025, 0.025]) tag(cone(g, 0.009, 0.035 + rand() * 0.012, STRAW, x + rand() * 0.02, 0.028, z + q, 3), { snow: 0.4 });
   }
+  // Späda skott i två rader på en rygg
+  function sprouts(g, z, x1, x2, rand) {
+    for (let x = x1 + 0.02; x < x2; x += 0.043) for (const q of [-0.026, 0.026]) for (const s of [-1, 1])
+      ear(g, 0.034 + rand() * 0.018, rand() < 0.5 ? '#7cc142' : '#92d255', x + rand() * 0.014, 0.028, z + q, { sway: 0.1, base: 0.04, snow: 0.3 }, 0.009).rotation.z = s * (0.35 + rand() * 0.2);
+  }
+  // Årder: krokigt träd med bill, styre och dragstång, längs x
+  function ard(p, x, z, ry) {
+    const g = group3(p, x, 0.02, z, ry);
+    sweep(g, [[-0.1, 0.025], [0, 0.055], [0.12, 0.11], [0.3, 0.1]], () => 0.026, WOOD);
+    strut(g, -0.02, 0.05, 0, -0.16, 0.19, 0, 0.02, WOOD_LIGHT);
+    strut(g, -0.155, 0.185, -0.035, -0.155, 0.185, 0.035, 0.016, WOOD_LIGHT);
+    strut(g, -0.1, 0.028, 0, 0.0, 0.008, 0, 0.034, IRON);
+    strut(g, 0.29, 0.1, -0.09, 0.29, 0.1, 0.09, 0.02, WOOD_LIGHT);
+    strut(g, 0.24, 0.1, 0.01, 0.25, 0, 0.03, 0.014, WOOD);
+  }
+  function wheatCart(g, loaded) {
+    const c = group3(g, -0.2, 0.02, -0.25, 0.1);
+    c.scale.setScalar(0.92);
+    cartBed(c, 0.3, 0.16, 0.085, 0.05);
+    for (const s of [-1, 1]) {
+      spokeWheel(c, 0, 0.075, s * 0.105, 0.075);
+      strut(c, 0.14, 0.095, s * 0.05, 0.32, 0.03, s * 0.05, 0.016, BEAM);
+    }
+    box(c, 0.02, 0.02, 0.2, BEAM, 0, 0.066, 0);
+    strut(c, 0.27, 0.052, -0.06, 0.27, 0.052, 0.06, 0.014, BEAM);
+    if (loaded) for (const [x, y, z, r] of [[-0.02, 0.135, -0.045, -1.5], [-0.02, 0.135, 0.045, -1.5], [0.06, 0.14, 0, 1.5], [-0.05, 0.185, 0.01, -1.4]]) sheaf(c, x - Math.sign(-r) * 0.07, y, z, 0, r, 1);
+    else tag(box(c, 0.27, 0.012, 0.13, WOOD_LIGHT, 0, 0.106, 0), { snow: 0.95 });
+  }
   MODELS.farm = (g, anim, mask, variant = 0) => {
-    const rand = seeded(311 + variant * 17);
-    box(g, 1, 0.014, 1, GRASS);
-    box(g, 0.93, 0.005, 0.89, SOIL, 0, 0.0135, 0);
+    const look = variant % 3, season = Math.floor(variant / 3), white = season === WINTER || season === SPRING ? 0.9 : 0.3;
+    const rand = seeded(311 + look * 17);
+    tag(box(g, 1, 0.014, 1, GRASS), { snow: white });
+    tag(box(g, 0.93, 0.005, 0.89, season === SPRING ? tone(SOIL, -0.05) : SOIL, 0, 0.0135, 0), { snow: season === WINTER ? 0.6 : 0.3 });
     // Hur långt varje rygg är skuren: [från, till] är det som står kvar
-    const stand = variant === 0 ? [[-0.45, 0.45], [-0.45, 0.45], [-0.45, 0.45], [-0.45, 0.06], [-0.45, -0.04]]
-      : variant === 2 ? [[0.1, 0.45], [0.02, 0.45], [-0.45, 0.45], [-0.45, 0.45], [-0.45, 0.45]] : ROWS.map(() => [-0.45, 0.45]);
+    const ALL = ROWS.map(() => [-0.45, 0.45]);
+    const stand = season !== AUTUMN ? ALL : look === 0 ? [...ALL.slice(0, 3), [-0.45, 0.06], [-0.45, -0.04]] : look === 2 ? [[0.1, 0.45], [0.02, 0.45], ...ALL.slice(2)] : ALL;
     ROWS.forEach((z, j) => {
-      box(g, 0.92, 0.012, 0.115, SOIL_LIGHT, 0, 0.018, z);
+      tag(box(g, 0.92, 0.012, 0.115, season === SPRING ? tone(SOIL_LIGHT, -0.06) : SOIL_LIGHT, 0, 0.018, z), { snow: season === WINTER ? 0.92 : 0.3 });
       const [a, b] = stand[j];
-      if (variant === 1 && j === 2) { wheat(g, z, -0.45, -0.07, rand); wheat(g, z, 0.13, 0.45, rand); } else wheat(g, z, a, b, rand);
+      // Fågelskrämman står mitt i den mellersta ryggen
+      const parts = look === 1 && j === 2 ? [[-0.45, -0.07], [0.13, 0.45]] : [[a, b]];
+      for (const [x1, x2] of parts) {
+        if (season === AUTUMN) wheat(g, z, x1, x2, rand);
+        else if (season === SUMMER) wheat(g, z, x1, x2, rand, GREEN);
+        else if (season === WINTER) stubble(g, z, x1, x2, rand);
+        else sprouts(g, z, x1, look === 0 && j > 2 ? -0.02 : look === 2 && j > 3 ? 0.08 : x2, rand);
+      }
       if (a > -0.45) stubble(g, z, -0.45, a, rand);
       if (b < 0.45) stubble(g, z, b, 0.45, rand);
     });
     polefence(g, -0.485, -0.47, 0.485, -0.47, rand);
     group3(g, 0, 0, 0.45).userData.door = 0.16; // härifrån går stigen till vägen
-    // Åkerrenen: tuvor, vallmo och blåklint
+    // Åkerrenen: tuvor, tussilago på våren, vallmo och blåklint på sommaren och hösten
     for (let i = 0; i < 9; i++) {
       const x = -0.44 + i * 0.11 + rand() * 0.03;
       if (Math.abs(x) < 0.1) continue;
       if (i % 3 === 0) tuft(g, x, 0.473);
-      else {
+      else if (season !== WINTER) {
         const h = 0.04 + rand() * 0.02;
         box(g, 0.006, h, 0.006, '#5f9434', x, 0.012, 0.47);
-        bead(g, 0.016, 0.011, i % 3 === 1 ? '#d8392b' : '#4a6fd0', x, 0.016 + h, 0.47, { snow: 0.5 });
+        bead(g, 0.016, 0.011, season === SPRING ? '#f3cf3a' : i % 3 === 1 ? '#d8392b' : '#4a6fd0', x, 0.016 + h, 0.47, { snow: 0.5 });
       }
     }
-    if (variant === 0) {
+    if (look === 0 && season === SPRING) {
+      ard(g, 0.16, 0.25, 0.1);
+    } else if (look === 0 && season === WINTER) {
+      crow(g, 0.2, 0.03, 0.17, 2.6);
+      crow(g, 0.05, 0.03, 0.34, 0.4);
+      crow(g, -0.291, 0.15, -0.465, 3.1);
+    } else if (look === 0 && season === AUTUMN) {
       stook(g, 0.3, 0.18, 0.2);
       stook(g, 0.1, 0.35, 0.5);
       stook(g, 0.36, 0.36, -0.3);
       // En skära och en kärve som väntar på att resas
       sheaf(g, 0.19, 0.05, 0.255, 0, -1.45, 0.9);
-    } else if (variant === 1) {
+    } else if (look === 1) {
       // Fågelskrämma med en kråka på armen
       const c = group3(g, 0.03, 0, 0, 0.12);
       box(c, 0.024, 0.34, 0.024, WOOD, 0, 0.02, 0);
@@ -168,58 +223,70 @@
       for (const s of [-1, 1]) box(c, 0.01, 0.012, 0.008, '#33231a', s * 0.017, 0.335, 0.041);
       cyl(c, 0.078, 0.082, 0.012, '#a87f3a', 0, 0.36, 0, 9);
       cone(c, 0.05, 0.075, '#b98f48', 0, 0.37, 0, 7).rotation.z = 0.12;
-      const k = group3(c, -0.13, 0.297, 0, 0.5);
-      bead(k, 0.019, 0.034, '#23232a', 0, 0.018, 0).rotation.z = -1;
-      bead(k, 0.015, 0.015, '#23232a', 0.026, 0.04, 0);
-      strut(k, 0.036, 0.04, 0, 0.056, 0.036, 0, 0.008, '#4d4d55');
-      strut(k, -0.02, 0.012, 0, -0.055, 0.002, 0, 0.014, '#23232a');
+      crow(c, -0.13, 0.272, 0, 0.5);
       // Blommor inne bland vetet
-      for (let i = 0; i < 9; i++) bead(g, 0.016, 0.012, i % 2 ? '#4a6fd0' : '#d8392b', -0.38 + i * 0.095, 0.152 + rand() * 0.02, [-0.255, 0.255, 0.085][i % 3] + 0.02, sway);
-    } else {
+      if (season === AUTUMN || season === SUMMER) for (let i = 0; i < 9; i++) bead(g, 0.016, 0.012, i % 2 ? '#4a6fd0' : '#d8392b', -0.38 + i * 0.095, (season === SUMMER ? 0.142 : 0.152) + rand() * 0.02, [-0.255, 0.255, 0.085][i % 3] + 0.02, sway);
+    } else if (look === 2 && season === AUTUMN) {
       // Kärra med kärvar, och en skyl som väntar
-      const c = group3(g, -0.2, 0.02, -0.25, 0.1);
-      c.scale.setScalar(0.92);
-      cartBed(c, 0.3, 0.16, 0.085, 0.05);
-      for (const s of [-1, 1]) {
-        spokeWheel(c, 0, 0.075, s * 0.105, 0.075);
-        strut(c, 0.14, 0.095, s * 0.05, 0.32, 0.03, s * 0.05, 0.016, BEAM);
-      }
-      box(c, 0.02, 0.02, 0.2, BEAM, 0, 0.066, 0);
-      strut(c, 0.27, 0.052, -0.06, 0.27, 0.052, 0.06, 0.014, BEAM);
-      for (const [x, y, z, r] of [[-0.02, 0.135, -0.045, -1.5], [-0.02, 0.135, 0.045, -1.5], [0.06, 0.14, 0, 1.5], [-0.05, 0.185, 0.01, -1.4]]) sheaf(c, x - Math.sign(-r) * 0.07, y, z, 0, r, 1);
+      wheatCart(g, true);
       stook(g, -0.38, -0.2, 0.4);
+    } else if (look === 2 && season === WINTER) wheatCart(g, false);
+    else if (look === 2 && season === SPRING) {
+      // Utsäde i säckar och en såkorg
+      sackAt(g, 0.24, 0.34, '#e3d4ae', 0.03);
+      sackAt(g, 0.35, 0.35, '#d6c294', 0.03);
+      basket(g, 0.14, 0.35, 0.03, '#e6c05a', 6);
     }
   };
 
   /* ---------- Äppelgård ---------- */
   const TREES = [[-0.74, -0.24, 1], [-0.25, -0.22, 1.08], [0.24, -0.25, 1], [0.74, -0.22, 1.1], [0.1, 0.19, 0.88], [0.74, 0.22, 0.86]];
-  // Äppelträd: kluven, knotig stam, bred krona av flera klot och äpplen ytterst
-  function appleTree(g, x, z, s, i) {
+  // Äppelträd: kluven, knotig stam. Kala grenar på vintern, blom på våren, grön krona med kart på sommaren och äpplen på hösten.
+  function appleTree(g, x, z, s, i, season) {
     const t = group3(g, x, 0.012, z, i * 1.3), leaf = tone('#4f9a37', ((i * 3) % 4 - 1.5) * 0.018), wind = { snow: 0.7, sway: 0.03, base: 0.2 };
     t.scale.setScalar(s);
     cyl(t, 0.028, 0.044, 0.15, '#6f4c30', 0, 0, 0, 7);
     for (const [a, b] of [[0.1, 0.025], [-0.09, 0.05], [0.026, 0.1]]) strut(t, 0, 0.13, 0, a, 0.27, b, 0.028, '#6f4c30');
+    if (season === WINTER) {
+      const twig = (a, b, t) => tag(strut(g2, ...a, ...b, t, '#6f4c30'), { snow: 0.95 }), g2 = t;
+      for (const [k, [a, b]] of [[0.1, 0.025], [-0.09, 0.05], [0.026, 0.1], [0, -0.06]].entries()) {
+        const n = Math.hypot(a, b), u = a / n, v = b / n, y = 0.27 + (k === 3) * 0.02;
+        if (k === 3) twig([0, 0.13, 0], [a, y, b], 0.026);
+        const tip = [a + u * 0.07, y + 0.1, b + v * 0.07];
+        twig([a, y, b], tip, 0.018);
+        twig([a, y, b], [a * 0.5 - v * 0.05, y + 0.15, b * 0.5 + u * 0.05], 0.016);
+        for (const q of [-1, 1]) {
+          twig(tip, [tip[0] + (u * 0.4 - v * q) * 0.055, tip[1] + 0.055, tip[2] + (v * 0.4 + u * q) * 0.055], 0.01);
+          twig([a + u * 0.03, y + 0.045, b + v * 0.03], [a + u * 0.09 - v * q * 0.06, y + 0.06, b + v * 0.09 + u * q * 0.06], 0.01);
+        }
+      }
+      return;
+    }
     const lobes = [[0, 0.41, 0, 0.145, 0.03], [0.115, 0.33, 0.03, 0.115, 0], [-0.105, 0.34, 0.06, 0.115, 0.015], [0.03, 0.315, 0.115, 0.105, -0.01]];
     for (const [a, y, b, r, c] of lobes) {
-      const m = tag(ball(t, r, tone(leaf, c), a, y, b, 1), wind);
+      const m = tag(ball(t, r, season === SPRING ? tone(['#f7dfe4', '#f3cdd7', '#fbeef0'][i % 3], c * 0.5) : tone(leaf, c), a, y, b, 1), wind);
       m.scale.y = 0.88;
       m.rotation.set(a * 9, i + b * 7, 0);
     }
-    // Äpplena sitter där en stråle från kronans mitt går ut ur det yttersta klotet
-    for (let k = 0; k < 10; k++) {
+    // Äpplen, kart och knoppar sitter där en stråle från kronans mitt går ut ur det yttersta klotet
+    for (let k = 0; k < (season === SPRING ? 14 : 10); k++) {
       const a = k * 2.4 + i, up = -0.25 + ((k * 7) % 10) * 0.095, d = new THREE.Vector3(cos(a), up, sin(a)).normalize();
       let far = 0.1;
       for (const [x, y, z, r] of lobes) {
         const c = new THREE.Vector3(x, (y - 0.35) / 0.88, z), along = c.dot(d), h = r * r - c.lengthSq() + along * along;
         if (h > 0) far = Math.max(far, along + Math.sqrt(h));
       }
-      tag(ball(t, 0.023, k % 5 === 4 ? '#eab63a' : k % 2 ? '#e0301f' : '#c9261c', d.x * far, 0.35 + d.y * far * 0.88, d.z * far), { snow: 0.3, sway: 0.03, base: 0.2 });
+      const at = [d.x * far, 0.35 + d.y * far * 0.88, d.z * far], fx = { snow: 0.3, sway: 0.03, base: 0.2 };
+      if (season === AUTUMN) tag(ball(t, 0.023, k % 5 === 4 ? '#eab63a' : k % 2 ? '#e0301f' : '#c9261c', ...at), fx);
+      else if (season === SUMMER) bead(t, 0.013, 0.013, k % 3 ? '#a9c94e' : '#c3d765', ...at, fx);
+      else bead(t, 0.024, 0.017, k % 2 ? '#6fae45' : '#fffafa', ...at, fx);
     }
-    // Fallfrukt
-    for (let k = 0; k < 4; k++) bead(t, 0.016, 0.015, k % 2 ? '#d9301f' : '#eab63a', cos(k * 1.9 + i) * (0.1 + k * 0.03), 0.014, sin(k * 1.9 + i) * (0.1 + k * 0.03));
+    // Fallfrukt på hösten, kronblad på våren
+    if (season === SPRING) for (let k = 0; k < 7; k++) box(t, 0.018, 0.004, 0.014, k % 2 ? '#fbeef0' : '#f3cdd7', cos(k * 2.4) * (0.07 + k * 0.022), 0.003, sin(k * 2.4) * (0.07 + k * 0.022)).rotation.y = k;
+    if (season === AUTUMN) for (let k = 0; k < 4; k++) bead(t, 0.016, 0.015, k % 2 ? '#d9301f' : '#eab63a', cos(k * 1.9 + i) * (0.1 + k * 0.03), 0.014, sin(k * 1.9 + i) * (0.1 + k * 0.03));
   }
-  // Skruvpress: ribbad korg mellan två stolpar, träskruv med handtag och ett ämbar för musten
-  function applePress(p, x, z) {
+  // Skruvpress, i bruk på hösten: ribbad korg mellan två stolpar, träskruv med handtag och ett ämbar för musten
+  function applePress(p, x, z, busy) {
     const g = group3(p, x, 0.012, z);
     box(g, 0.4, 0.05, 0.27, STONE_MID);
     for (let i = 0; i < 4; i++) box(g, 0.37, 0.03, 0.058, tone(WOOD_LIGHT, ((i % 3) - 1) * 0.03), 0, 0.05, (i - 1.5) * 0.061);
@@ -230,7 +297,7 @@
     }
     tag(box(g, 0.45, 0.07, 0.085, tone(WOOD, 0.03), 0, 0.4, 0), { snow: 0.9 });
     // Korgen med krossade äpplen
-    cyl(g, 0.088, 0.088, 0.1, '#c98a3c', 0, 0.085, 0, 12);
+    cyl(g, 0.088, 0.088, busy ? 0.1 : 0.03, busy ? '#c98a3c' : '#7a5232', 0, 0.085, 0, 12);
     for (let i = 0; i < 12; i++) box(g, 0.024, 0.125, 0.012, i % 2 ? '#b98048' : '#a8713d', sin((i * PI) / 6) * 0.095, 0.08, cos((i * PI) / 6) * 0.095).rotation.y = (i * PI) / 6;
     for (const y of [0.1, 0.17]) cyl(g, 0.106, 0.106, 0.012, IRON, 0, y, 0, 12);
     cyl(g, 0.08, 0.08, 0.024, BEAM, 0, 0.215, 0, 10);
@@ -244,7 +311,7 @@
     strut(g, 0.03, 0.078, 0.12, 0.03, 0.06, 0.185, 0.026, WOOD);
     cyl(g, 0.056, 0.046, 0.055, WOOD_LIGHT, 0.03, 0, 0.21, 9);
     cyl(g, 0.058, 0.055, 0.01, IRON, 0.03, 0.03, 0.21, 9);
-    tag(cyl(g, 0.048, 0.048, 0.004, '#d9962c', 0.03, 0.053, 0.21, 9), { snow: 0 });
+    if (busy) tag(cyl(g, 0.048, 0.048, 0.004, '#d9962c', 0.03, 0.053, 0.21, 9), { snow: 0 });
   }
   // Halmkupor för bin på en bänk under ett litet tak
   function skeps(p, x, z, ry) {
@@ -268,9 +335,9 @@
       strut(p, x - w, y, z, x + w, y, z, 0.01, WOOD_LIGHT);
     }
   }
-  MODELS.orchard = g => {
-    const GATE = -0.14;
-    box(g, 2, 0.014, 1, '#86b548');
+  MODELS.orchard = (g, anim, mask, season = 0) => {
+    const GATE = -0.14, harvest = season === AUTUMN;
+    tag(box(g, 2, 0.014, 1, '#86b548'), { snow: season === WINTER || season === SPRING ? 0.9 : 0.3 });
     trail(g, 'appleTrail', [[-0.25, 0.48], [-0.28, 0.4], [-0.4, 0.42], [-0.72, 0.4], [-0.82, 0.24], [-0.7, 0.05], [-0.4, -0.02], [-0.1, 0], [0.4, -0.03], [0.44, 0.03], [0.1, 0.04], [-0.12, 0.12], [-0.06, 0.32], [-0.03, 0.48]], TRAIL);
     wattle(g, -0.965, -0.465, 0.965, -0.465);
     wattle(g, -0.965, -0.465, -0.965, 0.465);
@@ -285,16 +352,29 @@
     strut(g, GATE, 0.385, 0.465, GATE + 0.008, 0.417, 0.465, 0.01, WOOD);
     bead(g, 0.022, 0.009, '#5fa83c', GATE + 0.026, 0.406, 0.465);
     group3(g, GATE, 0, 0.465).userData.door = 0.18;
-    TREES.forEach(([x, z, s], i) => appleTree(g, x, z, s, i));
-    applePress(g, -0.55, 0.17);
+    TREES.forEach(([x, z, s], i) => appleTree(g, x, z, s, i, season));
+    applePress(g, -0.55, 0.17, harvest);
     skeps(g, 0.42, 0.33, -0.12);
-    ladder(g, 0.29, 0.012, -0.02, 0.26, 0.36, -0.13);
     barrel(g, -0.84, 0.14, 0.012, 1.1);
     barrel(g, -0.86, 0.27, 0.012, 1);
-    basket(g, -0.3, 0.27, 0.014, '#d9301f', 6);
-    basket(g, 0.4, 0, 0.014, '#d9301f', 6);
-    crate(g, -0.79, 0.385, 0.08, 0.014, 0.2);
-    for (let i = 0; i < 4; i++) bead(g, 0.02, 0.02, i % 2 ? '#d9301f' : '#eab63a', -0.805 + (i % 2) * 0.034, 0.092, 0.37 + (i > 1) * 0.03);
+    if (harvest) {
+      ladder(g, 0.29, 0.012, -0.02, 0.26, 0.36, -0.13);
+      basket(g, -0.3, 0.27, 0.014, '#d9301f', 6);
+      basket(g, 0.4, 0, 0.014, '#d9301f', 6);
+      crate(g, -0.79, 0.385, 0.08, 0.014, 0.2);
+      for (let i = 0; i < 4; i++) bead(g, 0.02, 0.02, i % 2 ? '#d9301f' : '#eab63a', -0.805 + (i % 2) * 0.034, 0.092, 0.37 + (i > 1) * 0.03);
+    } else if (season === SPRING) {
+      // Vårblommor i gräset
+      for (let i = 0; i < 12; i++) {
+        const x = -0.9 + ((i * 7) % 12) * 0.16, z = i % 2 ? -0.4 + (i % 3) * 0.03 : 0.38 - (i % 3) * 0.03;
+        if (z > 0 && x < 0.62) continue;
+        box(g, 0.006, 0.035, 0.006, '#5f9434', x, 0.012, z);
+        bead(g, 0.015, 0.012, i % 3 ? '#f3cf3a' : '#fffaf0', x, 0.052, z);
+      }
+    } else if (season === WINTER) {
+      crow(g, 0.24, 0.142, 0.462, 3.0);
+      crow(g, 0.02, 0.012, -0.05, 0.6);
+    }
     for (const [x, z] of [[-0.5, -0.3], [0, -0.33], [0.49, -0.3], [0.52, 0.12], [0.9, 0.02], [-0.02, 0.4], [0.62, 0.42]]) tuft(g, x, z);
   };
 
@@ -434,10 +514,12 @@
   for (const type of ['farm', 'orchard', 'pasture']) BUILD_LOOK[type] = { ownGround: true };
   for (const type of ['farm', 'orchard', 'pasture']) GROWS_UP.add(type); // fyller sina rutor, så de växer bara på höjden
   VARIANTS.farm = 3;
+  SEASONAL.add('farm').add('orchard');
 
   /* ---------- Var man arbetar ---------- */
   // Bönderna står i fårorna, vända mot en rygg. Skylar, kärra och fågelskrämma undviks.
-  WORK_SPOTS.farm = (rnd, variant) => {
+  WORK_SPOTS.farm = (rnd, kind) => {
+    const variant = kind % 3;
     const z = [-0.255, -0.085, 0.085, 0.255][Math.floor(rnd() * 4)];
     let x = -0.36 + rnd() * 0.72;
     if (variant === 0 && z > 0 && x > -0.06) x = -0.36 + rnd() * 0.3;

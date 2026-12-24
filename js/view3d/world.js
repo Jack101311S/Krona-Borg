@@ -57,7 +57,7 @@ function animateBuildings(group, t, dt) {
       u.placed = true;
       const { gx, gy } = u.cell;
       variant = variantFor(u.type, gx, gy);
-    }
+    } else if (SEASONAL.has(u.type) && !state?.tiles[u.cell.gy]?.[u.cell.gx]?.building?.fire) variant = variantFor(u.type, u.cell.gx, u.cell.gy);
     // Tornet växer ihop med murar som byggs intill. Masken vrids tillbaka så att
     // armarna pekar rätt även när spelaren har roterat tornet.
     if (u.type === 'tower') mask = turnedMask(linkMask('wall', u.cell.gx, u.cell.gy), group.rotation.y);
