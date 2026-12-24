@@ -771,7 +771,19 @@ const HEIGHT = { castle: 2.7, road: 0.15, stoneroad: 0.15,
 };
 // Hur många utseenden en byggnadstyp har. Vilket det blir beror på rutan.
 const VARIANTS = { market: 2 };
-const variantFor = (type, gx, gy) => VARIANTS[type] ? (gx * 7 + gy * 13 + ((gx * gy) % 5)) % VARIANTS[type] : 0;
+// Byggnader som ser olika ut under året. Utseendet får då numret variant + årstid × antal utseenden,
+// där hösten är 0, vintern 1, våren 2 och sommaren 3.
+const SEASONAL = new Set();
+// Rutorna byter en i taget under första halva dagen av årstiden, så att inte alla åkrar slår om i samma ögonblick
+function seasonLook(gx, gy) {
+  const late = ((gx * 5 + gy * 11) % 16) / 32, n = CONFIG.seasons.length;
+  const day = Math.max(0, (state?.turn || 1) - 1 + Math.min(0.999, (state?.dayTime || 0) / (CONFIG.daySeconds || 15)) - late);
+  return (Math.floor(day / CONFIG.seasonDays) + 2) % n;
+}
+function variantFor(type, gx, gy) {
+  const kinds = VARIANTS[type] || 1, own = kinds > 1 ? (gx * 7 + gy * 13 + ((gx * gy) % 5)) % kinds : 0;
+  return SEASONAL.has(type) ? own + kinds * seasonLook(gx, gy) : own;
+}
 
 const templates = new Map(); // "typ.mask.variant" → bakade former
 function buildingTemplate(type, mask, variant) {

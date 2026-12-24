@@ -1000,7 +1000,7 @@ const { syncFigures, selectRing, people } = (() => {
     }
 
     if (rec.tool) rec.tool.visible = showTool && !carry;
-    const loadKind = carry || (working && role === 'picker' ? 'apples' : null); // plockaren har korgen med sig
+    const loadKind = carry || (working && role === 'picker' && CONFIG.seasons[state.seasonIdx].id === 'autumn' ? 'apples' : null); // plockaren har korgen med sig vid skörden
     rec.load.visible = Boolean(loadKind);
     if (loadKind) rec.load.geometry = shape(`load-${loadKind}`, LOADS[loadKind]);
     apply(rec, VILLAGER_SIZE);
