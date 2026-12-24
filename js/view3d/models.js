@@ -626,63 +626,7 @@ const MODELS = {
     }
   },
   // Husen i STREET_FRONT ligger i homes.js, stores.js, civic.js och commons.js
-  // Gyllene åker (eller grönsaksland) med liten halmtäckt lada och höstack
-  farm(g, anim, mask, variant = 0) {
-    box(g, 1, 0.035, 1, '#9a6a38');
-    const barn = (x, z) => x > 0.04 && z < -0.1; // hörnet med ladan
-    if (variant === 2) {
-      for (let j = 0; j < 5; j++) {
-        const z = -0.34 + j * 0.17;
-        box(g, 0.84, 0.022, 0.08, '#7d5128', 0, 0.035, z);
-        for (let i = 0; i < 5; i++) {
-          const x = -0.32 + i * 0.16;
-          if (barn(x, z)) continue;
-          if (j % 2) tag(ball(g, 0.05, (i + j) % 3 ? '#ee7d1e' : '#f59b2c', x, 0.09, z), { snow: 0.6 });
-          else {
-            tag(ball(g, 0.055, '#5fae3c', x, 0.085, z), { snow: 0.6 }).rotation.y = i;
-            ball(g, 0.032, '#a4da66', x, 0.125, z);
-          }
-        }
-      }
-    } else {
-      for (let j = 0; j < 5; j++) {
-        const z = -0.34 + j * 0.17;
-        const end = j < 2 ? 0.02 : 0.42;
-        const n = j < 2 ? 3 : 5;
-        const step = (end + 0.42) / n;
-        for (let i = 0; i < n; i++) {
-          const x = -0.42 + (i + 0.5) * step;
-          if (variant === 1 && Math.hypot(x + 0.08, z - 0.02) < 0.12) continue;
-          const h = 0.075 + ((i * 7 + j * 3) % 3) * 0.015;
-          const gold = (i + j) % 2 ? '#eec23e' : '#e5b432';
-          tag(box(g, step - 0.012, h, 0.105, gold, x, 0.035, z), { sway: 0.1, base: 0.05, snow: 0.6 });
-          for (const s of [-0.25, 0.25]) tag(cone(g, 0.034, 0.06, '#f8da66', x + s * step, 0.03 + h, z + s * 0.06, 4), { sway: 0.1, base: 0.05, snow: 0.6 });
-        }
-      }
-    }
-    if (variant === 1) {
-      // Fågelskrämma
-      box(g, 0.022, 0.3, 0.022, WOOD, -0.08, 0.03, 0.02);
-      box(g, 0.22, 0.02, 0.02, WOOD, -0.08, 0.24, 0.02);
-      cyl(g, 0.035, 0.065, 0.12, '#c4452f', -0.08, 0.16, 0.02, 6);
-      ball(g, 0.042, '#e9d6a4', -0.08, 0.33, 0.02);
-      cone(g, 0.065, 0.06, '#7a5a28', -0.08, 0.35, 0.02, 7);
-    }
-    // Liten lada
-    box(g, 0.27, 0.15, 0.2, '#b5683c', 0.25, 0.03, -0.28);
-    for (const s of [-1, 1]) box(g, 0.025, 0.15, 0.21, PLASTER, 0.25 + s * 0.13, 0.03, -0.28);
-    box(g, 0.085, 0.11, 0.012, '#4a2a10', 0.25, 0.03, -0.176);
-    thatch(g, 0.27, 0.2, 0.15, 0.18, THATCH, '#b5683c', 0.25, -0.28, { over: 0.045, end: 0.03, thick: 0.045 });
-    // Höstack
-    cyl(g, 0.075, 0.065, 0.08, '#e9c458', -0.34, 0.03, -0.35, 8);
-    tag(cone(g, 0.095, 0.12, '#dcaf3c', -0.34, 0.11, -0.35, 8), { snow: 0.85 });
-    // Gärdsgård med grind framåt
-    fence(g, -0.46, -0.46, 0.46, -0.46);
-    fence(g, -0.46, -0.46, -0.46, 0.46);
-    fence(g, 0.46, -0.46, 0.46, 0.46);
-    fence(g, -0.46, 0.46, -0.11, 0.46);
-    fence(g, 0.11, 0.46, 0.46, 0.46);
-  },
+  // Veteåker, äppelgård och fårhage ligger i fields.js, brunn och trämur i commons.js
   // Stenbrott: grå klippavsatser, huggna block och en lyftkran
   quarry(g) {
     const rand = seeded(61);
@@ -891,79 +835,16 @@ const MODELS = {
     barrel(g, 0.27, -0.36, 0, 0.75);
     basket(g, -0.3, 0.12, 0.05, '#aeb9bf', 6);
   },
-  orchard(g) {
-    box(g, 2, 0.016, 1, '#7a9a48');
-    const tree = (x, z, s = 1) => {
-      cyl(g, 0.028 * s, 0.022 * s, 0.16 * s, WOOD, x, 0, z, 6);
-      tag(ball(g, 0.13 * s, '#3f8a32', x, 0.22 * s, z), { snow: 0.75 });
-      tag(ball(g, 0.1 * s, '#4fa738', x + 0.05 * s, 0.26 * s, z - 0.03 * s), { snow: 0.7 });
-      for (const [ax, az] of [[-0.05, 0.04], [0.06, 0.02], [0.02, -0.05], [-0.03, -0.04]]) {
-        tag(ball(g, 0.018 * s, ax + az > 0 ? '#dc2626' : '#ef4444', x + ax * s, 0.24 * s, z + az * s), { snow: 0.4 });
-      }
-    };
-    tree(-0.62, -0.18, 1.05);
-    tree(-0.22, 0.16, 0.92);
-    tree(0.18, -0.22, 1);
-    tree(0.58, 0.12, 0.88);
-    tree(0.78, -0.2, 0.95);
-    box(g, 0.32, 0.16, 0.24, STONE_MID, -0.72, 0, 0.22);
-    thatch(g, 0.34, 0.26, 0.12, 0.16, THATCH, STONE_DARK, -0.72, 0.22, { over: 0.03, end: 0.025, thick: 0.04 });
-    gate(g, -0.72, 0, 0.34, 0.07, 0.09, WOOD);
-    crate(g, 0.72, 0.28, 0.08);
-    crate(g, 0.58, 0.3, 0.07, 0.08, 0.4);
-    sackAt(g, 0.42, 0.28, '#e8c48a');
-    fence(g, -0.94, -0.44, 0.94, -0.44);
-    fence(g, -0.94, -0.44, -0.94, 0.44);
-    fence(g, 0.94, -0.44, 0.94, 0.44);
-    // Öppning vid ladans dörr (x = -0.72), så att stigen går rakt ut, och en mitt för kärran
-    fence(g, -0.94, 0.44, -0.86, 0.44);
-    fence(g, -0.58, 0.44, -0.2, 0.44);
-    fence(g, 0.2, 0.44, 0.94, 0.44);
-    cart(g, 0.35, -0.02, 0.4, '#dc2626');
-  },
-  pasture(g) {
-    box(g, 2, 0.016, 2, '#6f8f3e');
-    fence(g, -0.92, -0.92, 0.92, -0.92);
-    fence(g, -0.92, -0.92, -0.92, 0.92);
-    fence(g, 0.92, -0.92, 0.92, 0.92);
-    fence(g, -0.92, 0.92, -0.18, 0.92);
-    fence(g, 0.18, 0.92, 0.92, 0.92);
-    box(g, 0.42, 0.18, 0.3, '#c4a574', -0.55, 0, -0.62);
-    timberStorey(g, 0.4, 0.14, 0.28, 0.02, -0.55, -0.62, PLASTER);
-    thatch(g, 0.44, 0.32, 0.16, 0.16, THATCH, '#a8713d', -0.55, -0.62, { over: 0.04, end: 0.03, thick: 0.05 });
-    gate(g, -0.55, 0.02, -0.47, 0.08, 0.1, WOOD);
-    const sheep = (x, z, ry = 0) => {
-      const s = group3(g, x, 0.02, z, ry);
-      s.scale.setScalar(LIFE_SCALE);
-      tag(ball(s, 0.075, '#f4f1e8', 0, 0.08, 0), { snow: 0.5 });
-      tag(ball(s, 0.042, '#e7e2d6', 0.07, 0.09, 0.01), { snow: 0.4 });
-      for (const [lx, lz] of [[-0.04, 0.035], [0.03, 0.035], [-0.04, -0.035], [0.03, -0.035]]) {
-        box(s, 0.018, 0.055, 0.018, '#3b2a17', lx, 0, lz);
-      }
-    };
-    sheep(-0.15, 0.1, 0.4);
-    sheep(0.22, -0.18, -0.6);
-    sheep(0.48, 0.35, 1.1);
-    sheep(-0.05, 0.48, 0.2);
-    sheep(0.55, -0.45, -0.3);
-    sheep(0.12, -0.55, 0.8);
-    box(g, 0.28, 0.06, 0.12, WOOD, 0.35, 0, 0.62);
-    cyl(g, 0.09, 0.08, 0.1, '#e9c458', 0.62, 0.02, -0.62, 8);
-    tag(cone(g, 0.11, 0.14, '#dcaf3c', 0.62, 0.12, -0.62, 8), { snow: 0.85 });
-    barrel(g, -0.78, -0.3);
-    bush(g, -0.72, 0.55, 0.06);
-    bush(g, 0.78, 0.7, 0.05, '#3f8a32');
-  },
   // === KRONA-MAT END: MODELS ===
 };
 // Höjd där livsmätare och varningar hamnar
-const HEIGHT = { castle: 2.7, quarry: 0.72, farm: 0.45, road: 0.15, stoneroad: 0.15,
-  fishery: 0.62, orchard: 0.72, pasture: 0.55,
+const HEIGHT = { castle: 2.7, quarry: 0.72, road: 0.15, stoneroad: 0.15,
+  fishery: 0.62,
   bathhouse: 0.95,
   charcoal: 0.62, ironmine: 0.72,
 };
 // Hur många utseenden en byggnadstyp har. Vilket det blir beror på rutan.
-const VARIANTS = { farm: 3, market: 2 };
+const VARIANTS = { market: 2 };
 const variantFor = (type, gx, gy) => VARIANTS[type] ? (gx * 7 + gy * 13 + ((gx * gy) % 5)) % VARIANTS[type] : 0;
 
 const templates = new Map(); // "typ.mask.variant" → bakade former
@@ -994,11 +875,7 @@ const BUILD_LOOK = {
   ironmine:     { h: 0.50, fill: 0.84, pad: '#8a6a52' },
   fishery:      { h: 0.55, fill: 0.84, pad: '#c9b48a' },
   // Medel: tydligt högre än stugan
-  bathhouse:    { h: 1.00, fill: 0.90, pad: '#c9c3b0' },
-  // Egen mark
-  farm:         { ownGround: true },
-  orchard:      { ownGround: true },
-  pasture:      { ownGround: true }
+  bathhouse:    { h: 1.00, fill: 0.90, pad: '#c9c3b0' }
 };
 const FIT_MAX = 1.3, FIT_RATIO = [0.7, 2.2];
 function fitToTile(type, geometry) {
