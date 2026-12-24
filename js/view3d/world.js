@@ -769,25 +769,27 @@ const WORK_SPOTS = {
     const x = -0.28 + rnd() * 0.26, z = 0.16 + rnd() * 0.18;
     return { x, z, ax: x, az: z + 1 };
   },
-  // Stenhuggare vid klippblocken eller det huggna stenet
+  // Stenhuggare vid brottväggen eller vid bänken med det halvfärdiga blocket
   quarry(rnd) {
-    if (rnd() < 0.5) { const x = -0.5 + rnd() * 0.8; return { x, z: -0.12 + rnd() * 0.06, ax: x, az: -0.32 }; }
-    const x = 0.05 + rnd() * 0.3; return { x, z: 0.5, ax: x, az: 0.33 };
+    if (rnd() < 0.6) { const x = -0.1 + rnd() * 0.2; return { x, z: 0.04 + rnd() * 0.04, ax: x, az: -0.14 }; }
+    return { x: -0.2, z: 0.44, ax: -0.33, az: 0.35 };
   },
   // Skogshuggare vid huggkubben eller de nyplanterade granarna
   lumber(rnd) {
     if (rnd() < 0.6) return { x: 0.13 + rnd() * 0.05, z: 0.42, ax: 0.02, az: 0.36 };
     return { x: -0.24 + rnd() * 0.04, z: 0.38, ax: -0.38, az: 0.38 };
   },
-  // Kolare runt milan
+  // Kolare framför milan, vid stegen eller vid den nya milan
   charcoal(rnd) {
-    const a = rnd() * Math.PI * 2;
-    return { x: Math.cos(a) * 0.42, z: Math.sin(a) * 0.42, ax: 0, az: 0 };
+    if (rnd() < 0.3) return { x: -0.18, z: 0.42, ax: -0.34, az: 0.34 };
+    return { x: 0.02 + rnd() * 0.12, z: 0.22 + rnd() * 0.06, ax: -0.15, az: -0.14 };
   },
-  // Gruvarbetare vid bergväggen eller gruvöppningen
+  // Gruvarbetare vid skrädstenen, schaktet eller skottkärran
   ironmine(rnd) {
-    if (rnd() < 0.5) { const x = -0.5 + rnd() * 0.8; return { x, z: -0.12 + rnd() * 0.06, ax: x, az: -0.32 }; }
-    return { x: 0.02 + (rnd() - 0.5) * 0.15, z: 0.22, ax: 0.02, az: 0.02 };
+    const k = rnd();
+    if (k < 0.4) return { x: 0.03, z: 0.37, ax: 0, az: 0.25 };
+    if (k < 0.7) return { x: 0.2 + rnd() * 0.1, z: 0.13, ax: 0.26, az: -0.1 };
+    return { x: -0.3, z: 0.24, ax: -0.19, az: 0.24 };
   }
 };
 const workVec = new THREE.Vector3();
