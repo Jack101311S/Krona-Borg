@@ -10,8 +10,7 @@
     SALT = '#fbfaf5',
     DRIFT = '#a59c90',
     COIN = '#ffc928',
-    COIN_DARK = '#c98a12',
-    ROPE = '#3b2a17';
+    COIN_DARK = '#c98a12';
   const { cos, sin, PI } = Math;
   const way = (g, x, z, w) => {
     group3(g, x, 0, z).userData.door = w; // härifrån går stigen till vägen
@@ -78,7 +77,7 @@
   };
 
   /* ---------- Vakttorn (1×1) ----------
-     Brett fyrkantigt torn som fyller nästan hela rutan, med skyttekurar av trä och en vårdkase på taket. */
+     Brett fyrkantigt torn som fyller nästan hela rutan, med skyttekurar av trä och en fana på taket. */
   MODELS.tower = (g, anim, mask) => {
     box(g, 1, 0.012, 1, '#bcb09a');
     const sq = (top, base, h, c, y) => {
@@ -146,39 +145,22 @@
       b.scale.set(1.25, 1.75, 1);
       banner(b, 0, 0, 0, RED);
     }
-    // Vårdkasen: järnkorg på trefot, med ved och eld som varnar riket
-    for (let i = 0; i < 4; i++) {
-      const a = (i * PI) / 2 + PI / 4;
-      strut(g, cos(a) * 0.13, 1.54, sin(a) * 0.13, cos(a) * 0.05, 1.7, sin(a) * 0.05, 0.022, IRON);
-    }
-    cyl(g, 0.1, 0.055, 0.03, IRON, 0, 1.68, 0, 8);
-    for (let i = 0; i < 8; i++) {
-      const a = (i * PI) / 4;
-      strut(g, cos(a) * 0.08, 1.7, sin(a) * 0.08, cos(a) * 0.14, 1.83, sin(a) * 0.14, 0.014, IRON);
-      strut(g, cos(a) * 0.125, 1.8, sin(a) * 0.125, cos(a + PI / 4) * 0.125, 1.8, sin(a + PI / 4) * 0.125, 0.014, IRON);
-    }
-    for (let i = 0; i < 5; i++) {
-      const a = i * 1.26;
-      strut(g, cos(a) * 0.085, 1.72, sin(a) * 0.085, cos(a + 2.6) * 0.04, 1.88, sin(a + 2.6) * 0.04, 0.03, i % 2 ? '#7b4e25' : '#5d3a1b');
-    }
-    tag(cone(g, 0.075, 0.2, '#ff8a22', 0, 1.77, 0, 6), { glow: 1.4 });
-    tag(cone(g, 0.045, 0.13, '#ffd46b', 0.03, 1.79, 0.03, 5), { glow: 1.6 });
-    anim.flames.push({ x: 0, y: 1.96, z: 0, size: 1.9 });
-    anim.smoke.push({ x: 0, y: 2.06, z: 0, size: 0.8 });
-    // På taket: fana, vedtrave, piltunna och lucka
-    standard(g, -0.3, 1.53, -0.3, RED, '#f6f1e2', 1.5);
-    logPile(group3(g, 0.27, 1.54, 0.24), 0, 0, 0, 0.16);
-    barrel(g, -0.27, 0.26, 1.54, 0.9);
+    // På taket: stenplattor, fana, piltunna och lucka
+    for (let i = 0; i < 4; i++)
+      for (let k = 0; k < 4; k++) tag(box(g, 0.17, 0.008, 0.17, tone(STONE_MID, (((i * 3 + k * 5) % 4) - 2.5) * 0.02), (i - 1.5) * 0.18, 1.54, (k - 1.5) * 0.18), { snow: 0.85 });
+    cyl(g, 0.06, 0.07, 0.05, STONE_DARK, 0, 1.54, 0, 8);
+    standard(g, 0, 1.56, 0, RED, '#f6f1e2', 2);
+    barrel(g, -0.27, 0.26, 1.546, 0.9);
     for (let i = 0; i < 4; i++) strut(g, -0.27 + (i - 1.5) * 0.015, 1.6, 0.26, -0.27 + (i - 1.5) * 0.03, 1.74, 0.25 + (i % 2) * 0.02, 0.008, '#e8d9b0');
-    box(g, 0.17, 0.02, 0.17, WOOD_LIGHT, 0.26, 1.54, -0.24);
-    box(g, 0.17, 0.008, 0.02, IRON, 0.26, 1.56, -0.24);
+    box(g, 0.17, 0.02, 0.17, WOOD_LIGHT, 0.26, 1.546, -0.24);
+    box(g, 0.17, 0.008, 0.02, IRON, 0.26, 1.566, -0.24);
     SIDES.forEach(([dx, dy], i) => {
       if (mask & (1 << i)) wallArm(g, dx, dy, 0.37);
     });
   };
 
   /* ---------- Saltkällare (2×2) ----------
-     Murat källarvalv under en gräskulle, saltsjuderi med panna under tak, och ett stort vitt saltberg. */
+     Murat källarvalv under en gräskulle och ett stängt sjudhus av trä. Allt salt ligger inne, utanför finns bara ved och en tom kärra. */
   MODELS.saltcellar = (g, anim) => {
     yard(g, 2, 2, '#c3b391');
     const X = -0.325,
@@ -253,10 +235,10 @@
     box(g, 0.38, 0.03, 0.09, STONE_MID, X, 0.006, D + 0.07);
     box(g, 0.32, 0.02, 0.09, STONE_LIGHT, X, 0.006, D + 0.15);
     for (const s of [-1, 1]) lamp(g, X + s * 0.25, 0.24, D - 0.01);
-    // Saltmärket över porten: vit tunna på blå sköld
-    disc(g, 0.082, 0.02, IRON, X, 0.475, F + 0.07, 14);
-    disc(g, 0.07, 0.03, '#2f62b8', X, 0.475, F + 0.07, 14);
-    cone(g, 0.045, 0.062, SALT, X, 0.44, F + 0.085, 6).scale.z = 0.25;
+    // Saltmärket över porten: vit salthög på blå botten
+    disc(g, 0.1, 0.02, IRON, X, 0.49, F + 0.07, 14);
+    disc(g, 0.086, 0.03, '#2f62b8', X, 0.49, F + 0.07, 14);
+    cone(g, 0.058, 0.082, SALT, X, 0.445, F + 0.085, 6).scale.z = 0.25;
     // Låga stödmurar
     for (const s of [-1, 1]) {
       const x = X + s * 0.6;
@@ -274,77 +256,43 @@
       for (const s of [-1, 1]) for (const y of [0.74, 0.775]) box(g, 0.07, 0.016, 0.116, '#241811', x, y, z);
       tag(box(g, 0.145, 0.028, 0.145, STONE_LIGHT, x, 0.82, z), { snow: 0.9 });
     }
-    // Sjuderiet: tak på stolpar, murad eldstad, järnpanna med saltlake som kokar
-    const sx = 0.66,
-      sz = -0.52,
+    // Sjudhuset: stängda brädväggar, dörr, glöd i fönstret och ånga genom takhuven
+    const sx = 0.65,
+      sz = -0.5,
       w = 0.56,
-      d = 0.72;
-    for (const a of [-1, 1])
-      for (const b of [-1, 0, 1]) {
-        if (!b && a < 0) continue;
-        box(g, 0.05, 0.44, 0.05, TIMBER, sx + (a * w) / 2, 0, sz + (b * d) / 2);
-        box(g, 0.085, 0.03, 0.085, STONE_MID, sx + (a * w) / 2, 0, sz + (b * d) / 2);
-      }
-    for (const b of [-1, 1]) {
-      box(g, w + 0.05, 0.045, 0.05, TIMBER, sx, 0.42, sz + (b * d) / 2);
-      for (const a of [-1, 1]) strut(g, sx + (a * w) / 2, 0.29, sz + (b * d) / 2, sx + a * (w / 2 - 0.12), 0.43, sz + (b * d) / 2, 0.026, TIMBER);
+      d = 0.72,
+      f = sz + d / 2;
+    box(g, w + 0.05, 0.06, d + 0.05, STONE_DARK, sx, 0, sz);
+    box(g, w - 0.03, 0.44, d - 0.03, '#4b3a2c', sx, 0, sz);
+    for (const b of [-1, 1]) slats(g, sx - w / 2, sx + w / 2, 0.05, 0.41, sz + b * (d / 2 - 0.005), '#8d8174');
+    for (const a of [-1, 1]) {
+      slats(group3(g, sx + a * (w / 2 - 0.005), 0, sz, PI / 2), -d / 2, d / 2, 0.05, 0.41, 0, '#8d8174');
+      for (const b of [-1, 1]) box(g, 0.045, 0.46, 0.045, TIMBER, sx + (a * w) / 2, 0, sz + (b * d) / 2);
     }
-    slats(g, sx - w / 2, sx + w / 2, 0.01, 0.42, sz - d / 2 - 0.01, '#8d8174');
-    tileRows(group3(g, sx, 0, sz), w - 0.02, d, 0.26, 0.46, DRIFT, '#8d8174', { over: 0.05, rows: 5, cols: 6 });
-    box(g, 0.24, 0.07, 0.12, '#241811', sx, 0.69, sz);
-    tileRows(group3(g, sx, 0, sz), 0.22, 0.15, 0.07, 0.76, DRIFT, '#8d8174', { over: 0.03, rows: 2, cols: 3 });
-    box(g, 0.42, 0.15, 0.42, STONE_DARK, sx, 0.01, sz - 0.02);
-    blocks(g, 0.42, 0.13, 0.42, 0.02, sx, sz - 0.02, STONE_DARK, 14, 207);
-    for (const x of [-0.1, 0.1]) {
-      box(g, 0.12, 0.09, 0.02, '#1d1510', sx + x, 0.02, sz + 0.186);
-      tag(box(g, 0.09, 0.04, 0.026, '#ff8a22', sx + x, 0.022, sz + 0.188), { glow: 1.2 });
-      anim.flames.push({ x: sx + x, y: 0.075, z: sz + 0.2, size: 0.45 });
+    for (const b of [-1, 1]) box(g, w + 0.05, 0.04, 0.05, TIMBER, sx, 0.43, sz + (b * d) / 2);
+    tileRows(group3(g, sx, 0, sz), w - 0.02, d, 0.28, 0.46, DRIFT, '#8d8174', { over: 0.05, rows: 5, cols: 6 });
+    box(g, 0.24, 0.07, 0.12, '#241811', sx, 0.71, sz);
+    tileRows(group3(g, sx, 0, sz), 0.22, 0.15, 0.07, 0.78, DRIFT, '#8d8174', { over: 0.03, rows: 2, cols: 3 });
+    gate(g, sx - 0.12, 0.012, f + 0.012, 0.14, 0.16, TIMBER);
+    box(g, 0.2, 0.022, 0.07, STONE_MID, sx - 0.12, 0.01, f + 0.05);
+    win(g, sx + 0.14, 0.19, f + 0.012, { w: 0.1, h: 0.09, trim: TIMBER, glass: '#ff9a3a', glow: 0.9 });
+    box(g, 0.01, 0.09, 0.03, TIMBER, sx + 0.14, 0.19, f + 0.012);
+    win(g, sx + w / 2 + 0.008, 0.19, sz, { w: 0.1, h: 0.09, ry: PI / 2, trim: TIMBER, glass: '#ff9a3a', glow: 0.9 });
+    anim.smoke.push({ x: sx - 0.06, y: 0.9, z: sz, size: 1.2 }, { x: sx + 0.07, y: 0.9, z: sz, size: 1 });
+    // Ved till elden under eget tak
+    logPile(g, 0.8, 0.012, 0.2, 0.3);
+    logPile(g, 0.8, 0.2, 0.2, 0.3);
+    for (const a of [-1, 1]) for (const b of [-1, 1]) box(g, 0.03, a < 0 ? 0.46 : 0.4, 0.03, TIMBER, 0.8 + a * 0.15, 0, 0.2 + b * 0.16);
+    for (let i = 0; i < 4; i++) tag(cbox(g, 0.4, 0.022, 0.095, tone(DRIFT, ((i % 3) - 1) * 0.03), 0.795, 0.44, 0.05 + i * 0.1), { snow: 0.92 }).rotation.z = -0.2;
+    // Tom kärra som väntar vid porten
+    const c = group3(g, 0.5, 0.012, 0.68, 0.35);
+    cartBed(c, 0.36, 0.2, 0.09, 0.055);
+    for (const q of [-1, 1]) {
+      spokeWheel(c, -0.03, 0.08, q * 0.13, 0.08);
+      strut(c, 0.17, 0.1, q * 0.07, 0.34, 0.012, q * 0.06, 0.02, WOOD);
     }
-    box(g, 0.48, 0.055, 0.48, IRON, sx, 0.16, sz - 0.02);
-    box(g, 0.43, 0.012, 0.43, '#dfe9ea', sx, 0.208, sz - 0.02);
-    for (const [x, z] of [
-      [-0.12, 0.08],
-      [0.1, 0.1],
-      [0.13, -0.1],
-      [-0.06, -0.12]
-    ])
-      cyl(g, 0.045, 0.05, 0.008, SALT, sx + x, 0.218, sz + z, 7);
-    strut(g, sx - 0.05, 0.22, sz - 0.05, sx - w / 2 + 0.03, 0.36, sz + d / 2 - 0.04, 0.018, WOOD_LIGHT);
-    anim.smoke.push({ x: sx - 0.06, y: 0.86, z: sz, size: 1.2 }, { x: sx + 0.07, y: 0.86, z: sz, size: 1 });
-    logPile(g, 0.68, 0.01, 0.0, 0.16, PI / 2);
-    // Saltberget i sin låda, med skyffel
-    const hx = 0.62,
-      hz = 0.5;
-    const heap = [
-      [0.27, 0],
-      [0.24, 0.07],
-      [0.17, 0.17],
-      [0.08, 0.28],
-      [0, 0.33]
-    ];
-    tag(lathe(g, heap, SALT, hx, 0.012, hz, 9), { snow: 0 });
-    for (let i = 0; i < 9; i++) tag(ball(g, 0.028, i % 2 ? '#ffffff' : '#e9eef0', hx + cos(i * 0.7) * 0.25, 0.03, hz + sin(i * 0.7) * 0.25), { snow: 0 });
-    for (const s of [-1, 1]) {
-      box(g, 0.62, 0.075, 0.026, s < 0 ? WOOD : WOOD_LIGHT, hx, 0.012, hz + s * 0.29);
-      box(g, 0.026, 0.075, 0.58, WOOD_LIGHT, hx + s * 0.3, 0.012, hz);
-      for (const q of [-1, 1]) box(g, 0.036, 0.11, 0.036, TIMBER, hx + s * 0.3, 0.012, hz + q * 0.29);
-    }
-    const spade = group3(g, hx - 0.09, 0.13, hz + 0.13);
-    spade.rotation.set(0.3, 0, 0.3);
-    box(spade, 0.02, 0.26, 0.02, WOOD_LIGHT);
-    box(spade, 0.085, 0.09, 0.016, '#7a4a24', 0, 0.24);
-    box(spade, 0.085, 0.022, 0.02, IRON, 0, 0.325);
-    // Silltunnor på hög, öppna kar och saltsäckar
-    for (const x of [-0.84, -0.7]) barrel(g, x, 0.78, 0.012, 1.45);
-    barrel(g, -0.77, 0.78, 0.165, 1.45);
-    saltVat(g, -0.66, 0.58, 1, 0.012, 0.075);
-    saltVat(g, 0.03, 0.62, 0, 0.012, 0.085);
-    saltVat(g, 0.08, 0.82, 1, 0.012, 0.085);
-    for (const [x, z] of [
-      [-0.12, 0.8],
-      [-0.03, 0.88]
-    ])
-      sackAt(g, x, z, '#f3f0e6', 0.012);
+    bush(g, -0.86, 0.62, 0.055);
+    bush(g, 0.88, 0.76, 0.045);
     way(g, X, 0.9, 0.26);
   };
 
@@ -444,88 +392,25 @@
     gilt(box(g, 0.036, 0.042, 0.05, COIN, 0.028, 0.128, P + 0.012));
     box(g, 0.3, 0.028, 0.08, STONE_MID, 0, 0.012, P + 0.06);
     for (const s of [-1, 1]) torch(g, anim, s * 0.185, 0.17, P + 0.024);
-    // Skattmasens räknebord med rutig duk, bok och mynt
-    const coins = (p, x, y, z, h, r = 0.022) => {
-      gilt(cyl(p, r, r, h, COIN, x, y, z, 8));
-      for (let k = 0.02; k < h - 0.006; k += 0.028) cyl(p, r * 1.05, r * 1.05, 0.005, COIN_DARK, x, y + k, z, 8);
-    };
-    const table = group3(g, -0.58, 0.012, 0.62, 0.14);
-    table.scale.setScalar(1.25);
-    for (const x of [-0.13, 0.13]) for (const z of [-0.065, 0.065]) box(table, 0.028, 0.1, 0.028, WOOD, x, 0, z);
-    box(table, 0.34, 0.025, 0.2, '#7a4a24', 0, 0.095);
-    for (let i = 0; i < 7; i++) for (let k = 0; k < 4; k++) tag(box(table, 0.046, 0.008, 0.046, (i + k) % 2 ? '#f4eeda' : '#2e7d4f', (i - 3) * 0.046, 0.119, (k - 1.5) * 0.046), { snow: 0.1 });
-    for (const x of [-1, 1]) box(table, 0.32, 0.05, 0.006, '#2e7d4f', 0, 0.072, x * 0.101);
-    [
-      [-0.12, -0.04, 0.09],
-      [-0.07, -0.05, 0.06],
-      [-0.075, 0.005, 0.04],
-      [-0.02, -0.04, 0.115],
-      [-0.12, 0.035, 0.025],
-      [0.03, -0.05, 0.05]
-    ].forEach(([x, z, h]) => coins(table, x, 0.126, z, h));
-    box(table, 0.09, 0.014, 0.07, '#8a2f24', 0.09, 0.126, 0.02).rotation.y = -0.25;
-    box(table, 0.08, 0.01, 0.06, '#f8f1dc', 0.09, 0.139, 0.02).rotation.y = -0.25;
-    cyl(table, 0.012, 0.015, 0.024, IRON, 0.12, 0.126, -0.05, 7);
-    strut(table, 0.12, 0.14, -0.05, 0.145, 0.21, -0.06, 0.008, '#f8f1dc');
-    // Järnbeslagna kistor, en öppen
-    const chest = (x, y, z, ry, open, s) => {
-      const c = group3(g, x, y, z, ry);
-      c.scale.setScalar(s);
-      box(c, 0.17, 0.085, 0.115, '#7a4a24');
-      for (const q of [-0.062, 0.062]) box(c, 0.022, 0.09, 0.123, IRON, q);
-      if (open) {
-        const lid = group3(c, 0, 0.085, -0.057);
-        lid.rotation.x = 1.25;
-        box(lid, 0.17, 0.028, 0.115, '#7a4a24', 0, -0.014, -0.057);
-        for (const q of [-0.062, 0.062]) box(lid, 0.022, 0.036, 0.121, IRON, q, -0.018, -0.057);
-        gilt(box(c, 0.145, 0.014, 0.092, COIN, 0, 0.082));
-        for (const [a, b, r] of [
-          [-0.035, 0.005, 0.034],
-          [0.03, -0.008, 0.038],
-          [0.002, 0.02, 0.028],
-          [0.052, 0.022, 0.022],
-          [-0.052, -0.022, 0.024]
-        ])
-          gilt(ball(c, r, COIN, a, 0.095, b)).scale.y = 0.75;
-      } else {
-        box(c, 0.176, 0.025, 0.12, '#8a5528', 0, 0.083);
-        tag(box(c, 0.164, 0.022, 0.085, '#7a4a24', 0, 0.108), { snow: 0.85 });
-        for (const q of [-0.062, 0.062]) box(c, 0.024, 0.052, 0.125, IRON, q, 0.082);
-        gilt(box(c, 0.028, 0.034, 0.012, COIN, 0, 0.062, 0.061));
-      }
-    };
-    chest(0.45, 0.012, 0.66, -0.2, true, 1.4);
-    chest(0.76, 0.012, 0.5, -0.12, false, 1.3);
-    chest(0.75, 0.18, 0.49, 0.06, false, 1.1);
-    for (const [x, z, s] of [
-      [0.7, 0.74, 1.15],
-      [0.82, 0.7, 0.95],
-      [-0.84, 0.44, 1.1]
-    ]) {
-      const p = group3(g, x, 0.012, z);
-      p.scale.setScalar(s);
-      lathe(
-        p,
-        [
-          [0, 0],
-          [0.038, 0],
-          [0.052, 0.03],
-          [0.042, 0.066],
-          [0.014, 0.087],
-          [0, 0.089]
-        ],
-        '#c9a464',
-        0,
-        0,
-        0,
-        7
-      );
-      cyl(p, 0.025, 0.014, 0.025, '#c9a464', 0, 0.084, 0, 6);
-      cyl(p, 0.018, 0.018, 0.01, RED, 0, 0.08, 0, 6);
-      gilt(disc(p, 0.019, 0.012, COIN, 0, 0.038, 0.048, 8));
+    // Vaktkurar med spetsiga tak på var sida om porten, guldet ligger inlåst
+    for (const s of [-1, 1]) {
+      const k = group3(g, s * 0.52, 0.012, 0.62);
+      box(k, 0.22, 0.03, 0.2, STONE_DARK);
+      box(k, 0.19, 0.33, 0.17, '#7a4a24', 0, 0.03);
+      box(k, 0.12, 0.25, 0.01, '#241811', 0, 0.03, 0.084);
+      for (const q of [-1, 1]) box(k, 0.03, 0.33, 0.03, TIMBER, q * 0.085, 0.03, 0.078);
+      box(k, 0.2, 0.03, 0.03, TIMBER, 0, 0.29, 0.08);
+      box(k, 0.23, 0.022, 0.21, TIMBER, 0, 0.36);
+      tag(cone(k, 0.175, 0.16, LEAD, 0, 0.38, 0, 4), { snow: 0.9 }).rotation.y = PI / 4;
+      gilt(ball(k, 0.02, GOLD, 0, 0.55, 0));
+      heater(k, 0, 0.335, 0.098, s < 0 ? RED : '#2f62b8', '#f6f1e2', 0, 0.62);
+      // Hillebard lutad mot kuren
+      strut(k, s * 0.14, 0, 0.12, s * 0.11, 0.45, 0.09, 0.014, WOOD_LIGHT);
+      cone(k, 0.014, 0.07, '#dbe3ec', s * 0.11, 0.45, 0.09, 4);
+      box(k, 0.055, 0.05, 0.01, '#b9c6d0', s * 0.128, 0.39, 0.092);
     }
-    for (let i = 0; i < 7; i++) gilt(cyl(g, 0.02, 0.02, 0.007, COIN, 0.36 + ((i * 5) % 7) * 0.045, 0.014, 0.8 + ((i * 3) % 4) * 0.02, 7));
-    // Stenpollare med kedja mot gatan
+    for (const s of [-1, 1]) bush(g, s * 0.82, 0.42, 0.06);
+    // Järnstaket mellan stenpollare mot gatan, öppet mitt för porten
     const post = [-0.93, -0.58, -0.22, 0.22, 0.58, 0.93];
     for (const x of post) {
       cyl(g, 0.036, 0.046, 0.15, STONE_MID, x, 0.01, 0.93, 8);
@@ -534,8 +419,14 @@
     post.forEach((a, i) => {
       const b = post[i + 1];
       if (b === undefined || i === 2) return;
-      const pt = t => [a + (b - a) * t, 0.13 - sin(t * PI) * 0.045, 0.93];
-      for (let k = 0; k < 6; k++) strut(g, ...pt(k / 6), ...pt((k + 1) / 6), k % 2 ? 0.014 : 0.02, IRON);
+      const len = b - a - 0.07,
+        n = Math.round(len / 0.05);
+      for (const y of [0.05, 0.15]) box(g, len, 0.014, 0.014, IRON, (a + b) / 2, y, 0.93);
+      for (let k = 0; k < n; k++) {
+        const x = a + 0.035 + ((k + 0.5) * len) / n;
+        box(g, 0.012, 0.18, 0.012, IRON, x, 0.012, 0.93);
+        cone(g, 0.013, 0.035, IRON, x, 0.19, 0.93, 4);
+      }
     });
     for (const s of [-1, 1]) bush(g, s * 0.88, -0.86, 0.06);
     way(g, 0, 0.88, 0.24);
