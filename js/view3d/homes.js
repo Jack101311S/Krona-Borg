@@ -2,7 +2,7 @@
 // 3D: bostadshusen (stuga, korsvirkeshus och köpmansgård) och bageri, värdshus, bryggeri och sjukstuga, mitt emellan by och stad.
 // Fasaden står nära gatan (+z), gården ligger bakom och grannarna skiljs av smala gluggar.
 // Måtten är i rutor och modellerna ritar sin egen mark (ownGround). Bostadshusen har fyra utseenden var, se VARIANTS.
-const TOWN_KIT = {}; // delar som stores.js också använder
+const TOWN_KIT = {}; // delar som stores.js och civic.js också använder
 {
   const LIME = '#efe6d2',
     OCHRE = '#dba552',
@@ -205,7 +205,7 @@ const TOWN_KIT = {}; // delar som stores.js också använder
     box(g, 0.038, 0.01, 0.038, IRON, x, y + 0.042, z + 0.055);
   }
 
-  Object.assign(TOWN_KIT, { plot, tileRows, lamp, TIMBER, YARD, DARK });
+  Object.assign(TOWN_KIT, { plot, tileRows, lamp, panes, TIMBER, YARD, DARK });
 
   const cottage = (g, anim, mask, v = 0) => {
     plot(g, 1, 1);

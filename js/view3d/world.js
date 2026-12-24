@@ -761,55 +761,35 @@ function doorSpot(gx, gy) {
 }
 /* ---------- Var man arbetar ----------
    Äppelplockare står vid ett träd, fiskare på bryggan, herdar bland fåren och bönder mellan raderna.
-   Platsen slumpas för varje tur, så att inte alla står på samma ställe. Mått i modellens egna koordinater. */
-const ORCHARD_TREES = [[-0.62, -0.18], [-0.22, 0.16], [0.18, -0.22], [0.58, 0.12], [0.78, -0.2]];
-const PASTURE_SHEEP = [[-0.15, 0.1], [0.22, -0.18], [0.48, 0.35], [-0.05, 0.48], [0.55, -0.45], [0.12, -0.55]];
+   Platsen slumpas för varje tur, så att inte alla står på samma ställe. Mått i modellens egna koordinater.
+   Åkern, äppelgården och hagarna har sina i fields.js och cattle.js. */
 const WORK_SPOTS = {
-  // Mellan raderna, vänd mot grödan (ladan i hörnet undviks)
-  farm(rnd, variant) {
-    const z = [-0.255, -0.085, 0.085, 0.255][Math.floor(rnd() * 4)];
-    let x = -0.34 + rnd() * 0.68;
-    if (z < -0.1 && x > 0) x = -0.34 + rnd() * 0.3;
-    if (variant === 1 && Math.abs(z - 0.02) < 0.12 && Math.abs(x + 0.08) < 0.12) x += 0.22;
-    const row = z + (rnd() < 0.5 ? -0.085 : 0.085);
-    return { x, z, ax: x, az: row };
-  },
-  // Framför ett träd, vänd mot det
-  orchard(rnd) {
-    const [tx, tz] = ORCHARD_TREES[Math.floor(rnd() * ORCHARD_TREES.length)];
-    return { x: tx + (rnd() - 0.5) * 0.14, z: tz < 0.2 ? tz + 0.17 : tz - 0.17, ax: tx, az: tz };
-  },
   // På bryggan, vänd ut mot vattnet (+z). Båten ligger till höger.
   fishery(rnd) {
     const x = -0.28 + rnd() * 0.26, z = 0.16 + rnd() * 0.18;
     return { x, z, ax: x, az: z + 1 };
   },
-  // Stenhuggare vid klippblocken eller det huggna stenet
+  // Stenhuggare vid brottväggen eller vid bänken med det halvfärdiga blocket
   quarry(rnd) {
-    if (rnd() < 0.5) { const x = -0.5 + rnd() * 0.8; return { x, z: -0.12 + rnd() * 0.06, ax: x, az: -0.32 }; }
-    const x = 0.05 + rnd() * 0.3; return { x, z: 0.5, ax: x, az: 0.33 };
+    if (rnd() < 0.6) { const x = -0.1 + rnd() * 0.2; return { x, z: 0.04 + rnd() * 0.04, ax: x, az: -0.14 }; }
+    return { x: -0.2, z: 0.44, ax: -0.33, az: 0.35 };
   },
   // Skogshuggare vid huggkubben eller de nyplanterade granarna
   lumber(rnd) {
     if (rnd() < 0.6) return { x: 0.13 + rnd() * 0.05, z: 0.42, ax: 0.02, az: 0.36 };
     return { x: -0.24 + rnd() * 0.04, z: 0.38, ax: -0.38, az: 0.38 };
   },
-  // Kolare runt milan
+  // Kolare framför milan, vid stegen eller vid den nya milan
   charcoal(rnd) {
-    const a = rnd() * Math.PI * 2;
-    return { x: Math.cos(a) * 0.42, z: Math.sin(a) * 0.42, ax: 0, az: 0 };
+    if (rnd() < 0.3) return { x: -0.18, z: 0.42, ax: -0.34, az: 0.34 };
+    return { x: 0.02 + rnd() * 0.12, z: 0.22 + rnd() * 0.06, ax: -0.15, az: -0.14 };
   },
-  // Gruvarbetare vid bergväggen eller gruvöppningen
+  // Gruvarbetare vid skrädstenen, schaktet eller skottkärran
   ironmine(rnd) {
-    if (rnd() < 0.5) { const x = -0.5 + rnd() * 0.8; return { x, z: -0.12 + rnd() * 0.06, ax: x, az: -0.32 }; }
-    return { x: 0.02 + (rnd() - 0.5) * 0.15, z: 0.22, ax: 0.02, az: 0.02 };
-  },
-  // Intill ett får inne på hagen, vänd mot det
-  pasture(rnd) {
-    const [sx, sz] = PASTURE_SHEEP[Math.floor(rnd() * PASTURE_SHEEP.length)];
-    const a = rnd() * Math.PI * 2;
-    const x = Math.max(-0.8, Math.min(0.8, sx + Math.cos(a) * 0.2)), z = Math.max(-0.8, Math.min(0.8, sz + Math.sin(a) * 0.2));
-    return { x, z, ax: sx, az: sz };
+    const k = rnd();
+    if (k < 0.4) return { x: 0.03, z: 0.37, ax: 0, az: 0.25 };
+    if (k < 0.7) return { x: 0.2 + rnd() * 0.1, z: 0.13, ax: 0.26, az: -0.1 };
+    return { x: -0.3, z: 0.24, ax: -0.19, az: 0.24 };
   }
 };
 const workVec = new THREE.Vector3();

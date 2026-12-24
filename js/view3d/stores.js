@@ -71,6 +71,7 @@ Object.assign(CRANE_DROP, { lodge: [0.28, 0.09], bigwarehouse: [0.42, 0.18] });
     const s = (x2 - x1) / n;
     for (let i = 0; i < n; i++) box(g, s - 0.007, h - ((i * 5) % 3) * 0.008, 0.022, tone(c, (((i * 7) % 4) - 1.5) * 0.02), x1 + s * (i + 0.5), y, z);
   };
+  Object.assign(TOWN_KIT, { yard, slats });
   const chips = (g, x, z, n, c, r = 0.12) => {
     for (let i = 0; i < n; i++)
       box(g, 0.022, 0.008, 0.014, c, x + Math.cos(i * 2.4) * r * (((i % 4) + 1) / 4), 0.014, z + Math.sin(i * 2.4) * r * 0.6 * (((i % 4) + 1) / 4)).rotation.y = i;

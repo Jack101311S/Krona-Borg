@@ -687,7 +687,8 @@ const HOME_TYPES = { house: 1, townhouse: 1, manor: 1, castle: 1 };
 // Hus som fyller tomten och vänder fasaden mot vägen när de byggs
 const STREET_FRONT = {
   house: 1, townhouse: 1, manor: 1, bakery: 1, tavern: 1, brewery: 1, infirmary: 1,
-  lumber: 1, lodge: 1, smokehouse: 1, warehouse: 1, bigwarehouse: 1, granary: 1, biggranary: 1
+  lumber: 1, lodge: 1, smokehouse: 1, warehouse: 1, bigwarehouse: 1, granary: 1, biggranary: 1,
+  saltcellar: 1, treasury: 1, barracks: 1, market: 1, park: 1
 };
 
 // === BALANS START: UPKEEP_COSTS ===
