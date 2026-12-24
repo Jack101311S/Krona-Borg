@@ -1136,8 +1136,6 @@ const BUILD_LOOK = {
   fishery:      { h: 0.55, fill: 0.84, pad: '#c9b48a' },
   // Medel: tydligt högre än stugan
   bathhouse:    { h: 1.00, fill: 0.90, pad: '#c9c3b0' },
-  // Stora volymer
-  // Landmärken: siluetten ska synas på långt håll
   // Små: kroppen behåller sin storlek, marken fyller rutan
   well:         { h: 0.50, pad: '#c3b089' },
   // Egen mark
@@ -1240,7 +1238,7 @@ function levelMulOf(type, level) {
   return 1 + (level - 1) * (BUILD_DEFS[type]?.size ? 0.01 : 0.025);
 }
 // Husen som fyller tomten växer bara på höjden, annars går de in i grannen
-const GROWS_UP = new Set(Object.keys(STREET_FRONT));
+const GROWS_UP = new Set([...Object.keys(STREET_FRONT), 'tower']);
 const levelRiseOf = (type, level) => GROWS_UP.has(type) ? 1 + (level - 1) * 0.04 : 1;
 function applyBuildingScale(group) {
   const u = group.userData;

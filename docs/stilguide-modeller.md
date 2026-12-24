@@ -17,11 +17,13 @@ Riktmärkena är koggen (`js/view3d/ships.js`) och fiskeläget (`fishery` i `js/
 - I `js/view3d/town.js` finns `pretzel`, `loaf`, `plinth`, `crown`, `flowerBed`, `marketStall` och `marketTent`.
 - Bostadshusen (fyra utseenden av varje) och bageri, värdshus, bryggeri och sjukstuga finns i `js/view3d/homes.js`. De står nära gatan med gården bakom och fyller nästan hela tomtens bredd, så att grannar bildar en gata: mitt emellan by och stad.
 - Skogshuggare, bygghytta, rökbod, materiallager och matlager finns i `js/view3d/stores.js`. Husen får inte bli för lika varandra, för då blir de svåra att hitta: varje ny sort ska ha en egen siluett, en egen takfärg och något utanför som visar vad den gör.
+- Saltkällare, skattkammare, kasern, vakttorn och den lilla marknaden finns i `js/view3d/civic.js`. Kännetecknen är gräskullen med saltberget, den runda kammaren med gyllene ribbor, palissaden med sköldarna, vårdkasen på tornets tak och stadens våg. Där finns också riddarskölden `heater` och den låga palissaden `stakes`. Använd inte rundsköldar (`roundShield`) på nya hus: de hör till en äldre tid än år 1400.
+- Vakttornet ska fylla nästan hela sin ruta och får bara växa på höjden.
 - Storleken bestäms i `BUILD_LOOK`. Inget får sticka ut över rutorna.
 - **Människans mått:** en bybo är cirka 0,21 rutor hög. En dörr på marknivå ska bli 0,20–0,24 hög i spelet (efter `BUILD_LOOK`), portar för kärror högre. Människor, djur och kärror skalas med `LIFE_SCALE` i `models.js`. Test: `tests/people-scale-check.js`.
 - Figurerna går på markhöjd. Bryggor och golv där folk arbetar behöver därför vara låga.
 - Porten ska sitta nära framkanten (+z), annars ritas ingen stig till vägen.
-- Riktvärden för vikt: vanligt hus högst cirka 3 500 trianglar, hus på 2×1 rutor cirka 6 500, landmärke och 2×2 rutor högst cirka 11 000, katedralen på 2×3 rutor högst 16 000.
+- Riktvärden för vikt: vanligt hus högst cirka 3 500 trianglar (vakttorn och marknad cirka 4 600), hus på 2×1 rutor cirka 6 500, landmärke och 2×2 rutor högst cirka 11 000, katedralen på 2×3 rutor högst 16 000.
 
 ## Arbetsgång
 En version i taget, och Adam säger till mellan stegen.
