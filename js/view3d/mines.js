@@ -164,8 +164,275 @@ Object.assign(CRANE_DROP, { quarry: [0.34, 0.11], ironmine: [0.3, 0.12] });
     way(g, 0.08, 0.46, 0.2);
   };
 
-  Object.assign(HEIGHT, { quarry: 1.05 });
-  for (const type of ['quarry']) {
+  /* ---------- Kolmila (1×1) ----------
+     Rund mila av rest ved under granris och svart stybb, som ryker ur hål i sidorna. Bredvid en ny mila utan täcke
+     och kolarens koja med torvtak. */
+  MODELS.charcoal = (g, anim) => {
+    ground(g, '#6e5c46', 321);
+    const X = -0.15,
+      Z = -0.14,
+      R = 0.32,
+      STYBB = '#3b3331',
+      BARK = ['#8a5a30', '#a8713d', '#7a4c28', '#c08a4e'];
+    // Milans form: radien på höjden y
+    const H = 0.5,
+      round = t => R * Math.pow(Math.max(0, 1 - Math.pow(t, 2.1)), 0.62);
+    // Svedd mark och utdragen stybb runt om
+    cyl(g, R + 0.018, R + 0.022, 0.01, '#40362f', X, 0.01, Z, 18);
+    // Resta vedträn i foten
+    const N = 30;
+    for (let i = 0; i < N; i++) {
+      const a = (i / N) * PI * 2,
+        c = BARK[(i * 7) % 4];
+      strut(g, X + sin(a) * (R - 0.005), 0.012, Z + cos(a) * (R - 0.005), X + sin(a) * (R - 0.04), 0.15, Z + cos(a) * (R - 0.04), 0.052, c);
+    }
+    // Granris mellan veden och täcket
+    for (let i = 0; i < 24; i++) {
+      const a = ((i + 0.5) / 24) * PI * 2,
+        r = round(0.24) + 0.012,
+        q = group3(g, X + sin(a) * r, 0.125 + (i % 3) * 0.006, Z + cos(a) * r, a);
+      tag(cbox(q, 0.089, 0.05, 0.02, i % 2 ? '#3f6b38' : '#4d7a3f'), { snow: 0.6 }).rotation.set(-0.3, 0, ((i % 3) - 1) * 0.22);
+    }
+    // Täcket av stybb, ojämnt och kantigt. Milan är varm, så snön ligger knappt kvar
+    const rand = seeded(322),
+      rows = 7,
+      seg = 18,
+      grid = [];
+    for (let j = 0; j <= rows; j++) {
+      const t = 0.24 + (0.76 * j) / rows,
+        ring = [];
+      for (let i = 0; i < seg; i++) {
+        const a = (i / seg) * PI * 2,
+          r = (round(t) + (j === 0 ? 0.012 : 0)) * (1 + (j < rows ? (rand() - 0.5) * 0.07 : 0));
+        ring.push(new THREE.Vector3(X + sin(a) * r, H * t + (j && j < rows ? (rand() - 0.5) * 0.014 : 0), Z + cos(a) * r));
+      }
+      ring.push(ring[0].clone());
+      grid.push(ring);
+    }
+    for (let j = 0; j < rows; j++) surf(g, [grid[j], grid[j + 1]], tone(STYBB, [0.035, 0.0, 0.02, -0.01, 0.015, 0.0, 0.03][j]), { snow: 0.12 }, true);
+    // Torvor som lappar täcket
+    for (let i = 0; i < 9; i++) {
+      const a = i * 2.4 + 0.3,
+        t = 0.34 + ((i * 5) % 9) * 0.05,
+        q = group3(g, X + sin(a) * round(t), H * t, Z + cos(a) * round(t), a);
+      tag(cbox(q, 0.085, 0.06, 0.022, i % 3 ? '#5b4a35' : '#5f7a3a', 0, 0, 0.004), { snow: 0.25 }).rotation.x = -0.35 - t * 0.6;
+    }
+    // Krön med lock av torv och röken därifrån
+    cyl(g, 0.055, 0.075, 0.03, '#5b4a35', X, H - 0.012, Z, 8);
+    cyl(g, 0.032, 0.032, 0.008, '#17100d', X, H + 0.016, Z, 8);
+    anim.smoke.push({ x: X, y: H + 0.07, z: Z, size: 1.35 });
+    // Rökhål i sidorna, tre med glöd
+    [0.35, 1.5, 2.8, 4.1, 5.45].forEach((a, i) => {
+      const t = 0.52,
+        r = round(t) + 0.006,
+        q = group3(g, X + sin(a) * r, H * t, Z + cos(a) * r, a);
+      const hot = i === 0 || i === 1 || i === 4;
+      disc(q, 0.027, 0.02, '#241b18', 0, 0, 0, 7);
+      tag(disc(q, 0.017, 0.026, hot ? '#ff8a22' : '#0f0b0a', 0, 0, 0, 6), { glow: hot ? 1.2 : 0 });
+      if (i !== 2) anim.smoke.push({ x: X + sin(a) * (r + 0.03), y: H * t + 0.05, z: Z + cos(a) * (r + 0.03), size: 0.6 });
+    });
+    // Kolarstege: en stock med urhuggna steg
+    const A = 0.95,
+      p1 = [X + sin(A) * (R + 0.05), 0.012, Z + cos(A) * (R + 0.05)],
+      p2 = [X + sin(A) * 0.15, H - 0.02, Z + cos(A) * 0.15];
+    strut(g, ...p1, ...p2, 0.042, '#a8713d');
+    for (let i = 1; i < 7; i++) {
+      const t = i / 7,
+        q = group3(g, p1[0] + (p2[0] - p1[0]) * t, p1[1] + (p2[1] - p1[1]) * t + 0.018, p1[2] + (p2[2] - p1[2]) * t, A);
+      cbox(q, 0.062, 0.016, 0.032, PALE);
+    }
+    // Kolarkojan: gavel av stockar, torvtak ned till marken
+    const kx = 0.345,
+      kz = -0.31,
+      w = 0.27,
+      d = 0.3,
+      h = 0.33;
+    const hut = group3(g, kx, 0, kz);
+    roof(group3(hut, 0, 0, 0, PI / 2), d - 0.03, h - 0.02, w - 0.03, '#6b4a2c');
+    const SL = Math.hypot(h, w / 2),
+      tilt = Math.atan2(w / 2, h);
+    for (const s of [-1, 1]) {
+      for (let k = 0; k < 3; k++)
+        for (let i = 0; i < 3; i++) {
+          const t = (k + 0.5) / 3,
+            c = tone((i + k) % 3 ? '#6f8a42' : '#7f9a4c', (((i * 5 + k * 3) % 4) - 1.5) * 0.02);
+          tag(cbox(hut, 0.034, SL / 3 - 0.002, d / 3 - 0.002, c, s * (w / 2) * (1 - t), h * t, (i - 1) * (d / 3)), { snow: 0.92 }).rotation.z = s * tilt;
+        }
+      // Vindskidor som korsas i nocken
+      for (const z of [-d / 2 - 0.004, d / 2 + 0.004]) strut(hut, s * (w / 2 + 0.008), 0.01, z, -s * 0.03, h + 0.075, z, 0.02, WOOD);
+    }
+    for (let i = 0; i < 6; i++) {
+      const y = 0.03 + i * 0.045,
+        half = (w / 2) * (1 - y / h) - 0.014;
+      if (half > 0.01) cbox(hut, half * 2, 0.036, 0.024, i % 2 ? '#8a5a30' : '#7a4c28', 0, y, d / 2 - 0.02);
+    }
+    box(hut, 0.115, 0.2, 0.03, TIMBER, 0, 0.01, d / 2 - 0.014);
+    box(hut, 0.085, 0.185, 0.036, '#1c130e', 0, 0.01, d / 2 - 0.014);
+    tag(cbox(hut, 0.05, 0.19, 0.01, '#8a5a30', 0.062, 0.105, d / 2 + 0.02), {}).rotation.y = -0.9;
+    // Ny mila på gång: rest ved i två varv, ännu utan täcke
+    const nx = -0.34,
+      nz = 0.34;
+    for (const [n, r1, r2, y1, y2] of [
+      [13, 0.115, 0.06, 0.012, 0.15],
+      [9, 0.066, 0.018, 0.13, 0.245]
+    ])
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * PI * 2 + y1,
+          e = [nx + sin(a) * r2, y2 + (i % 3) * 0.008, nz + cos(a) * r2];
+        strut(g, nx + sin(a) * r1, y1, nz + cos(a) * r1, ...e, 0.04, BARK[(i * 3 + n) % 4]);
+        strut(g, e[0], e[1] - 0.004, e[2], e[0] - sin(a) * 0.002, e[1] + 0.005, e[2] - cos(a) * 0.002, 0.034, PALE);
+      }
+    // Ved i trave, vattentunna, stybbskyffel och kolkorg
+    const pile = group3(g, 0.445, 0, 0.0);
+    for (const z of [-0.115, 0.115]) box(pile, 0.022, 0.14, 0.022, WOOD, 0, 0.01, z);
+    for (let k = 0; k < 3; k++)
+      for (let i = 0; i < 5; i++) {
+        const z = (i - 2 + (k % 2 ? 0.2 : 0)) * 0.04;
+        box(pile, 0.09, 0.034, 0.036, BARK[(i * 3 + k) % 4], 0, 0.012 + k * 0.036, z);
+        box(pile, 0.094, 0.022, 0.024, PALE, 0, 0.018 + k * 0.036, z);
+      }
+    barrel(g, 0.245, -0.09, 0.012, 1.15);
+    cyl(g, 0.036, 0.036, 0.006, WATER, 0.245, 0.13, -0.09, 8);
+    cyl(g, 0.055, 0.042, 0.07, '#a8713d', -0.12, 0.012, 0.35, 9);
+    cyl(g, 0.059, 0.057, 0.014, WOOD, -0.12, 0.07, 0.35, 9);
+    for (let i = 0; i < 6; i++) ball(g, 0.022, i % 2 ? '#1f1917' : '#332a27', -0.12 + cos(i * 1.05) * 0.03, 0.09, 0.35 + sin(i * 1.05) * 0.03);
+    strut(g, -0.035, 0.012, 0.32, -0.03, 0.2, 0.225, 0.013, WOOD_LIGHT);
+    cbox(g, 0.055, 0.06, 0.012, WOOD, -0.029, 0.215, 0.218).rotation.x = -0.45;
+    for (let i = 0; i < 8; i++) ball(g, 0.014, '#241c19', -0.2 + i * 0.045, 0.018, 0.235 + ((i * 5) % 4) * 0.02);
+    way(g, 0.08, 0.46, 0.2);
+  };
+
+  /* ---------- Järngruva (1×1) ----------
+     Rostrött berg med timrad gruvöppning, och en gruvlave med litet tak över schaktet där malmtunnan hissas upp. */
+  MODELS.ironmine = g => {
+    const RUST = ['#8f4a3c', '#a05640', '#7a3a32', '#b46848'];
+    ground(g, '#a07a60', 331);
+    const rand = seeded(332);
+    for (const [x, y, z, r, h, i] of [
+      [-0.275, 0, -0.275, 0.19, 0.4, 0],
+      [-0.06, 0, -0.29, 0.17, 0.34, 2],
+      [-0.4, 0, -0.03, 0.085, 0.27, 1],
+      [-0.41, 0, 0.1, 0.07, 0.14, 2],
+      [0.02, 0, -0.12, 0.075, 0.22, 3],
+      [-0.28, 0.43, -0.29, 0.155, 0.18, 1],
+      [-0.08, 0.36, -0.32, 0.125, 0.12, 0],
+      [-0.29, 0.6, -0.31, 0.115, 0.11, 3],
+      [0.17, 0, -0.39, 0.092, 0.24, 1],
+      [0.32, 0, -0.4, 0.085, 0.17, 0],
+      [0.425, 0, -0.33, 0.062, 0.24, 2],
+      [0.45, 0, -0.2, 0.042, 0.1, 3],
+      // Malmådror: mörka band mellan blocken
+      [-0.28, 0.395, -0.285, 0.163, 0.04, 4],
+      [-0.08, 0.335, -0.31, 0.142, 0.03, 4]
+    ])
+      rockBlock(g, rand, x, y, z, r, h, i === 4 ? '#56505c' : RUST[i], { taper: i === 4 ? 0.95 : 0.82 });
+    // Gruvöppningen: timmerstöd i tre led in i mörkret
+    const ax = -0.19,
+      az = 0.05;
+    box(g, 0.19, 0.235, 0.16, '#140d0a', ax, 0.012, az - 0.09);
+    for (let i = 0; i < 3; i++) {
+      const z = az - i * 0.03,
+        k = 1 - i * 0.12;
+      for (const s of [-1, 1]) strut(g, ax + s * 0.112 * k, 0.012, z, ax + s * 0.092 * k, 0.24 * k, z, 0.036, i ? '#3d2413' : WOOD);
+      cbox(g, 0.27 * k, 0.038, 0.036, i ? '#4a2c17' : BEAM, ax, 0.25 * k, z);
+    }
+    // Tak av klovor med jord och sten på
+    for (let i = 0; i < 6; i++)
+      tag(cbox(g, 0.046, 0.02, 0.14, tone(WOOD_LIGHT, ((i % 3) - 1) * 0.03), ax + (i - 2.5) * 0.048, 0.283, az - 0.025), { snow: 0.9 }).rotation.x = 0.16;
+    for (const [x, r, i] of [
+      [-0.085, 0.036, 1],
+      [-0.01, 0.026, 3],
+      [0.07, 0.034, 0]
+    ])
+      ball(g, r, RUST[i], ax + x, 0.31, az - 0.06).rotation.set(x * 20, 1, 0);
+    // Lykta på stolpen
+    const L = group3(g, ax + 0.135, 0.16, az + 0.035);
+    box(L, 0.01, 0.01, 0.05, IRON, 0, 0.055, -0.02);
+    tag(box(L, 0.032, 0.042, 0.032, GLASS), { glow: 1.2 });
+    box(L, 0.04, 0.01, 0.04, IRON, 0, 0.042);
+    // Gången av plank ut ur gruvan, och skottkärran med malm
+    for (const s of [-1, 1]) box(g, 0.036, 0.012, 0.4, WOOD_LIGHT, ax + s * 0.034, 0.012, az + 0.16);
+    for (let i = 0; i < 5; i++) box(g, 0.13, 0.01, 0.024, WOOD, ax, 0.01, az + 0.0 + i * 0.085);
+    const b = group3(g, ax, 0.022, 0.24, 0.08);
+    disc(b, 0.036, 0.016, TIMBER, 0, 0.036, 0.12, 9).rotation.set(PI / 2, 0, PI / 2);
+    for (const s of [-1, 1]) {
+      strut(b, s * 0.014, 0.036, 0.125, s * 0.045, 0.085, -0.13, 0.013, WOOD);
+      strut(b, s * 0.036, 0.075, -0.05, s * 0.038, 0, -0.06, 0.013, WOOD);
+      box(b, 0.012, 0.045, 0.13, WOOD_LIGHT, s * 0.047, 0.066, 0.015);
+    }
+    box(b, 0.095, 0.012, 0.13, WOOD, 0, 0.062, 0.015);
+    for (const z of [-0.05, 0.08]) box(b, 0.1, 0.045, 0.012, WOOD_LIGHT, 0, 0.066, z);
+    for (let i = 0; i < 6; i++) ball(b, 0.026, RUST[i % 4], ((i % 2) - 0.5) * 0.04, 0.112 + (i === 5) * 0.012, 0.015 + (((i / 2) | 0) - 1) * 0.034).rotation.set(i, i * 2, 0);
+    // Schaktet: knuttimrad krage kring ett svart hål
+    const sx = 0.26,
+      sz = -0.1,
+      q = 0.13;
+    box(g, q * 2, 0.012, q * 2, '#140d0a', sx, 0.013, sz);
+    for (let k = 0; k < 3; k++) {
+      const y = 0.012 + k * 0.032,
+        c = [WOOD, '#8a5a30', '#7a4c28'][k];
+      for (const s of [-1, 1]) {
+        box(g, q * 2 + 0.07, 0.03, 0.034, c, sx, y, sz + s * q);
+        box(g, 0.034, 0.03, q * 2 + 0.07, tone(c, 0.03), sx + s * q, y + 0.012, sz);
+      }
+    }
+    // Laven: fyra lutande ben med kryss, hissvals med vev och spåntak
+    const TOP_Y = 0.66,
+      leg = (a, c, y) => {
+        const t = y / TOP_Y;
+        return [sx + a * (0.165 - 0.075 * t), y, sz + c * (0.155 - 0.07 * t)];
+      };
+    for (const a of [-1, 1])
+      for (const c of [-1, 1]) {
+        strut(g, ...leg(a, c, 0.012), ...leg(a, c, TOP_Y), 0.034, TIMBER);
+        const f = leg(a, c, 0.012);
+        box(g, 0.06, 0.02, 0.06, STONE_DARK, f[0], 0.006, f[2]);
+      }
+    for (const a of [-1, 1]) {
+      strut(g, ...leg(a, -1, 0.14), ...leg(a, 1, 0.33), 0.016, WOOD);
+      strut(g, ...leg(a, 1, 0.14), ...leg(a, -1, 0.33), 0.016, WOOD);
+      strut(g, ...leg(a, -1, 0.36), ...leg(a, 1, 0.36), 0.028, TIMBER);
+      strut(g, ...leg(-1, a, TOP_Y - 0.012), ...leg(1, a, TOP_Y - 0.012), 0.032, TIMBER);
+      strut(g, ...leg(a, -1, TOP_Y - 0.012), ...leg(a, 1, TOP_Y - 0.012), 0.032, TIMBER);
+    }
+    // Valsen med rep och vev
+    const VY = 0.54;
+    for (const a of [-1, 1]) strut(g, ...leg(a, -1, VY - 0.035), ...leg(a, 1, VY - 0.035), 0.026, TIMBER);
+    cyl(g, 0.034, 0.034, 0.24, WOOD_LIGHT, sx, VY - 0.12, sz, 8).rotation.z = PI / 2;
+    for (let i = 0; i < 4; i++) cyl(g, 0.041, 0.041, 0.02, ROPE, sx - 0.034 + i * 0.022, VY - 0.01, sz, 8).rotation.z = PI / 2;
+    for (const a of [-1, 1]) {
+      strut(g, sx + a * 0.12, VY, sz, sx + a * 0.15, VY, sz, 0.016, IRON);
+      strut(g, sx + a * 0.15, VY, sz, sx + a * 0.15, VY - 0.045, sz + a * 0.04, 0.014, IRON);
+      strut(g, sx + a * 0.15, VY - 0.045, sz + a * 0.04, sx + a * 0.19, VY - 0.045, sz + a * 0.04, 0.016, WOOD_LIGHT);
+    }
+    tileRows(group3(g, sx, 0, sz), 0.24, 0.22, 0.14, TOP_Y, '#4d545e', WOOD, { over: 0.05, rows: 3, cols: 5 });
+    tag(box(g, 0.356, 0.042, 0.056, '#59616c', sx, TOP_Y + 0.149, sz), { snow: 0.9 });
+    const rope = mover(g, 'rope', sx, VY - 0.03, sz);
+    box(rope, 0.01, 1, 0.01, ROPE, 0, -1);
+    rope.scale.y = CRANE_DROP.ironmine[0];
+    // Malmtunnan
+    const load = mover(g, 'load', sx, VY - 0.25, sz);
+    for (const a of [-1, 1]) strut(load, 0, 0.005, 0, a * 0.05, -0.05, 0, 0.009, IRON);
+    cyl(load, 0.056, 0.043, 0.085, '#8a5a30', 0, -0.135, 0, 9);
+    for (const y of [-0.125, -0.07]) cyl(load, 0.0575, 0.054, 0.014, IRON, 0, y, 0, 9);
+    for (let i = 0; i < 4; i++) ball(load, 0.026, RUST[i], cos(i * 1.57) * 0.024, -0.048, sin(i * 1.57) * 0.024);
+    // Skrädbänk: malmen slås sönder på en sten, och högen med skrädd malm intill
+    box(g, 0.1, 0.05, 0.085, '#8f8a86', 0.0, 0.012, 0.25).rotation.y = 0.3;
+    ball(g, 0.026, RUST[3], 0.005, 0.075, 0.25);
+    strut(g, 0.03, 0.068, 0.235, 0.09, 0.02, 0.3, 0.012, WOOD_LIGHT);
+    cbox(g, 0.03, 0.03, 0.045, IRON, 0.03, 0.075, 0.235);
+    tag(cone(g, 0.085, 0.07, RUST[2], -0.385, 0.012, 0.36, 7), { snow: 0.5 });
+    for (let i = 0; i < 9; i++) {
+      const a = i * 2.4,
+        r = 0.03 + (i % 3) * 0.027;
+      ball(g, 0.022 + (i % 2) * 0.006, i % 4 === 3 ? '#5d5661' : RUST[i % 4], -0.385 + cos(a) * r, 0.08 - r * 0.6, 0.36 + sin(a) * r).rotation.set(i, a, 0);
+    }
+    tool(g, -0.03, 0.09, -0.045, 0.2, 0.0, true);
+    way(g, -0.04, 0.46, 0.2);
+  };
+
+  Object.assign(HEIGHT, { quarry: 1.05, charcoal: 0.7, ironmine: 0.95 });
+  for (const type of ['quarry', 'charcoal', 'ironmine']) {
     BUILD_LOOK[type] = { ownGround: true };
     TURNED_SOURCES.add(type);
     GROWS_UP.add(type); // fyller rutan, så den växer bara på höjden

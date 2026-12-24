@@ -665,7 +665,7 @@ const MODELS = {
       for (const sx of [-1, 1]) standard(g, sx * F, cornerH + 0.6, -F, RED, '#f6f1e2', 0.8);
     }
   },
-  // Husen i STREET_FRONT ligger i homes.js, stores.js och civic.js
+  // Husen i STREET_FRONT ligger i homes.js, stores.js och civic.js, och stenbrott, kolmila och järngruva i mines.js
   // Gyllene åker (eller grönsaksland) med liten halmtäckt lada och höstack
   farm(g, anim, mask, variant = 0) {
     box(g, 1, 0.035, 1, '#9a6a38');
@@ -723,45 +723,6 @@ const MODELS = {
     fence(g, -0.46, 0.46, -0.11, 0.46);
     fence(g, 0.11, 0.46, 0.46, 0.46);
   },
-  // === KRONA-JARN START: MODELS ===
-  charcoal(g, anim) {
-    const sod = '#3a281c', earth = '#5c4030', ember = '#c2410c';
-    cyl(g, 0.34, 0.38, 0.12, earth, 0, 0, -0.04, 10);
-    cyl(g, 0.26, 0.34, 0.16, sod, 0, 0.1, -0.04, 10);
-    cone(g, 0.26, 0.22, '#2a1c14', 0, 0.24, -0.04, 8);
-    box(g, 0.07, 0.05, 0.07, sod, 0, 0.42, -0.04);
-    chimney(g, anim, 0, 0.46, -0.04, 0.08, '#4a3728');
-    tag(box(g, 0.04, 0.03, 0.04, ember, 0, 0.12, 0.28), { glow: 1.2 });
-    anim.flames.push({ x: 0, y: 0.16, z: 0.3, size: 0.55 });
-    for (const [x, z, ry] of [[-0.34, 0.28, 0.4], [0.32, 0.3, -0.5], [-0.36, -0.32, 1.1]]) {
-      logPile(g, x, 0, z, 0.16, ry);
-    }
-    fence(g, 0, -0.42, 0.7, 0);
-    barrel(g, 0.38, -0.28);
-    crate(g, -0.38, 0.36, 0.08);
-  },
-  ironmine(g) {
-    const rand = seeded(77);
-    const rust = ['#8a4a3a', '#6e3830', '#a85a42', '#5c3228', '#b46848'];
-    for (const [x, y, z, r, h, i] of [
-      [-0.22, 0, -0.3, 0.22, 0.28, 0], [0.08, 0, -0.34, 0.18, 0.22, 1],
-      [-0.28, 0.2, -0.32, 0.14, 0.2, 2], [0.26, 0, -0.3, 0.14, 0.16, 3],
-      [-0.34, 0, -0.04, 0.15, 0.18, 4]
-    ]) rockBlock(g, rand, x, y, z, r, h, rust[i], { taper: 0.82 });
-    box(g, 0.28, 0.22, 0.08, '#1a120e', 0.02, 0.02, 0.02);
-    box(g, 0.04, 0.26, 0.04, WOOD, -0.14, 0, 0.06);
-    box(g, 0.04, 0.26, 0.04, WOOD, 0.18, 0, 0.06);
-    box(g, 0.36, 0.04, 0.04, WOOD, 0.02, 0.24, 0.06);
-    box(g, 0.04, 0.04, 0.18, WOOD, -0.14, 0.2, -0.04);
-    box(g, 0.04, 0.04, 0.18, WOOD, 0.18, 0.2, -0.04);
-    cart(g, 0.28, 0.22, -0.35, '#8a4a3a');
-    crate(g, -0.36, 0.32, 0.08);
-    crate(g, -0.28, 0.38, 0.07);
-    box(g, 0.08, 0.05, 0.05, '#b45309', 0.34, 0.02, 0.34);
-    box(g, 0.06, 0.04, 0.07, '#9a4a3a', 0.28, 0.02, 0.38);
-    barrel(g, 0.4, -0.12);
-  },
-  // === KRONA-JARN END: MODELS ===
   // === KRONA-STAD START: MODELS ===
   // Badhus (2×1): badsal med koppartak och lanternin där ångan går ut, varm bassäng och pelargång
   bathhouse(g, anim) {
@@ -1064,7 +1025,6 @@ const MODELS = {
 const HEIGHT = { castle: 2.7, farm: 0.45, road: 0.15, stoneroad: 0.15,
   fishery: 0.62, orchard: 0.72, pasture: 0.55, well: 0.52,
   bathhouse: 0.95,
-  charcoal: 0.62, ironmine: 0.72,
   // === NYA-BYGGNADER START: HEIGHT ===
   park: 0.55, woodwall: 0.55,
   // === NYA-BYGGNADER END: HEIGHT ===
@@ -1096,8 +1056,6 @@ function buildingTemplate(type, mask, variant) {
 // marken (åkrar, hagar, park), då läggs ingen platta till. Typer som saknas här (vägar, murar, borg) ritas som de är.
 const BUILD_LOOK = {
   // Låga: en våning, tak nära marken
-  charcoal:     { h: 0.55, fill: 0.84, pad: '#6b5340' },
-  ironmine:     { h: 0.50, fill: 0.84, pad: '#8a6a52' },
   fishery:      { h: 0.55, fill: 0.84, pad: '#c9b48a' },
   // Medel: tydligt högre än stugan
   bathhouse:    { h: 1.00, fill: 0.90, pad: '#c9c3b0' },
