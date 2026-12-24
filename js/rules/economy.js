@@ -1131,10 +1131,25 @@ function buildingYaw(rot) {
 }
 
 const FACING = [[0, 1], [1, 0], [0, -1], [-1, 0]]; // åt vilket håll framsidan pekar vid vridning 0–3
+// Stenbrott och järngruva har ryggen mot sitt berg, och helst en väg framför sig
+const MINE_ROCK = { quarry: 'mountain', ironmine: 'ironhill' };
+function mineRot(type, x, y) {
+  const was = pendingBuildRot;
+  let best = was, most = 0;
+  for (const rot of [was, was ^ 2, was ^ 1, was ^ 3]) {
+    const [dx, dy] = FACING[rot];
+    if (state.tiles[y - dy]?.[x - dx]?.terrain !== MINE_ROCK[type]) continue;
+    const front = state.tiles[y + dy]?.[x + dx];
+    const score = front?.building && isPassage(front.building.type) ? 3 : front && !isRock(front) ? 2 : 1;
+    if (score > most) { best = rot; most = score; }
+  }
+  return best;
+}
 // Husen i STREET_FRONT vänder fasaden mot vägen. Ger vridningen med mest väg framför sig, eller den man redan har.
 // Med sameCells prövas bara vridningar som täcker samma rutor.
 function streetRot(type, x, y, sameCells = false) {
   const was = pendingBuildRot;
+  if (!buildTurned && MINE_ROCK[type]) return mineRot(type, x, y);
   if (buildTurned || !STREET_FRONT[type]) return was;
   const [w, h] = sizeOf(type, was);
   let best = was, most = 0;

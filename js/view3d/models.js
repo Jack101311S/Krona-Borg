@@ -723,40 +723,6 @@ const MODELS = {
     fence(g, -0.46, 0.46, -0.11, 0.46);
     fence(g, 0.11, 0.46, 0.46, 0.46);
   },
-  // Stenbrott: grå klippavsatser, huggna block och en lyftkran
-  quarry(g) {
-    const rand = seeded(61);
-    for (const [x, y, z, r, h, c] of [
-      [-0.27, 0, -0.29, 0.19, 0.2, '#a9adb0'], [0.02, 0, -0.34, 0.15, 0.15, '#b9bcbc'], [-0.31, 0.18, -0.32, 0.13, 0.17, '#bfc2c2'],
-      [-0.33, 0.33, -0.33, 0.08, 0.12, '#cbceca'], [0.23, 0, -0.36, 0.11, 0.1, '#9ea3a6'], [-0.34, 0, -0.01, 0.13, 0.15, '#b0b4b5'],
-      [-0.36, 0.13, -0.05, 0.08, 0.1, '#c5c8c5'], [-0.07, 0, -0.18, 0.09, 0.07, '#cbceca']
-    ]) rockBlock(g, rand, x, y, z, r, h, c, { taper: 0.82 });
-    for (const [x, z, r] of [[-0.35, 0.28, 0.07], [-0.23, 0.35, 0.045]]) tag(ball(g, r, '#a9adb0', x, r * 0.65, z), { snow: 0.6 }).rotation.set(x * 9, z * 9, 0);
-    // Tillhuggna block
-    for (const [x, y, z] of [[-0.04, 0.02, 0.33], [0.09, 0.02, 0.33], [0.025, 0.1, 0.33], [-0.05, 0.02, 0.2]]) tag(box(g, 0.115, 0.08, 0.095, STONE_LIGHT, x, y, z), { snow: 0.65 });
-    // Lyftkran med trampbom och hängande block
-    box(g, 0.15, 0.035, 0.15, WOOD, 0.32, 0.015, -0.12);
-    box(g, 0.055, 0.61, 0.055, BEAM, 0.32, 0.02, -0.12);
-    box(g, 0.41, 0.045, 0.045, BEAM, 0.17, 0.595, -0.12);
-    strut(g, 0.31, 0.43, -0.12, 0.14, 0.6, -0.12, 0.03, WOOD);
-    disc(g, 0.095, 0.03, WOOD, 0.32, 0.19, -0.07, 10);
-    disc(g, 0.065, 0.04, '#c99a5e', 0.32, 0.19, -0.07, 10);
-    // Repet är en enhet långt och skalas; blocket hänger i änden
-    const rope = mover(g, 'rope', 0, 0.59, -0.12);
-    box(rope, 0.009, 1, 0.009, '#3b2a17', 0, -1);
-    rope.scale.y = 0.22;
-    const load = mover(g, 'load', 0, 0.37, -0.12);
-    for (const s of [-1, 1]) box(load, 0.007, 0.07, 0.007, '#3b2a17', s * 0.025, -0.055).rotation.z = s * 0.72;
-    box(load, 0.115, 0.085, 0.095, STONE_LIGHT, 0, -0.135);
-    cart(g, 0.28, 0.18, -0.5, '#b0b4b5');
-    // Redskapsskjul
-    for (const z of [0.31, 0.43]) {
-      box(g, 0.028, 0.14, 0.028, WOOD, 0.43, 0, z);
-      box(g, 0.028, 0.2, 0.028, WOOD, 0.27, 0, z);
-    }
-    tag(cbox(g, 0.23, 0.03, 0.18, '#a8713d', 0.35, 0.185, 0.37), { snow: 0.9 }).rotation.z = -0.35;
-    crate(g, 0.35, 0.37, 0.075);
-  },
   // === KRONA-JARN START: MODELS ===
   charcoal(g, anim) {
     const sod = '#3a281c', earth = '#5c4030', ember = '#c2410c';
@@ -1095,7 +1061,7 @@ const MODELS = {
   // === NYA-BYGGNADER END: MODELS ===
 };
 // Höjd där livsmätare och varningar hamnar
-const HEIGHT = { castle: 2.7, quarry: 0.72, farm: 0.45, road: 0.15, stoneroad: 0.15,
+const HEIGHT = { castle: 2.7, farm: 0.45, road: 0.15, stoneroad: 0.15,
   fishery: 0.62, orchard: 0.72, pasture: 0.55, well: 0.52,
   bathhouse: 0.95,
   charcoal: 0.62, ironmine: 0.72,
@@ -1130,7 +1096,6 @@ function buildingTemplate(type, mask, variant) {
 // marken (åkrar, hagar, park), då läggs ingen platta till. Typer som saknas här (vägar, murar, borg) ritas som de är.
 const BUILD_LOOK = {
   // Låga: en våning, tak nära marken
-  quarry:       { h: 0.60, fill: 0.84, pad: '#b9b4a4' },
   charcoal:     { h: 0.55, fill: 0.84, pad: '#6b5340' },
   ironmine:     { h: 0.50, fill: 0.84, pad: '#8a6a52' },
   fishery:      { h: 0.55, fill: 0.84, pad: '#c9b48a' },

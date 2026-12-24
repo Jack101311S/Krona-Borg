@@ -784,10 +784,10 @@ const WORK_SPOTS = {
     const x = -0.28 + rnd() * 0.26, z = 0.16 + rnd() * 0.18;
     return { x, z, ax: x, az: z + 1 };
   },
-  // Stenhuggare vid klippblocken eller det huggna stenet
+  // Stenhuggare vid brottväggen eller vid bänken med det halvfärdiga blocket
   quarry(rnd) {
-    if (rnd() < 0.5) { const x = -0.5 + rnd() * 0.8; return { x, z: -0.12 + rnd() * 0.06, ax: x, az: -0.32 }; }
-    const x = 0.05 + rnd() * 0.3; return { x, z: 0.5, ax: x, az: 0.33 };
+    if (rnd() < 0.6) { const x = -0.1 + rnd() * 0.2; return { x, z: 0.04 + rnd() * 0.04, ax: x, az: -0.14 }; }
+    return { x: -0.2, z: 0.44, ax: -0.33, az: 0.35 };
   },
   // Skogshuggare vid huggkubben eller de nyplanterade granarna
   lumber(rnd) {
