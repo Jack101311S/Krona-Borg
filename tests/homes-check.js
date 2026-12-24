@@ -1,4 +1,4 @@
-// Kontrollerar husen längs gatan (js/view3d/homes.js, stores.js och civic.js) och att de vänder fasaden mot vägen.
+// Kontrollerar husen längs gatan (js/view3d/homes.js, stores.js, civic.js och commons.js) och att de vänder fasaden mot vägen.
 // Kör: node tests/homes-check.js (kräver Playwright; sätt THREE_DIR som i building-scale-check.js)
 const fs = require('fs');
 const path = require('path');
@@ -30,8 +30,8 @@ const THREE_DIR = process.env.THREE_DIR || '';
       // Alla utseenden håller sig på tomten, har en dörr mot gatan och väger lagom
       const LIMIT = { house: 3500, townhouse: 6500, manor: 11000, bakery: 3500, tavern: 4500, brewery: 4500, infirmary: 6500,
         lumber: 4500, lodge: 3000, smokehouse: 4300, warehouse: 2500, bigwarehouse: 5000, granary: 4000, biggranary: 9000,
-        saltcellar: 7000, treasury: 10500, barracks: 10500, market: 4500 };
-      const NO_FIRE = ['lumber', 'lodge', 'warehouse', 'bigwarehouse', 'granary', 'biggranary', 'treasury', 'market']; // ingen eldstad, ingen rök
+        saltcellar: 7000, treasury: 10500, barracks: 10500, market: 4500, park: 4500 };
+      const NO_FIRE = ['lumber', 'lodge', 'warehouse', 'bigwarehouse', 'granary', 'biggranary', 'treasury', 'market', 'park']; // ingen eldstad, ingen rök
       for (const type of Object.keys(STREET_FRONT)) {
         const kinds = VARIANTS[type] || 1;
         const [w, d] = BUILD_DEFS[type].size || [1, 1];
@@ -94,6 +94,7 @@ const THREE_DIR = process.env.THREE_DIR || '';
       ok(pick('biggranary', C + 1, C + 13) === 3, 'stort matlager öster om vägen');
       ok(pick('treasury', C + 3, C + 9) === 2, 'skattkammare söder om vägen');
       ok(pick('market', C + 1, C + 13) === 3, 'marknad öster om vägen');
+      ok(pick('park', C + 3, C + 9) === 2, 'park söder om vägen');
       ok(pick('house', C + 5, C + 14) === 0, 'stuga utan väg behåller vridningen');
 
       // Det man ser är det som byggs, och egen vridning vinner

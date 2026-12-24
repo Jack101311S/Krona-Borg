@@ -1,4 +1,4 @@
-// Kontrollerar stenmur, stadsport och vallgrav i det riktiga spelet.
+// Kontrollerar stenmur, trämur, stadsport och vallgrav i det riktiga spelet.
 // Kör: node tests/walls-check.js
 // Kräver Playwright och Chromium. Sätt THREE_DIR till en lokal three@0.160.0 om webbläsaren inte når CDN:en.
 const fs = require('fs');
@@ -197,11 +197,12 @@ const THREE_DIR = process.env.THREE_DIR || '';
       };
       out.gate = [0, 1].map(m => measure('gate', m, 0));
       out.wall = [0, 1, 2].flatMap(v => [3, 5, 15].map(m => measure('wall', m, v)));
+      out.wood = [0, 1, 2].flatMap(v => [1, 3, 5, 12, 15].map(m => measure('woodwall', m, v)));
       return out;
     });
-    const all = [...size.gate, ...size.wall];
+    const all = [...size.gate, ...size.wall, ...size.wood];
     check('inget sticker ut över rutan', all.every(m => m.wide <= 0.52), Math.max(...all.map(m => m.wide)).toFixed(2));
-    check('modellerna är lagom tunga', Math.max(...size.wall.map(m => m.tris)) < 3500 && size.gate[0].tris < 3500, { mur: Math.max(...size.wall.map(m => m.tris)), port: size.gate[0].tris });
+    check('modellerna är lagom tunga', Math.max(...size.wall.map(m => m.tris)) < 3500 && size.gate[0].tris < 3500 && Math.max(...size.wood.map(m => m.tris)) < 3500, { trämur: Math.max(...size.wood.map(m => m.tris)), mur: Math.max(...size.wall.map(m => m.tris)), port: size.gate[0].tris });
 
     const ms = await page.evaluate(() => {
       T.fresh();

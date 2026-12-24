@@ -537,46 +537,6 @@ function parkTree(p, x, z, s = 1, color = '#3f8a32') {
   tag(ball(p, 0.11 * s, tone(color, 0.07), x + 0.07 * s, 0.34 * s, z - 0.04 * s), { snow: 0.7, sway: 0.03, base: 0.18 });
   tag(ball(p, 0.1 * s, tone(color, -0.03), x - 0.07 * s, 0.31 * s, z + 0.05 * s), { snow: 0.7, sway: 0.03, base: 0.18 });
 }
-// Palissadarm av spetsade timmerstockar, från mitten (eller from) ut till rutans kant
-function woodArm(g, dx, dy, from) {
-  const len = 0.5 - from;
-  const at = (a, c) => [dx ? dx * a : c, dy ? dy * a : c];
-  const slab = (a, c, l, w, h, y, color) => {
-    const [x, z] = at(a, c);
-    return box(g, dx ? l : w, h, dy ? l : w, color, x, y, z);
-  };
-  const bark = ['#7a4a24', '#8a5a30', '#6b3f1d', '#94623a'];
-  const n = Math.max(2, Math.round(len / 0.0625));
-  const step = len / n;
-  for (let i = 0; i < n; i++) {
-    const a = from + (i + 0.5) * step;
-    for (const s of [-1, 1]) {
-      const k = i * 2 + (s > 0 ? 1 : 0);
-      const h = 0.35 + ((k * 5) % 4) * 0.016;
-      const tint = bark[(k * 3) % 4];
-      const [x, z] = at(a, s * 0.085);
-      cyl(g, 0.034, 0.038, h, tint, x, 0, z, 6);
-      tag(cone(g, 0.036, 0.085, tone(tint, 0.09), x, h, z, 6), { snow: 0.85 });
-    }
-  }
-  const mid = from + len / 2;
-  // Gångbräda mellan raderna på tvärbalkar
-  for (const c of [-0.03, 0, 0.03]) tag(slab(mid - (c ? 0 : 0.012), c, len - (c ? 0.02 : 0), 0.03, 0.016, 0.335, c ? WOOD_LIGHT : tone(WOOD_LIGHT, -0.06)), { snow: 0.8 });
-  const beams = Math.max(1, Math.round(len / 0.125));
-  for (let i = 0; i < beams; i++) slab(from + (i + 0.5) * len / beams, 0, 0.035, 0.27, 0.028, 0.3, WOOD);
-  // Järnband och rep runt stockarna
-  for (const s of [-1, 1]) {
-    slab(mid, s * 0.126, len, 0.012, 0.018, 0.12, IRON);
-    slab(mid, s * 0.126, len, 0.012, 0.014, 0.27, '#b79a62');
-  }
-  // Grova stolpar som sticker upp över raden
-  slab(from + len * 0.5, 0.085, 0.07, 0.07, 0.43, 0, '#5a3a20');
-  slab(from + len * 0.5, -0.085, 0.07, 0.07, 0.43, 0, '#5a3a20');
-  for (const s of [-1, 1]) {
-    const [x, z] = at(from + len * 0.5, s * 0.085);
-    tag(cone(g, 0.05, 0.09, '#a8713d', x, 0.43, z, 4), { snow: 0.85 });
-  }
-}
 // === NYA-BYGGNADER END: HELPERS ===
 
 const MODELS = {
@@ -665,7 +625,7 @@ const MODELS = {
       for (const sx of [-1, 1]) standard(g, sx * F, cornerH + 0.6, -F, RED, '#f6f1e2', 0.8);
     }
   },
-  // Husen i STREET_FRONT ligger i homes.js, stores.js och civic.js
+  // Husen i STREET_FRONT ligger i homes.js, stores.js, civic.js och commons.js
   // Gyllene åker (eller grönsaksland) med liten halmtäckt lada och höstack
   farm(g, anim, mask, variant = 0) {
     box(g, 1, 0.035, 1, '#9a6a38');
@@ -994,114 +954,13 @@ const MODELS = {
     bush(g, -0.72, 0.55, 0.06);
     bush(g, 0.78, 0.7, 0.05, '#3f8a32');
   },
-  well(g) {
-    for (let i = 0; i < 18; i++) {
-      box(g, 0.09, 0.012, 0.07, i % 2 ? '#c9c5bb' : '#b5b2a6', ((i * 5) % 9 - 4) * 0.08, 0.016, ((i * 7) % 8 - 3.5) * 0.07);
-    }
-    cyl(g, 0.16, 0.16, 0.14, STONE_MID, 0, 0.012, 0, 12);
-    blocks(g, 0.32, 0.12, 0.32, 0.02, 0, 0, STONE, 8, 44);
-    cyl(g, 0.11, 0.11, 0.02, '#3b82a8', 0, 0.13, 0, 12);
-    for (const s of [-1, 1]) box(g, 0.028, 0.26, 0.028, WOOD, s * 0.14, 0.08, 0);
-    box(g, 0.32, 0.028, 0.028, WOOD, 0, 0.33, 0);
-    thatch(g, 0.34, 0.22, 0.1, 0.34, THATCH, WOOD, 0, 0, { over: 0.03, end: 0.02, thick: 0.04 });
-    cyl(g, 0.045, 0.05, 0.055, WOOD_LIGHT, 0.18, 0.02, 0.22, 8);
-    box(g, 0.01, 0.08, 0.01, '#3b2a17', 0.18, 0.07, 0.22);
-    barrel(g, -0.32, 0.22);
-    crate(g, 0.3, -0.28, 0.08);
-    bush(g, -0.34, -0.3, 0.05);
-  },
   // === KRONA-MAT END: MODELS ===
-  // === NYA-BYGGNADER START: MODELS ===
-  // Park (1×1): gräsmatta, grusgångar i kors, fontän, ek, lusthus, blomsterbäddar och bänkar
-  park(g, anim) {
-    const gravel = '#dccd9f', hedge = '#3f8a32';
-    box(g, 1, 0.014, 1, '#74b341');
-    // Grusgångar och en rund plats kring fontänen
-    box(g, 0.13, 0.006, 0.94, gravel, 0, 0.014, 0);
-    box(g, 0.94, 0.006, 0.13, gravel, 0, 0.014, 0);
-    cyl(g, 0.23, 0.23, 0.008, gravel, 0, 0.014, 0, 14);
-    // Låga häckar runt parken med öppning för gångarna
-    for (const s of [-1, 1]) for (const k of [-1, 1]) {
-      tag(box(g, 0.34, 0.05, 0.04, hedge, k * 0.27, 0.014, s * 0.45), { snow: 0.7 });
-      tag(box(g, 0.04, 0.05, 0.34, hedge, s * 0.45, 0.014, k * 0.27), { snow: 0.7 });
-    }
-    // Fontän: stenbassäng, vatten, pelare, övre skål och vattenstrålar
-    cyl(g, 0.17, 0.17, 0.075, STONE_MID, 0, 0.014, 0, 12);
-    mesh(g, geo('fountainRim', () => new THREE.TorusGeometry(0.165, 0.02, 5, 14)), STONE_LIGHT, 0, 0.092, 0).rotation.x = Math.PI / 2;
-    cyl(g, 0.152, 0.152, 0.008, WATER, 0, 0.088, 0, 12);
-    cyl(g, 0.03, 0.042, 0.1, STONE_LIGHT, 0, 0.09, 0, 8);
-    cyl(g, 0.085, 0.05, 0.03, STONE_LIGHT, 0, 0.17, 0, 10);
-    cyl(g, 0.068, 0.068, 0.006, WATER, 0, 0.196, 0, 10);
-    cyl(g, 0.013, 0.018, 0.07, STONE_LIGHT, 0, 0.19, 0, 6);
-    tag(cone(g, 0.012, 0.06, '#c9ecfa', 0, 0.255, 0, 5), { snow: 0 });
-    for (let i = 0; i < 6; i++) {
-      const a = i / 6 * Math.PI * 2;
-      ball(g, 0.011, '#bfe6f7', Math.cos(a) * 0.1, 0.15, Math.sin(a) * 0.1);
-      ball(g, 0.009, '#bfe6f7', Math.cos(a) * 0.125, 0.115, Math.sin(a) * 0.125);
-    }
-    // Stor ek i nordvästra hörnet
-    parkTree(g, -0.26, -0.28, 1.2);
-    bush(g, -0.38, -0.1, 0.05);
-    // Lusthus: sexkantig paviljong med halmtak
-    const gx = 0.3, gz = -0.3;
-    cyl(g, 0.15, 0.15, 0.03, WOOD_LIGHT, gx, 0.014, gz, 6);
-    for (let i = 0; i < 6; i++) {
-      const a = i / 6 * Math.PI * 2;
-      box(g, 0.022, 0.2, 0.022, WOOD, gx + Math.sin(a) * 0.12, 0.044, gz + Math.cos(a) * 0.12);
-    }
-    tag(cone(g, 0.185, 0.15, THATCH, gx, 0.244, gz, 6), { snow: 0.9 });
-    ball(g, 0.018, '#f2c14e', gx, 0.4, gz);
-    cyl(g, 0.012, 0.012, 0.1, '#6b3f1d', gx, 0.044, gz, 5);
-    // Blomsterbäddar med stenkant
-    const bed = (x, z, colors) => {
-      box(g, 0.28, 0.03, 0.2, STONE_MID, x, 0.014, z);
-      box(g, 0.24, 0.032, 0.16, '#5a3d24', x, 0.016, z);
-      for (let i = 0; i < 12; i++) {
-        const fx = x - 0.095 + (i % 4) * 0.063 + ((i * 7) % 3) * 0.008, fz = z - 0.055 + Math.floor(i / 4) * 0.055;
-        tag(ball(g, 0.02, colors[i % colors.length], fx, 0.066 + (i % 2) * 0.008, fz), { snow: 0.5 });
-        box(g, 0.004, 0.025, 0.004, '#3f8a32', fx, 0.046, fz);
-      }
-    };
-    bed(-0.3, 0.32, ['#e0382c', '#f6d33a', '#fbf6e8']);
-    bed(0.3, 0.32, ['#b455c9', '#f2a2c6', '#fbf6e8', '#4297c8']);
-    // Bänkar vända mot gångarna
-    bench(g, -0.3, 0.12, Math.PI);
-    bench(g, 0.3, -0.1, 0);
-    bush(g, 0.4, 0.1, 0.045);
-    bush(g, -0.4, 0.42, 0.04, '#3f8a32');
-  },
-  // Trämur (palissad): tätt ställda spetsade timmerstockar med gångbräda, järnband och rep. Sträcker sig mot grannarna enligt mask.
-  woodwall(g, anim, mask) {
-    const m = mask || 3;
-    const straight = m === 3 || m === 12;
-    if (!straight) {
-      const bark = ['#7a4a24', '#8a5a30', '#6b3f1d', '#94623a'];
-      for (let i = 0; i < 8; i++) {
-        const a = i / 8 * Math.PI * 2 + 0.2, x = Math.cos(a) * 0.115, z = Math.sin(a) * 0.115;
-        const h = 0.38 + (i % 3) * 0.016;
-        cyl(g, 0.04, 0.044, h, bark[i % 4], x, 0, z, 6);
-        tag(cone(g, 0.042, 0.09, tone(bark[i % 4], 0.09), x, h, z, 6), { snow: 0.85 });
-      }
-      tag(box(g, 0.19, 0.022, 0.19, WOOD_LIGHT, 0, 0.33, 0), { snow: 0.8 });
-      cyl(g, 0.05, 0.056, 0.43, '#5a3a20', 0, 0, 0, 7);
-      cyl(g, 0.06, 0.06, 0.016, IRON, 0, 0.14, 0, 7);
-      cyl(g, 0.06, 0.06, 0.012, '#b79a62', 0, 0.3, 0, 7);
-      tag(cone(g, 0.062, 0.11, '#a8713d', 0, 0.43, 0, 7), { snow: 0.85 });
-    }
-    SIDES.forEach(([dx, dy], i) => {
-      if (m & (1 << i)) woodArm(g, dx, dy, straight ? 0 : 0.14);
-    });
-  },
-  // === NYA-BYGGNADER END: MODELS ===
 };
 // Höjd där livsmätare och varningar hamnar
 const HEIGHT = { castle: 2.7, quarry: 0.72, farm: 0.45, road: 0.15, stoneroad: 0.15,
-  fishery: 0.62, orchard: 0.72, pasture: 0.55, well: 0.52,
+  fishery: 0.62, orchard: 0.72, pasture: 0.55,
   bathhouse: 0.95,
   charcoal: 0.62, ironmine: 0.72,
-  // === NYA-BYGGNADER START: HEIGHT ===
-  park: 0.55, woodwall: 0.55,
-  // === NYA-BYGGNADER END: HEIGHT ===
 };
 // Hur många utseenden en byggnadstyp har. Vilket det blir beror på rutan.
 const VARIANTS = { farm: 3, market: 2 };
@@ -1126,7 +985,7 @@ function buildingTemplate(type, mask, variant) {
 // Roll per byggnadstyp. h är målhöjd i rutenheter (stugan är måttstocken, landmärken är flera gånger högre),
 // fill är hur stor del av footprinten kroppen fyller (90:e percentilen av hörnens avstånd från mitten, inte
 // yttersta kanten), och pad är marken som fyller hela footprinten under byggnaden, kant i kant mot grannen.
-// Utan fill behåller kroppen sin ritade storlek (brunn, torn). ownGround betyder att modellen själv ritar
+// Utan fill behåller kroppen sin ritade storlek. ownGround betyder att modellen själv ritar
 // marken (åkrar, hagar, park), då läggs ingen platta till. Typer som saknas här (vägar, murar, borg) ritas som de är.
 const BUILD_LOOK = {
   // Låga: en våning, tak nära marken
@@ -1136,13 +995,10 @@ const BUILD_LOOK = {
   fishery:      { h: 0.55, fill: 0.84, pad: '#c9b48a' },
   // Medel: tydligt högre än stugan
   bathhouse:    { h: 1.00, fill: 0.90, pad: '#c9c3b0' },
-  // Små: kroppen behåller sin storlek, marken fyller rutan
-  well:         { h: 0.50, pad: '#c3b089' },
   // Egen mark
   farm:         { ownGround: true },
   orchard:      { ownGround: true },
-  pasture:      { ownGround: true },
-  park:         { ownGround: true }
+  pasture:      { ownGround: true }
 };
 const FIT_MAX = 1.3, FIT_RATIO = [0.7, 2.2];
 function fitToTile(type, geometry) {
@@ -1238,7 +1094,7 @@ function levelMulOf(type, level) {
   return 1 + (level - 1) * (BUILD_DEFS[type]?.size ? 0.01 : 0.025);
 }
 // Husen som fyller tomten växer bara på höjden, annars går de in i grannen
-const GROWS_UP = new Set([...Object.keys(STREET_FRONT), 'tower']);
+const GROWS_UP = new Set([...Object.keys(STREET_FRONT), 'tower', 'well']);
 const levelRiseOf = (type, level) => GROWS_UP.has(type) ? 1 + (level - 1) * 0.04 : 1;
 function applyBuildingScale(group) {
   const u = group.userData;
