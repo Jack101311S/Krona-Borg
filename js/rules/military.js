@@ -1180,7 +1180,7 @@ function updateTowers(dt) {
           fireArrow(cx, cy, e, dmg, 1.15);
         }
       } else {
-        fireArrow(t.x + 0.5, t.y + 0.5, foes[0], dmg, 0.85);
+        fireArrow(t.x + 0.5, t.y + 0.5, foes[0], dmg, 1.55); // från tornets skyttekurar
       }
       towerCooldowns.set(b, CONFIG.strikeSeconds / (isCastle ? 1 : towerEff));
     }

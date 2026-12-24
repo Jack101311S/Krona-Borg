@@ -665,7 +665,7 @@ const MODELS = {
       for (const sx of [-1, 1]) standard(g, sx * F, cornerH + 0.6, -F, RED, '#f6f1e2', 0.8);
     }
   },
-  // Husen i STREET_FRONT ligger i homes.js och stores.js
+  // Husen i STREET_FRONT ligger i homes.js, stores.js och civic.js
   // Gyllene åker (eller grönsaksland) med liten halmtäckt lada och höstack
   farm(g, anim, mask, variant = 0) {
     box(g, 1, 0.035, 1, '#9a6a38');
@@ -855,274 +855,7 @@ const MODELS = {
     bush(g, -0.93, 0.36, 0.045);
     bush(g, 0.93, 0.4, 0.045);
   },
-  // Torg: stenlagd plats, tre randiga stånd och ett marknadskors
-  market(g, anim, mask, variant = 0) {
-    for (let i = 0; i < 9; i++) box(g, 0.13, 0.008, 0.1, i % 2 ? '#ddd0ad' : '#b9a87f', ((i * 37) % 9 - 4) * 0.095, 0.021, ((i * 59) % 11 - 5) * 0.075);
-    const stall = (x, z, ry, color, goods) => {
-      const s = group3(g, x, 0.02, z, ry);
-      for (const px of [-0.15, 0.15]) {
-        box(s, 0.026, 0.31, 0.026, BEAM, px, 0, -0.09);
-        box(s, 0.026, 0.24, 0.026, BEAM, px, 0, 0.09);
-      }
-      box(s, 0.31, 0.09, 0.13, '#a8713d', 0, 0, 0.03);
-      box(s, 0.34, 0.022, 0.17, BEAM, 0, 0.09, 0.04);
-      for (let i = 0; i < 5; i++) {
-        const stripe = i % 2 ? '#f8f1e0' : color;
-        tag(cbox(s, 0.074, 0.022, 0.28, stripe, -0.148 + i * 0.074, 0.29, 0.015), { snow: 0.75 }).rotation.x = 0.34;
-        box(s, 0.074, 0.045, 0.012, stripe, -0.148 + i * 0.074, 0.19, 0.147);
-      }
-      for (let i = 0; i < 4; i++) ball(s, 0.036, goods[i % goods.length], -0.11 + i * 0.073, 0.138, 0.06);
-    };
-    stall(-0.22, -0.25, 0, variant ? '#2f62b8' : RED, ['#eeb04a', '#d58a2e']);
-    stall(0.23, -0.25, 0, variant ? RED : '#3f9a46', ['#e0382c', '#8ac43f', '#f6a63a']);
-    stall(-0.27, 0.19, Math.PI / 2, variant ? '#e2a526' : '#2f62b8', ['#9a55b4', '#4297c8', '#ece5d2']);
-    // Marknadskorset på sina trappsteg
-    box(g, 0.2, 0.04, 0.2, STONE_DARK, 0.15, 0.02, 0.13);
-    box(g, 0.13, 0.04, 0.13, STONE_MID, 0.15, 0.06, 0.13);
-    box(g, 0.048, 0.33, 0.048, STONE_LIGHT, 0.15, 0.1, 0.13);
-    box(g, 0.14, 0.038, 0.04, STONE_LIGHT, 0.15, 0.34, 0.13);
-    ball(g, 0.032, '#f2c14e', 0.15, 0.455, 0.13);
-    crate(g, 0.36, 0.34, 0.11, 0.025);
-    crate(g, 0.35, 0.33, 0.075, 0.12, 0.9);
-    barrel(g, -0.37, 0.4, 0.025);
-    barrel(g, 0.4, 0.0, 0.025, 0.9);
-    sackAt(g, -0.24, 0.41, '#e3d4ae', 0.025);
-    cart(g, 0.06, 0.37, 0.25, variant ? '#e0382c' : '#8ac43f');
-  },
   // === KRONA-STAD END: MODELS ===
-  // Kraftigt fyrkantigt stentorn med platt krenelerad topp
-  tower(g, anim, mask) {
-    box(g, 0.52, 0.07, 0.52, STONE_DARK);
-    box(g, 0.45, 0.1, 0.45, STONE_MID, 0, 0.06);
-    box(g, 0.38, 0.68, 0.38, KEEP, 0, 0.08);
-    blocks(g, 0.38, 0.5, 0.38, 0.18, 0, 0, KEEP, 14, 81);
-    // Utkragad topp på konsoler
-    box(g, 0.44, 0.05, 0.44, STONE_DARK, 0, 0.72);
-    box(g, 0.49, 0.07, 0.49, STONE, 0, 0.76);
-    merlons(g, 0.52, 0.52, 0.83, 0, 0, STONE_LIGHT, STONE_MID);
-    standard(g, 0, 0.87, 0, RED, '#f6f1e2', 1.35);
-    gate(g, 0, 0.16, 0.192, 0.095, 0.11, '#8d918f');
-    box(g, 0.14, 0.08, 0.06, STONE_DARK, 0, 0.08, 0.235);
-    banner(g, 0, 0.66, 0.196, RED);
-    for (let i = 1; i < 4; i++) win(g, Math.sin(i * Math.PI / 2) * 0.192, 0.47, Math.cos(i * Math.PI / 2) * 0.192, { w: 0.028, h: 0.11, ry: i * Math.PI / 2, trim: STONE_DARK });
-    torch(g, anim, -0.12, 0.2, 0.2);
-    // Anslut till muren bredvid. Tornet dras ut på höjden när det anpassas till rutan, så armarna ritas lägre.
-    const top = new THREE.Box3().setFromObject(g).max.y;
-    const arms = group3(g);
-    arms.scale.y = top / BUILD_LOOK.tower.h;
-    SIDES.forEach(([dx, dy], i) => {
-      if (mask & (1 << i)) wallArm(arms, dx, dy, 0.19);
-    });
-  },
-  // Kasern: stenlänga med korsvirkesvåning och flackt vakttorn, övningsgård med docka, vapenställ och måltavla
-  barracks(g, anim) {
-    const slate = '#59616e';
-    // Längan
-    const hx = 0.11, hz = -0.28;
-    box(g, 0.6, 0.05, 0.31, STONE_DARK, hx, 0, hz);
-    box(g, 0.57, 0.23, 0.28, STONE_MID, hx, 0, hz);
-    blocks(g, 0.57, 0.22, 0.28, 0, hx, hz, STONE_MID, 8, 91);
-    box(g, 0.6, 0.03, 0.31, WOOD, hx, 0.228, hz);
-    timberStorey(g, 0.58, 0.15, 0.29, 0.256, hx, hz);
-    bigRoof(g, 0.58, 0.29, 0.19, 0.405, slate, PLASTER, hx, hz, { over: 0.035, end: 0.03 });
-    chimney(g, anim, 0.28, 0.52, -0.34, 0.15);
-    gate(g, 0.05, 0.012, -0.136, 0.1, 0.12, '#e6e0d0');
-    torch(g, anim, -0.045, 0.08, -0.125);
-    torch(g, anim, 0.145, 0.08, -0.125);
-    for (const x of [-0.05, 0.15, 0.31]) win(g, x, 0.295, -0.132, { w: 0.045, h: 0.065, trim: WOOD, glass: GLASS, glow: 0.6 });
-    banner(g, 0.23, 0.36, -0.118, RED);
-    banner(g, 0.39, 0.36, -0.118, RED);
-    win(g, 0.397, 0.09, -0.28, { w: 0.03, h: 0.075, ry: Math.PI / 2, trim: STONE_DARK });
-    // Vakttornet
-    const tx = -0.29, tz = -0.27;
-    squareTower(g, tx, tz, 0.26, 0.58, STONE, 93);
-    win(g, tx, 0.43, tz + 0.132, { w: 0.028, h: 0.095, trim: STONE_DARK });
-    win(g, tx - 0.132, 0.43, tz, { w: 0.028, h: 0.095, ry: -Math.PI / 2, trim: STONE_DARK });
-    gate(g, tx, 0.012, tz + 0.134, 0.085, 0.12, '#8d918f');
-    banner(g, tx, 0.37, tz + 0.14, RED);
-    standard(g, tx, 0.62, tz, RED, '#f6f1e2', 1.35);
-    // Vapenställ med spjut och sköldar
-    const rack = group3(g, 0.31, 0.012, -0.045);
-    for (const x of [-0.11, 0.11]) box(rack, 0.026, 0.17, 0.026, WOOD, x, 0, 0);
-    for (const y of [0.05, 0.15]) box(rack, 0.25, 0.022, 0.022, BEAM, 0, y);
-    for (let i = 0; i < 5; i++) {
-      const x = -0.075 + i * 0.037;
-      strut(rack, x, 0, 0.045, x, 0.27, -0.008, 0.011, '#c99a5e');
-      cone(rack, 0.016, 0.05, '#dbe3ec', x, 0.265, -0.008, 4);
-    }
-    for (const [x, c] of [[-0.085, RED], [0.085, '#2f62b8']]) {
-      disc(rack, 0.045, 0.016, c, x, 0.058, 0.055, 9);
-      disc(rack, 0.014, 0.026, '#f2c14e', x, 0.058, 0.057, 7);
-    }
-    // Träningsdocka av halm på stolpe
-    const dummy3 = group3(g, -0.2, 0.012, 0.15, 0.3);
-    for (const ry of [0, Math.PI / 2]) box(dummy3, 0.15, 0.022, 0.03, WOOD).rotation.y = ry;
-    box(dummy3, 0.03, 0.2, 0.03, WOOD);
-    cyl(dummy3, 0.048, 0.056, 0.13, '#d9b25a', 0, 0.12, 0, 8);
-    cyl(dummy3, 0.059, 0.059, 0.016, '#7a4a24', 0, 0.15, 0, 8);
-    box(dummy3, 0.23, 0.024, 0.024, BEAM, 0, 0.215);
-    ball(dummy3, 0.042, '#e9d6a4', 0, 0.295, 0);
-    cyl(dummy3, 0.022, 0.048, 0.035, '#8d918f', 0, 0.315, 0, 8);
-    disc(dummy3, 0.052, 0.018, RED, -0.115, 0.205, 0.022, 9);
-    disc(dummy3, 0.017, 0.028, '#f6f1e2', -0.115, 0.205, 0.024, 7);
-    strut(dummy3, 0.11, 0.22, 0.02, 0.15, 0.34, 0.02, 0.016, '#c99a5e');
-    // Måltavla på trebock
-    const butt = group3(g, 0.28, 0.012, 0.22, -0.18);
-    for (const s of [-1, 1]) strut(butt, s * 0.095, 0, 0.02, s * 0.035, 0.22, -0.02, 0.022, WOOD);
-    strut(butt, 0, 0, -0.12, 0, 0.22, -0.025, 0.022, WOOD);
-    [[0.12, '#d9b25a'], [0.098, '#f6f1e2'], [0.073, RED], [0.047, '#f6f1e2'], [0.023, '#f2c14e']].forEach(([r, c], i) => {
-      disc(butt, r, 0.036 + i * 0.006, c, 0, 0.165, 0.005, 12);
-    });
-    for (const [x, y] of [[0.018, 0.185], [-0.045, 0.14], [0.05, 0.12]]) {
-      strut(butt, x, y, 0.02, x * 1.15, y + 0.012, 0.11, 0.007, '#5a3418');
-      box(butt, 0.022, 0.022, 0.022, '#f6f1e2', x * 1.15, y + 0.001, 0.11);
-    }
-    // Höbal, tunna och staket med öppning framåt
-    box(g, 0.11, 0.07, 0.085, '#d9b25a', 0.01, 0.012, 0.32).rotation.y = 0.5;
-    barrel(g, -0.39, -0.04, 0.012);
-    crate(g, -0.38, 0.06, 0.07, 0.012);
-    fence(g, -0.45, -0.1, -0.45, 0.45);
-    fence(g, 0.45, -0.1, 0.45, 0.45);
-    fence(g, -0.45, 0.45, -0.13, 0.45);
-    fence(g, 0.13, 0.45, 0.45, 0.45);
-    g.scale.set(1.95, 1.45, 1.95);
-  },
-  // Skattkammare: tjockt stenvalv med skiffertak, järnbeslagen port och gallerfönster, räknebord med rutig duk och kistor med mynt
-  treasury(g, anim) {
-    const slate = '#465a70', gold = '#ffc928', goldDark = '#c98a12', oak = '#7a4a24';
-    // Guldet snöar inte över och glimmar svagt så att det syns uppifrån
-    const gilt = m => tag(m, { snow: 0, glow: 0.22 });
-    for (const [x, z] of [[-0.08, 0.13], [0.07, 0.17], [-0.02, 0.27], [0.05, 0.38], [-0.07, 0.4]]) box(g, 0.12, 0.007, 0.085, '#d8d4c6', x, 0.01, z);
-    // Valvet: hög sockel, tjocka murar och strävpelare i hörnen
-    const cz = -0.2, front = 0.01;
-    box(g, 0.62, 0.075, 0.46, STONE_DARK, 0, 0, cz);
-    box(g, 0.56, 0.33, 0.42, STONE, 0, 0.05, cz);
-    blocks(g, 0.56, 0.3, 0.42, 0.075, 0, cz, STONE, 14, 117);
-    for (const sx of [-1, 1]) for (const z of [-0.375, -0.025]) {
-      box(g, 0.095, 0.22, 0.095, STONE_MID, sx * 0.28, 0, z);
-      tag(box(g, 0.11, 0.025, 0.11, STONE_LIGHT, sx * 0.28, 0.22, z), { snow: 0.85 });
-      box(g, 0.06, 0.13, 0.06, STONE_MID, sx * 0.28, 0.245, z);
-    }
-    box(g, 0.6, 0.032, 0.455, STONE_LIGHT, 0, 0.36, cz);
-    // Skiffertak med gaveln framåt, stenskoning längs gavelkanterna
-    const eave = 0.39, rise = 0.27;
-    bigRoof(g, 0.42, 0.56, rise, eave, slate, STONE_LIGHT, 0, cz, { alongZ: true, over: 0.045, end: 0.02, t: 0.045 });
-    for (const z of [front + 0.025, -0.41 - 0.025]) {
-      for (const s of [-1, 1]) tag(strut(g, s * 0.32, eave + 0.012, z, 0, eave + rise + 0.055, z, 0.042, STONE_LIGHT), { snow: 0.7 });
-      for (const s of [-1, 1]) tag(box(g, 0.072, 0.055, 0.058, STONE, s * 0.315, eave - 0.025, z), { snow: 0.85 });
-    }
-    // Förgyllt mynt på nockspetsen
-    box(g, 0.05, 0.05, 0.05, STONE, 0, eave + rise + 0.05, front + 0.025);
-    gilt(disc(g, 0.04, 0.018, gold, 0, eave + rise + 0.135, front + 0.025, 12));
-    // Stort mynt med kors på gaveln
-    disc(g, 0.089, 0.022, IRON, 0, 0.485, front + 0.006, 14);
-    gilt(disc(g, 0.077, 0.036, gold, 0, 0.485, front + 0.006, 14));
-    disc(g, 0.052, 0.044, goldDark, 0, 0.485, front + 0.006, 14);
-    gilt(box(g, 0.018, 0.088, 0.05, gold, 0, 0.441, front + 0.006));
-    gilt(box(g, 0.088, 0.018, 0.05, gold, 0, 0.476, front + 0.006));
-    // Järnbeslagen port i djup stenomfattning
-    box(g, 0.19, 0.2, 0.035, STONE_LIGHT, 0, 0.012, front);
-    disc(g, 0.095, 0.035, STONE_LIGHT, 0, 0.212, front, 12);
-    box(g, 0.13, 0.2, 0.05, '#5a3418', 0, 0.012, front);
-    disc(g, 0.065, 0.05, '#5a3418', 0, 0.212, front, 12);
-    for (const y of [0.05, 0.12, 0.19]) {
-      box(g, 0.132, 0.022, 0.06, IRON, 0, y, front);
-      for (const x of [-0.045, 0.045]) box(g, 0.012, 0.012, 0.068, '#8f959e', x, y + 0.005, front);
-    }
-    gilt(box(g, 0.026, 0.034, 0.066, gold, 0.025, 0.145, front));
-    box(g, 0.2, 0.025, 0.05, STONE_DARK, 0, 0.008, front + 0.04);
-    // Små gallerfönster
-    const barred = (x, y, z, ry) => {
-      const w = group3(g, x, y, z, ry);
-      box(w, 0.105, 0.115, 0.016, STONE_LIGHT, 0, -0.015);
-      box(w, 0.075, 0.085, 0.024, '#1f2029');
-      for (const bx of [-0.022, 0, 0.022]) box(w, 0.009, 0.092, 0.036, IRON, bx, -0.003);
-      box(w, 0.084, 0.01, 0.038, IRON, 0, 0.038);
-    };
-    for (const s of [-1, 1]) {
-      barred(s * 0.17, 0.17, front, 0);
-      barred(s * 0.28, 0.19, cz, s * Math.PI / 2);
-    }
-    barred(0, 0.19, -0.41, Math.PI);
-    torch(g, anim, -0.108, 0.13, front + 0.04);
-    // Myntstapel
-    const coins = (p, x, y, z, h, r = 0.022) => {
-      gilt(cyl(p, r, r, h, gold, x, y, z, 8));
-      for (let k = 0.018; k < h - 0.006; k += 0.022) cyl(p, r * 1.04, r * 1.04, 0.005, goldDark, x, y + k, z, 8);
-    };
-    // Skattmasens räknebord med rutig duk
-    const table = group3(g, -0.24, 0.012, 0.24, 0.12);
-    for (const x of [-0.12, 0.12]) for (const z of [-0.065, 0.065]) box(table, 0.028, 0.1, 0.028, WOOD, x, 0, z);
-    box(table, 0.32, 0.025, 0.2, oak, 0, 0.095);
-    for (let i = 0; i < 6; i++) for (let k = 0; k < 4; k++) {
-      tag(box(table, 0.048, 0.008, 0.044, (i + k) % 2 ? '#f4eeda' : '#2e7d4f', -0.12 + i * 0.048, 0.119, -0.066 + k * 0.044), { snow: 0.1 });
-    }
-    for (const [x, z, h] of [[-0.095, -0.035, 0.085], [-0.045, -0.05, 0.06], [-0.05, 0.002, 0.038], [0.005, -0.035, 0.105], [-0.1, 0.035, 0.022]]) coins(table, x, 0.126, z, h);
-    // Räkenskapsbok och bläckhorn
-    box(table, 0.085, 0.016, 0.07, '#8a2f24', 0.085, 0.126, 0.025).rotation.y = -0.25;
-    box(table, 0.074, 0.008, 0.06, '#f8f1dc', 0.085, 0.14, 0.025).rotation.y = -0.25;
-    cyl(table, 0.012, 0.015, 0.024, IRON, 0.105, 0.126, -0.05, 7);
-    strut(table, 0.105, 0.14, -0.05, 0.13, 0.21, -0.062, 0.008, '#f8f1dc');
-    // Pall bakom bordet
-    box(g, 0.09, 0.055, 0.065, BEAM, -0.27, 0.012, 0.095);
-    // Järnbeslagen kista; öppen kista visar guldet
-    const chest = (x, z, ry, open, s = 1) => {
-      const c = group3(g, x, 0.012, z, ry);
-      c.scale.setScalar(s);
-      box(c, 0.17, 0.085, 0.115, oak);
-      for (const bx of [-0.062, 0.062]) box(c, 0.022, 0.09, 0.123, IRON, bx);
-      if (open) {
-        const lid = group3(c, 0, 0.085, -0.057);
-        lid.rotation.x = 1.25;
-        box(lid, 0.17, 0.028, 0.115, oak, 0, -0.014, -0.057);
-        for (const bx of [-0.062, 0.062]) box(lid, 0.022, 0.036, 0.121, IRON, bx, -0.018, -0.057);
-        gilt(box(c, 0.145, 0.014, 0.092, gold, 0, 0.082));
-        for (const [dx, dz, r] of [[-0.035, 0.005, 0.034], [0.03, -0.008, 0.038], [0.002, 0.02, 0.028], [0.052, 0.022, 0.022], [-0.052, -0.022, 0.024]]) {
-          gilt(ball(c, r, gold, dx, 0.095, dz)).scale.y = 0.75;
-        }
-      } else {
-        box(c, 0.176, 0.025, 0.12, '#8a5528', 0, 0.083);
-        tag(box(c, 0.164, 0.022, 0.085, oak, 0, 0.108), { snow: 0.85 });
-        for (const bx of [-0.062, 0.062]) box(c, 0.024, 0.052, 0.125, IRON, bx, 0.082);
-        gilt(box(c, 0.028, 0.034, 0.012, gold, 0, 0.062, 0.061));
-      }
-    };
-    chest(0.16, 0.25, -0.22, true, 1.12);
-    chest(0.36, 0.08, -Math.PI / 2 + 0.1, false);
-    // Penningpåsar
-    const purse = (x, z, s = 1, y = 0.012) => {
-      const p = group3(g, x, y, z);
-      p.scale.setScalar(s);
-      lathe(p, [[0, 0], [0.038, 0], [0.052, 0.03], [0.042, 0.066], [0.014, 0.087], [0, 0.089]], '#c9a464', 0, 0, 0, 7);
-      cyl(p, 0.025, 0.014, 0.025, '#c9a464', 0, 0.084, 0, 6);
-      cyl(p, 0.018, 0.018, 0.01, RED, 0, 0.08, 0, 6);
-      gilt(disc(p, 0.019, 0.012, gold, 0, 0.038, 0.048, 8));
-    };
-    purse(0.38, 0.22, 1.05);
-    purse(0.345, -0.045, 0.9);
-    purse(0.08, 0.36, 0.95);
-    purse(-0.39, 0.09, 1.1);
-    // Utspillda mynt och staplar på marken
-    coins(g, 0.15, 0.012, 0.39, 0.03);
-    coins(g, 0.2, 0.012, 0.405, 0.014);
-    for (const [x, z] of [[0.27, 0.38], [0.115, 0.42], [0.3, 0.33], [0.23, 0.44]]) gilt(cyl(g, 0.019, 0.019, 0.007, gold, x, 0.012, z, 8));
-    // Svängande skylt med mynt
-    box(g, 0.028, 0.4, 0.028, WOOD, 0.445, 0, 0.35);
-    box(g, 0.16, 0.018, 0.018, WOOD, 0.385, 0.37, 0.35);
-    const sign = mover(g, 'swing', 0.36, 0.37, 0.35);
-    for (const s of [-0.03, 0.03]) box(sign, 0.006, 0.04, 0.006, IRON, s, -0.04);
-    disc(sign, 0.068, 0.016, IRON, 0, -0.1, 0, 14);
-    gilt(disc(sign, 0.058, 0.028, gold, 0, -0.1, 0, 14));
-    disc(sign, 0.04, 0.034, goldDark, 0, -0.1, 0, 14);
-    gilt(box(sign, 0.014, 0.066, 0.04, gold, 0, -0.133));
-    gilt(box(sign, 0.066, 0.014, 0.04, gold, 0, -0.107));
-    // Pollare i sten vid framkanten
-    for (const x of [-0.43, -0.19]) {
-      box(g, 0.042, 0.075, 0.042, STONE_MID, x, 0.012, 0.43);
-      tag(ball(g, 0.026, STONE_LIGHT, x, 0.1, 0.43), { snow: 0.7 });
-    }
-    g.scale.set(1.95, 1.45, 1.95);
-  },
   // Ljus jordväg med några flata stenar
   // Träväg: tilltrampad jord med plankor tvärs över
   road(g, anim, mask) {
@@ -1279,100 +1012,6 @@ const MODELS = {
   },
   // === KRONA-MAT END: MODELS ===
   // === NYA-BYGGNADER START: MODELS ===
-  // Saltkällare (2×2): stenvalv med trappa ner, rökhus med skorsten, saltkar, tunnor och torkställning
-  saltcellar(g, anim) {
-    const tile = '#b9553a', shingle = '#6f6254', board = '#6e4a2c', batten = '#4a2e18', soot = '#2c2018';
-    // Stenhallen med lågt tegelvalv och valvbågar av huggen sten
-    const hx = -0.41, hz = -0.46;
-    box(g, 1.06, 0.04, 0.6, STONE_DARK, hx, 0, hz);
-    box(g, 1.02, 0.2, 0.56, STONE, hx, 0.04, hz);
-    blocks(g, 1.02, 0.18, 0.56, 0.05, hx, hz, STONE, 20, 201);
-    tag(halfVault(g, 0.28, 1.02, tile, hx, 0.24, hz, 0.72), { snow: 0.9 });
-    for (let i = 0; i < 5; i++) tag(halfVault(g, 0.292, 0.035, STONE_LIGHT, -0.85 + i * 0.22, 0.24, hz, 0.74), { snow: 0.85 });
-    tag(halfVault(g, 0.28, 0.03, STONE_LIGHT, -0.915, 0.24, hz, 0.72), { snow: 0.85 });
-    for (const x of [-0.88, -0.3, -0.1]) {
-      box(g, 0.07, 0.22, 0.06, STONE_MID, x, 0, -0.155);
-      tag(box(g, 0.085, 0.02, 0.075, STONE_LIGHT, x, 0.22, -0.152), { snow: 0.85 });
-    }
-    for (const x of [-0.72, -0.22]) {
-      box(g, 0.055, 0.09, 0.055, STONE_MID, x, 0.4, hz + 0.05);
-      tag(box(g, 0.075, 0.02, 0.075, STONE_LIGHT, x, 0.49, hz + 0.05), { snow: 0.85 });
-    }
-    // Källardörr och trappa ner i en stenfattad schakt
-    gate(g, -0.5, 0.012, -0.186, 0.15, 0.14, STONE_LIGHT);
-    box(g, 0.24, 0.004, 0.27, '#1d1812', -0.5, 0.012, -0.05);
-    const stepTop = [0.07, 0.056, 0.042, 0.03, 0.02];
-    stepTop.forEach((top, i) => box(g, 0.2, top - 0.012, 0.05, i % 2 ? WOOD : WOOD_LIGHT, -0.5, 0.012, 0.045 - i * 0.05));
-    for (const x of [-0.65, -0.35]) {
-      box(g, 0.04, 0.09, 0.28, STONE_MID, x, 0, -0.04);
-      tag(box(g, 0.052, 0.014, 0.292, STONE_LIGHT, x, 0.09, -0.04), { snow: 0.85 });
-    }
-    torch(g, anim, -0.72, 0.012, 0.03);
-    // Rökhuset: mörka bräder, brant spåntak, rökhuv och skorsten
-    const sx = 0.4, sw = 0.5, sd = 0.56;
-    box(g, sw + 0.04, 0.04, sd + 0.04, STONE_DARK, sx, 0, hz);
-    box(g, sw, 0.3, sd, board, sx, 0.04, hz);
-    for (let i = 0; i < 7; i++) box(g, 0.016, 0.3, 0.012, batten, sx - sw / 2 + 0.04 + i * (sw - 0.08) / 6, 0.04, hz + sd / 2 + 0.003);
-    for (let i = 0; i < 8; i++) box(g, 0.012, 0.3, 0.016, batten, sx + sw / 2 + 0.003, 0.04, hz - sd / 2 + 0.04 + i * (sd - 0.08) / 7);
-    for (const a of [-1, 1]) for (const b of [-1, 1]) box(g, 0.032, 0.32, 0.032, WOOD, sx + a * (sw / 2 - 0.004), 0.04, hz + b * (sd / 2 - 0.004));
-    const sf = hz + sd / 2;
-    box(g, 0.16, 0.21, 0.014, soot, sx, 0.04, sf + 0.004);
-    box(g, 0.13, 0.19, 0.022, '#3d2813', sx, 0.04, sf + 0.006);
-    box(g, 0.008, 0.19, 0.028, soot, sx, 0.04, sf + 0.006);
-    for (const y of [0.1, 0.18]) box(g, 0.12, 0.012, 0.03, IRON, sx, y, sf + 0.006);
-    const roofTop = bigRoof(g, sd, sw + 0.04, 0.3, 0.34, shingle, board, sx, hz, { alongZ: true, over: 0.045, end: 0.035 });
-    const half = sw / 2 + 0.02, run = half + 0.045, fall = 0.3 * run / half, ang = Math.atan2(0.3, half);
-    for (const s of [-1, 1]) for (const k of [0.34, 0.68]) {
-      tag(cbox(roofTop, sd + 0.075, 0.014, 0.026, tone(shingle, -0.07), 0, 0.3 - fall * k + 0.045, s * run * k), { snow: 0.9 }).rotation.x = s * ang;
-    }
-    box(g, 0.12, 0.07, 0.13, WOOD, sx, 0.62, hz + 0.02);
-    for (let i = 0; i < 3; i++) box(g, 0.134, 0.012, 0.1, soot, sx, 0.632 + i * 0.019, hz + 0.02);
-    bigRoof(g, 0.16, 0.15, 0.05, 0.69, shingle, board, sx, hz + 0.02, { alongZ: true, over: 0.025, end: 0.02, t: 0.024 });
-    anim.smoke.push({ x: sx, y: 0.78, z: hz + 0.02, size: 1.3 });
-    chimney(g, anim, 0.58, 0.3, hz - 0.14, 0.46, STONE_MID);
-    banner(g, 0.56, 0.3, sf + 0.012, '#2f62b8', '#f6f1e2');
-    // Vedtrave vid rökhuset
-    logPile(g, 0.8, 0.012, hz - 0.02, 0.42);
-    logPile(g, 0.8, 0.22, hz - 0.02, 0.38);
-    for (const z of [hz - 0.2, hz + 0.18]) for (const x of [0.675, 0.925]) box(g, 0.024, 0.28, 0.024, WOOD, x, 0.012, z);
-    // Saltkar med salt och saltad fisk på rad, och ett arbetsbord
-    [1, 0, 1, 2].forEach((kind, i) => saltVat(g, -0.82 + i * 0.2, 0.3, kind, 0.012));
-    for (const x of [-0.8, -0.2]) for (const z of [0.46, 0.58]) box(g, 0.022, 0.09, 0.022, WOOD, x, 0.012, z);
-    box(g, 0.7, 0.025, 0.16, WOOD_LIGHT, -0.5, 0.1, 0.52);
-    for (let i = 0; i < 5; i++) {
-      const f = ball(g, 0.03, i % 2 ? '#9fb0b8' : '#b9c4c9', -0.74 + i * 0.1, 0.139, 0.52 + (i % 2 ? 0.02 : -0.02));
-      f.scale.set(1.7, 0.45, 0.7);
-      f.rotation.y = i * 0.5;
-    }
-    cyl(g, 0.045, 0.036, 0.04, '#f2efe6', -0.26, 0.125, 0.52, 8);
-    // Tunnor i hög, saltsäckar och saltbinge
-    for (const x of [-0.82, -0.68, -0.54]) barrel(g, x, 0.74, 0.012, 1.3);
-    for (const x of [-0.75, -0.61]) barrel(g, x, 0.74, 0.15, 1.3);
-    for (const [x, z] of [[-0.3, 0.74], [-0.2, 0.8], [-0.26, 0.88], [-0.38, 0.84]]) sackAt(g, x, z, '#f3f0e6', 0.012);
-    tag(cone(g, 0.12, 0.1, '#fbfaf5', -0.02, 0.012, 0.78, 8), { snow: 0 });
-    box(g, 0.012, 0.11, 0.012, WOOD, 0.07, 0.012, 0.8);
-    // Torkställning med fisk och kött över en rökeld
-    dryRack(g, 0.28, 0.82, 0.3, 0.42, WOOD, true);
-    for (let i = 0; i < 9; i++) hangFish(g, 0.31 + i * 0.058, 0.41, 0.3 + (i % 2) * 0.014, 0.08 + (i % 3) * 0.012, i % 2 ? '#b7c1c6' : '#9fb0b8');
-    for (let i = 0; i < 5; i++) hangHam(g, 0.34 + i * 0.1, 0.23, 0.3, 0.8, i % 2 ? '#8f3d32' : '#a4483a');
-    for (const [dx, dz] of [[-0.06, 0], [0.06, 0.01], [0, 0.06], [0, -0.055]]) ball(g, 0.026, STONE_DARK, 0.55 + dx, 0.028, 0.3 + dz);
-    cyl(g, 0.05, 0.05, 0.008, '#2a1c14', 0.55, 0.012, 0.3, 7);
-    tag(cone(g, 0.026, 0.05, '#ff8a22', 0.55, 0.02, 0.3, 5), { glow: 1.2 });
-    anim.flames.push({ x: 0.55, y: 0.05, z: 0.3, size: 0.6 });
-    anim.smoke.push({ x: 0.55, y: 0.12, z: 0.3, size: 0.6 });
-    // Korgar med äpplen, kärra och lådor
-    basket(g, 0.3, 0.62, 0.012);
-    basket(g, 0.44, 0.7, 0.012);
-    basket(g, 0.58, 0.62, 0.012, '#8ac43f');
-    basket(g, 0.37, 0.8, 0.012, '#d33a2c', 4);
-    cart(g, 0.72, 0.76, 2.6, '#d33a2c');
-    crate(g, 0.86, 0.46, 0.09, 0.012, 0.2);
-    crate(g, 0.86, 0.46, 0.07, 0.1, 0.7);
-    fence(g, 0.92, 0.38, 0.92, 0.92);
-    bush(g, -0.86, 0.86, 0.05);
-    bush(g, 0.86, 0.86, 0.055);
-    bush(g, 0.15, 0.86, 0.045);
-  },
   // Park (1×1): gräsmatta, grusgångar i kors, fontän, ek, lusthus, blomsterbäddar och bänkar
   park(g, anim) {
     const gravel = '#dccd9f', hedge = '#3f8a32';
@@ -1456,12 +1095,12 @@ const MODELS = {
   // === NYA-BYGGNADER END: MODELS ===
 };
 // Höjd där livsmätare och varningar hamnar
-const HEIGHT = { castle: 2.7, tower: 1.25, market: 0.55, quarry: 0.72, farm: 0.45, road: 0.15, stoneroad: 0.15, barracks: 1.52, treasury: 1.32,
+const HEIGHT = { castle: 2.7, quarry: 0.72, farm: 0.45, road: 0.15, stoneroad: 0.15,
   fishery: 0.62, orchard: 0.72, pasture: 0.55, well: 0.52,
   bathhouse: 0.95,
   charcoal: 0.62, ironmine: 0.72,
   // === NYA-BYGGNADER START: HEIGHT ===
-  saltcellar: 0.8, park: 0.55, woodwall: 0.55,
+  park: 0.55, woodwall: 0.55,
   // === NYA-BYGGNADER END: HEIGHT ===
 };
 // Hur många utseenden en byggnadstyp har. Vilket det blir beror på rutan.
@@ -1496,14 +1135,9 @@ const BUILD_LOOK = {
   ironmine:     { h: 0.50, fill: 0.84, pad: '#8a6a52' },
   fishery:      { h: 0.55, fill: 0.84, pad: '#c9b48a' },
   // Medel: tydligt högre än stugan
-  market:       { h: 0.60, fill: 0.88, pad: '#cdbd97' },
   bathhouse:    { h: 1.00, fill: 0.90, pad: '#c9c3b0' },
-  barracks:     { h: 1.30, fill: 0.90, pad: '#d6bb84' },
   // Stora volymer
-  saltcellar:   { h: 1.10, fill: 0.92, pad: '#bdb398' },
-  treasury:     { h: 1.50, fill: 0.92, pad: '#b9b4a4' },
   // Landmärken: siluetten ska synas på långt håll
-  tower:        { h: 2.20, pad: '#bcb09a' },
   // Små: kroppen behåller sin storlek, marken fyller rutan
   well:         { h: 0.50, pad: '#c3b089' },
   // Egen mark
