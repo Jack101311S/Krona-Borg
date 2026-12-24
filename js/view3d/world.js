@@ -761,24 +761,9 @@ function doorSpot(gx, gy) {
 }
 /* ---------- Var man arbetar ----------
    Äppelplockare står vid ett träd, fiskare på bryggan, herdar bland fåren och bönder mellan raderna.
-   Platsen slumpas för varje tur, så att inte alla står på samma ställe. Mått i modellens egna koordinater. */
-const ORCHARD_TREES = [[-0.62, -0.18], [-0.22, 0.16], [0.18, -0.22], [0.58, 0.12], [0.78, -0.2]];
-const PASTURE_SHEEP = [[-0.15, 0.1], [0.22, -0.18], [0.48, 0.35], [-0.05, 0.48], [0.55, -0.45], [0.12, -0.55]];
+   Platsen slumpas för varje tur, så att inte alla står på samma ställe. Mått i modellens egna koordinater.
+   Åkern, äppelgården och hagarna har sina i fields.js och cattle.js. */
 const WORK_SPOTS = {
-  // Mellan raderna, vänd mot grödan (ladan i hörnet undviks)
-  farm(rnd, variant) {
-    const z = [-0.255, -0.085, 0.085, 0.255][Math.floor(rnd() * 4)];
-    let x = -0.34 + rnd() * 0.68;
-    if (z < -0.1 && x > 0) x = -0.34 + rnd() * 0.3;
-    if (variant === 1 && Math.abs(z - 0.02) < 0.12 && Math.abs(x + 0.08) < 0.12) x += 0.22;
-    const row = z + (rnd() < 0.5 ? -0.085 : 0.085);
-    return { x, z, ax: x, az: row };
-  },
-  // Framför ett träd, vänd mot det
-  orchard(rnd) {
-    const [tx, tz] = ORCHARD_TREES[Math.floor(rnd() * ORCHARD_TREES.length)];
-    return { x: tx + (rnd() - 0.5) * 0.14, z: tz < 0.2 ? tz + 0.17 : tz - 0.17, ax: tx, az: tz };
-  },
   // På bryggan, vänd ut mot vattnet (+z). Båten ligger till höger.
   fishery(rnd) {
     const x = -0.28 + rnd() * 0.26, z = 0.16 + rnd() * 0.18;
@@ -803,13 +788,6 @@ const WORK_SPOTS = {
   ironmine(rnd) {
     if (rnd() < 0.5) { const x = -0.5 + rnd() * 0.8; return { x, z: -0.12 + rnd() * 0.06, ax: x, az: -0.32 }; }
     return { x: 0.02 + (rnd() - 0.5) * 0.15, z: 0.22, ax: 0.02, az: 0.02 };
-  },
-  // Intill ett får inne på hagen, vänd mot det
-  pasture(rnd) {
-    const [sx, sz] = PASTURE_SHEEP[Math.floor(rnd() * PASTURE_SHEEP.length)];
-    const a = rnd() * Math.PI * 2;
-    const x = Math.max(-0.8, Math.min(0.8, sx + Math.cos(a) * 0.2)), z = Math.max(-0.8, Math.min(0.8, sz + Math.sin(a) * 0.2));
-    return { x, z, ax: sx, az: sz };
   }
 };
 const workVec = new THREE.Vector3();
