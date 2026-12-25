@@ -1,5 +1,5 @@
 'use strict';
-// 3D: brunn, park och trämur. Brunnen känns igen på den gotiska pelaren med blå spira, parken på flätstaketet med rosenbågen
+// 3D: brunn, park och trämur. Brunnen känns igen på stenringen med litet spåntak, parken på flätstaketet med rosenbågen
 // och trämuren på de ljusa spetsarna och de knuttimrade hörnen. Måtten är i rutor och brunnen och parken ritar sin egen mark.
 {
   const { cos, sin, PI } = Math;
@@ -20,133 +20,60 @@
       tag(cone(g, 0.011, h * k, '#7fb648', x + a, 0.012, z + b, 4), { snow: 0.6 });
   };
 
-  /* ---------- Brunn (1×1) ----------
-     Torgbrunn som i Östersjöns handelsstäder: åttkantigt stenkar med målade sköldar kring en gotisk pelare med spira, där vattnet rinner
-     ur fyra lejonmasker. Karet står mitt i rutan, för dit går de som släcker eld. Inga stänger eller kedjor: då liknar den en kran. */
-  MODELS.well = g => {
-    const BLUE = '#2f62b8',
-      CREAM = '#f6f1e2',
-      JET = '#c9ecfa',
-      gilt = m => tag(m, { snow: 0, glow: 0.2 });
-    // Åttkant med en plan sida mot +z
-    const octa = (top, base, h, c, y) => {
-      const m = cyl(g, top, base, h, c, 0, y, 0, 8);
-      m.rotation.y = PI / 8;
-      return m;
-    };
-    // Stenlagd plats: ljus kant och en ring av röda och ljusa plattor
-    box(g, 1, 0.012, 1, '#a9a596');
-    for (let i = 0; i < 9; i++)
-      for (const s of [-1, 1]) {
-        const at = -0.44 + i * 0.11;
-        box(g, 0.1, 0.007, 0.1, tone('#d2cdbe', (i % 2) * -0.045), at, 0.012, s * 0.44);
-        if (i % 8) box(g, 0.1, 0.007, 0.1, tone('#d2cdbe', (i % 2) * -0.045), s * 0.44, 0.012, at);
-      }
-    cyl(g, 0.385, 0.385, 0.006, '#8b8d88', 0, 0.012, 0, 16);
-    for (let i = 0; i < 16; i++) {
-      const a = (i * PI) / 8;
-      box(g, 0.1, 0.006, 0.08, i % 2 ? '#c9705a' : '#e6e0cf', sin(a) * 0.338, 0.017, cos(a) * 0.338).rotation.y = a;
-    }
-    // Trappsteg och kar
-    tag(octa(0.302, 0.31, 0.024, STONE_MID, 0.012), { snow: 0.85 });
-    const ring = (points, c, y) => {
-      const m = lathe(g, points, c, 0, y, 0, 8);
-      m.rotation.y = PI / 8;
-      return m;
-    };
-    ring([[0.268, 0], [0.252, 0.022], [0.244, 0.022], [0.244, 0.12], [0.2, 0.12], [0.2, 0.02]], STONE, 0.036);
-    tag(ring([[0.244, 0], [0.268, 0.012], [0.268, 0.032], [0.198, 0.032], [0.198, 0]], STONE_LIGHT, 0.15), { snow: 0.7 });
-    octa(0.2, 0.2, 0.01, WATER, 0.138);
-    // Varje sida: en nisch med målad sköld. Hörnen har smala kolonner.
-    for (let i = 0; i < 8; i++) {
-      const p = group3(g, 0, 0, 0, (i * PI) / 4),
-        z = 0.226;
-      box(p, 0.142, 0.078, 0.01, STONE_DARK, 0, 0.064, z);
-      const shield = mesh(
-        p,
-        geo('wellshield', () => {
-          const s = new THREE.Shape([[0, -0.04], [0.034, -0.012], [0.034, 0.032], [-0.034, 0.032], [-0.034, -0.012]].map(([a, b]) => new THREE.Vector2(a, b)));
-          return new THREE.ExtrudeGeometry(s, { depth: 0.012, bevelEnabled: false });
-        }),
-        i % 2 ? BLUE : RED,
-        0,
-        0.107,
-        z + 0.004
-      );
-      tag(shield, { snow: 0 });
-      if (i % 2) for (const y of [0.119, 0.093]) gilt(cbox(p, y > 0.11 ? 0.066 : 0.05, 0.011, 0.004, GOLD, 0, y, z + 0.018));
-      else {
-        gilt(cbox(p, 0.013, 0.062, 0.004, GOLD, 0, 0.109, z + 0.018));
-        gilt(cbox(p, 0.06, 0.013, 0.004, GOLD, 0, 0.118, z + 0.018));
-      }
-      cyl(group3(g, 0, 0, 0, ((i + 0.5) * PI) / 4), 0.014, 0.017, 0.1, STONE_LIGHT, 0, 0.055, 0.246, 6);
-    }
-    // Pelarens fot med lejonmasker och vattenstrålar
-    octa(0.082, 0.095, 0.05, STONE_MID, 0.13);
-    octa(0.07, 0.074, 0.14, STONE_LIGHT, 0.18);
-    tag(octa(0.098, 0.074, 0.035, STONE_MID, 0.32), { snow: 0.8 });
-    for (let k = 0; k < 4; k++) {
-      const p = group3(g, 0, 0, 0, (k * PI) / 2 + PI / 4);
-      gilt(disc(p, 0.03, 0.016, GOLD, 0, 0.265, 0.07, 8));
-      gilt(ball(p, 0.015, '#ffdc7a', 0, 0.262, 0.082));
-      const arc = [[0.088, 0.258], [0.122, 0.245], [0.146, 0.205], [0.156, 0.148]];
-      for (let i = 0; i < 3; i++) tag(strut(p, 0, arc[i][1], arc[i][0], 0, arc[i + 1][1], arc[i + 1][0], 0.013, JET), { snow: 0 });
-      tag(cyl(p, 0.03, 0.03, 0.004, JET, 0, 0.147, 0.158, 7), { snow: 0 });
-    }
-    // Gotiska våningen: fyra nischer med figurer under blå gavlar, och fyra småspiror i hörnen
-    box(g, 0.075, 0.2, 0.075, STONE_MID, 0, 0.355);
-    const robes = [RED, BLUE, '#2e7d4f', '#8a63c8'];
-    for (let k = 0; k < 4; k++) {
-      const p = group3(g, 0, 0, 0, (k * PI) / 2);
-      cone(p, 0.026, 0.1, robes[k], 0, 0.355, 0.058, 6);
-      ball(p, 0.018, '#f0d2ad', 0, 0.468, 0.058);
-      gilt(cyl(p, 0.017, 0.014, 0.012, GOLD, 0, 0.48, 0.058, 6));
-      box(p, 0.116, 0.022, 0.03, STONE_LIGHT, 0, 0.525, 0.062);
-      gablet(p, 0.116, 0.085, 0.03, BLUE, 0.547, 0, 0.062);
-      for (const s of [-1, 1]) tag(strut(p, s * 0.062, 0.545, 0.064, 0, 0.638, 0.064, 0.014, STONE_LIGHT), { snow: 0.7 });
-      gilt(bloom(p, 0.017, GOLD, 0, 0.652, 0.064));
-      const q = group3(g, 0, 0, 0, (k * PI) / 2 + PI / 4);
-      cyl(q, 0.012, 0.014, 0.25, STONE_LIGHT, 0, 0.35, 0.094, 6);
-      tag(cone(q, 0.021, 0.095, STONE_MID, 0, 0.6, 0.094, 6), { snow: 0.6 });
-      gilt(bloom(q, 0.014, GOLD, 0, 0.704, 0.094));
-    }
-    // Övre våningen och spiran med förgyllda bladknoppar och en vindflöjel
-    octa(0.05, 0.056, 0.17, STONE_LIGHT, 0.555);
-    for (const [x, z] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) box(g, x ? 0.012 : 0.018, 0.05, x ? 0.018 : 0.012, DARKGLASS, x * 0.047, 0.65, z * 0.047);
-    tag(octa(0.068, 0.054, 0.024, STONE_MID, 0.72), { snow: 0.8 });
-    const spire = cone(g, 0.056, 0.27, BLUE, 0, 0.744, 0, 8);
-    spire.rotation.y = PI / 8;
-    tag(spire, { snow: 0.5 });
-    for (let k = 0; k < 4; k++)
-      for (let i = 0; i < 3; i++) {
-        const a = (k * PI) / 2 + PI / 4,
-          r = 0.05 - i * 0.0145;
-        gilt(bloom(g, 0.012, GOLD, sin(a) * r, 0.775 + i * 0.07, cos(a) * r));
-      }
-    gilt(ball(g, 0.018, GOLD, 0, 1.015, 0));
-    gilt(cyl(g, 0.006, 0.008, 0.085, GOLD, 0, 1.02, 0, 5));
-    gilt(box(g, 0.075, 0.04, 0.006, GOLD, 0.038, 1.056, 0)); // vindflöjel
-    gilt(bloom(g, 0.013, GOLD, 0, 1.112, 0));
-    // Duvor på karets kant
-    for (const [a, turn] of [[0.5, 0.4], [2.75, 2.6], [3.2, -1.2]]) {
-      const d = group3(g, sin(a) * 0.232, 0.182, cos(a) * 0.232, turn);
-      ball(d, 0.02, CREAM, 0, 0.017, 0).scale.set(1.35, 0.85, 0.85);
-      ball(d, 0.011, '#dfe3e8', 0.02, 0.036, 0);
-      box(d, 0.026, 0.005, 0.014, '#b9c0c8', -0.03, 0.014);
-    }
-    // Blomsterurnor framtill, klippta buskar baktill
-    const flowers = [[RED, CREAM], ['#e88fb0', '#f6d33a']];
-    for (const s of [-1, 1]) {
-      const u = group3(g, s * 0.405, 0.018, 0.405);
-      lathe(u, [[0.045, 0], [0.028, 0.025], [0.058, 0.075], [0.066, 0.09], [0.05, 0.09]], STONE_LIGHT, 0, 0, 0, 8);
-      tag(ball(u, 0.056, LEAF, 0, 0.11, 0), { snow: 0.6 });
-      for (let i = 0; i < 8; i++) tag(bloom(u, 0.022, flowers[s > 0 ? 1 : 0][i % 2], sin(i * 0.785) * 0.046, 0.125 + (i % 2) * 0.022, cos(i * 0.785) * 0.046), { snow: 0.3 });
-      const b = group3(g, s * 0.41, 0.018, -0.41);
-      box(b, 0.11, 0.05, 0.11, STONE_LIGHT);
-      cyl(b, 0.012, 0.012, 0.07, WOOD, 0, 0.05, 0, 5);
-      tag(ball(b, 0.066, LEAF, 0, 0.155, 0, 1), { snow: 0.7 });
-    }
+  // Trähink med järnband och bygel
+  const pail = (g, x, y, z) => {
+    cyl(g, 0.043, 0.034, 0.06, '#a8743f', x, y, z, 8);
+    cyl(g, 0.0425, 0.041, 0.01, IRON, x, y + 0.038, z, 8).scale.set(1.06, 1, 1.06);
+    cyl(g, 0.034, 0.034, 0.002, WATER, x, y + 0.06, z, 8);
+    for (const s of [-1, 1]) strut(g, x + s * 0.04, y + 0.055, z, x, y + 0.092, z, 0.007, IRON);
   };
+
+  /* ---------- Brunn (1×1) ----------
+     Vanlig bybrunn: rund brunn av gråsten med litet spåntak på två stolpar, vev och hink. Karet står mitt i rutan, för dit går de
+     som släcker eld. Håll den enkel: lång svängel såg ut som industri och figurer, sköldar och spira blev för mycket. */
+  MODELS.well = g => {
+    const OAK = BARK[0],
+      GREY = [STONE, STONE_MID, tone(STONE, -0.07), tone(STONE_MID, 0.06)];
+    // Upptrampad jord med några flata stenar
+    box(g, 1, 0.012, 1, '#7fae4c');
+    cyl(g, 0.42, 0.43, 0.006, '#b99a69', 0, 0.012, 0, 12);
+    for (const [x, z, r] of [[0.05, 0.33, 0.07], [-0.13, 0.36, 0.05], [0.12, 0.45, 0.055], [0.33, 0.12, 0.05], [-0.34, -0.1, 0.055]])
+      cyl(g, r, r, 0.008, '#a5a49a', x, 0.016, z, 6);
+    for (const [x, z] of [[-0.43, 0.42], [0.43, -0.4], [-0.42, -0.42], [0.44, 0.4]]) tuft(g, x, z);
+    // Murad ring: tre varv sten i förband och ett varv täckstenar
+    lathe(g, [[0.205, 0], [0.205, 0.165], [0.15, 0.165], [0.15, 0.02]], STONE_DARK, 0, 0.012, 0, 12);
+    cyl(g, 0.152, 0.152, 0.008, WATER, 0, 0.115, 0, 12);
+    for (let row = 0; row < 3; row++)
+      for (let i = 0; i < 12; i++) {
+        const t = ((i + (row % 2) / 2) * PI) / 6;
+        box(g, 0.1, 0.048, 0.03, GREY[(i * 3 + row * 5) % 4], sin(t) * 0.202, 0.014 + row * 0.053, cos(t) * 0.202).rotation.y = t;
+      }
+    for (let i = 0; i < 12; i++) {
+      const t = ((i + 0.5) * PI) / 6;
+      const m = box(g, 0.103, 0.028, 0.082, tone(STONE_LIGHT, (i % 3) * -0.035), sin(t) * 0.188, 0.175, cos(t) * 0.188);
+      m.rotation.y = t;
+      tag(m, { snow: 0.7 });
+    }
+    // Två stolpar med strävor, och taket
+    for (const s of [-1, 1]) {
+      box(g, 0.042, 0.56, 0.042, OAK, s * 0.252, 0.012);
+      box(g, 0.044, 0.034, 0.3, BARK[2], s * 0.252, 0.555);
+      for (const q of [-1, 1]) strut(g, s * 0.252, 0.46, 0, s * 0.252, 0.56, q * 0.11, 0.024, BARK[2]);
+    }
+    shingleRoof(g, 0.56, 0.34, 0.19, 0.585, '#8a5f3c', '#a87a4a', 0, 0, { over: 0.04, rows: 4, cols: 6 });
+    // Stock med rep, vev på ena sidan och hink över vattnet
+    const log = group3(g, 0, 0.4, 0, PI / 2);
+    disc(log, 0.03, 0.5, BARK[3], 0, 0, 0, 8);
+    disc(log, 0.038, 0.09, HEMP, 0, 0, 0, 8);
+    strut(g, 0.24, 0.4, 0, 0.31, 0.4, 0, 0.018, IRON);
+    strut(g, 0.306, 0.408, 0, 0.306, 0.325, 0.03, 0.018, IRON);
+    strut(g, 0.3, 0.328, 0.03, 0.365, 0.328, 0.03, 0.022, BARK[3]);
+    strut(g, 0, 0.41, 0.036, 0, 0.3, 0.036, 0.01, HEMP);
+    pail(g, 0, 0.215, 0.036);
+    // En hink till på marken
+    pail(g, -0.3, 0.018, 0.2);
+  };
+
 
   /* ---------- Park (1×1) ----------
      Medeltida lustgård: flätstaket, rosenbåge, örtsängar och en källa. Mitt i står en lind med gräsbänk, eller en majstång. */
@@ -413,7 +340,7 @@
     });
   };
 
-  Object.assign(HEIGHT, { well: 1.15, park: 1.0, woodwall: 0.65 });
+  Object.assign(HEIGHT, { well: 0.82, park: 1.0, woodwall: 0.65 });
   Object.assign(VARIANTS, { park: 2, woodwall: 3 });
   for (const type of ['well', 'park']) BUILD_LOOK[type] = { ownGround: true };
 }
