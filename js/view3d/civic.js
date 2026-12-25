@@ -1,11 +1,11 @@
 'use strict';
 // 3D: saltkällare, skattkammare, kasern, vakttorn och den lilla marknaden. Var och en har en egen siluett, så att de går att hitta
-// bland bostadshusen: gräskulle, rund stenkammare, länga bakom palissad, brett torn med vårdkase och stånd kring en stor våg.
+// bland bostadshusen: gräskulle, stenhus med förgylld nock, länga bakom palissad, brett torn med vårdkase och stånd kring en stor våg.
 // Måtten är i rutor och modellerna ritar sin egen mark (ownGround).
 {
   const { plot, tileRows, lamp, panes, TIMBER, yard, slats } = TOWN_KIT;
   const TURF = '#6faa3c',
-    LEAD = '#434b60',
+    LEAD = '#4c5468',
     TAR = '#4d545e',
     SALT = '#fbfaf5',
     DRIFT = '#a59c90',
@@ -17,14 +17,14 @@
   };
   const gilt = m => tag(m, { snow: 0, glow: 0.22 });
   // Stenar i förband runt en rund mur
-  const ringStones = (g, z, r, y, h, rows, n, color, skip = () => false) => {
+  const ringStones = (g, x, z, r, y, h, rows, n, color, skip = () => false) => {
     for (let k = 0; k < rows; k++)
       for (let i = 0; i < n; i++) {
         if ((i * 5 + k * 3) % 4 === 1) continue;
         const a = ((i + (k % 2) / 2) / n) * PI * 2;
         if (skip(a, k)) continue;
         const R = r(k / rows);
-        box(g, ((PI * 2 * R) / n) * 0.86, (h / rows) * 0.8, 0.02, tone(color, (((i * 7 + k * 5) % 5) - 2) * 0.022), sin(a) * R, y + (k * h) / rows, z + cos(a) * R).rotation.y = a;
+        box(g, ((PI * 2 * R) / n) * 0.86, (h / rows) * 0.8, 0.02, tone(color, (((i * 7 + k * 5) % 5) - 2) * 0.022), x + sin(a) * R, y + (k * h) / rows, z + cos(a) * R).rotation.y = a;
       }
   };
   // Riddarsköld med spetsig fot, framsidan mot +z. kind: 0 kors, 1 delad på mitten, 2 bjälke
@@ -297,139 +297,306 @@
   };
 
   /* ---------- Skattkammare (2×2) ----------
-     Rund stenkammare med blytak och förgyllda ribbor, som östersjöländernas rundkyrkor. Mynt över porten och på spiran. */
-  MODELS.treasury = (g, anim) => {
-    yard(g, 2, 2, '#b9b4a4');
-    const Z = -0.24,
-      R = 0.64,
-      T = 0.84;
-    for (let i = 0; i < 30; i++)
-      box(g, 0.13, 0.008, 0.1, tone('#cfcabb', ((i % 4) - 2) * 0.02), ((i % 6) - 2.5) * 0.15 + ((i / 6) & 1) * 0.06, 0.014, 0.42 + ((i / 6) | 0) * 0.112).rotation.y = ((i % 5) - 2) * 0.05;
-    // Muren: sockel, lutande liv, stenar i förband och krans med konsoler
-    cyl(g, 0.72, 0.735, 0.07, tone(STONE_DARK, -0.05), 0, 0, Z, 20);
-    cyl(g, 0.67, 0.71, 0.07, STONE_DARK, 0, 0.07, Z, 20);
-    cyl(g, 0.61, R, T - 0.1, KEEP, 0, 0.1, Z, 20);
-    const front = a => Math.abs(((a + PI) % (PI * 2)) - PI) < 0.42;
-    ringStones(g, Z, k => R - 0.004 - k * 0.028, 0.16, 0.6, 7, 24, KEEP, (a, k) => front(a) && k < 6);
-    cyl(g, 0.655, 0.645, 0.035, STONE_MID, 0, 0.5, Z, 20);
-    for (let i = 0; i < 24; i++) {
-      const a = (i / 24) * PI * 2;
-      box(g, 0.05, 0.06, 0.07, STONE_DARK, sin(a) * 0.635, T - 0.06, Z + cos(a) * 0.635).rotation.y = a;
-    }
-    cyl(g, 0.7, 0.67, 0.05, STONE_LIGHT, 0, T, Z, 20);
-    // Strävpelare
-    for (const a of [1.05, 2.1, PI, -2.1, -1.05]) {
-      const p = group3(g, sin(a) * 0.66, 0, Z + cos(a) * 0.66, a);
-      box(p, 0.13, 0.42, 0.11, STONE_MID);
-      box(p, 0.15, 0.06, 0.13, STONE_DARK);
-      tag(cbox(p, 0.14, 0.03, 0.14, STONE_LIGHT, 0, 0.435, -0.005), { snow: 0.85 }).rotation.x = 0.5;
-    }
-    // Smala fönster med galler och ljus innanför
-    for (const a of [0.62, -0.62, 1.57, -1.57, 2.62, -2.62]) {
-      const w = group3(g, sin(a) * 0.625, 0.58, Z + cos(a) * 0.625, a);
-      box(w, 0.12, 0.18, 0.024, STONE_LIGHT, 0, -0.02, 0.008);
-      disc(w, 0.06, 0.024, STONE_LIGHT, 0, 0.16, 0.008, 10);
-      tag(box(w, 0.07, 0.15, 0.032, GLASS, 0, 0, 0.008), { glow: 0.6 });
-      for (const x of [-0.018, 0.018]) box(w, 0.009, 0.16, 0.044, IRON, x, 0, 0.008);
-      for (const y of [0.045, 0.1]) box(w, 0.078, 0.009, 0.044, IRON, 0, y, 0.008);
-    }
-    // Taket: blyplåtar i rader och förgyllda ribbor
-    const rise = 0.54,
-      E = 0.765,
-      y0 = T + 0.05;
-    tag(cone(g, E, rise, tone(LEAD, -0.06), 0, y0, Z, 20), { snow: 0.9 });
-    const slope = Math.atan2(rise, E),
-      rows = 5;
-    for (let k = 0; k < rows; k++) {
-      const f = (k + 0.5) / rows,
-        r = E * (1 - f),
-        n = Math.max(8, Math.round((r * PI * 2) / 0.17));
+     Stadshus i kalksten med blytak och förgylld nock. Tre utseenden, så att flera kan stå i samma stad: trappgavel med valvgång,
+     spetsgavel med trapptorn och långhus med mittgavel. Mynt på gaveln, järngaller och järnport. Guldet ligger inlåst. */
+  const LIMESTONE = ['#e9e2cd', '#e2cda0', '#d6d8d2'];
+  // Mynt med kors, framsidan mot +z
+  const coin = (p, x, y, z, r, t = 0.028) => {
+    disc(p, r * 1.13, t * 0.7, IRON, x, y, z, 16);
+    gilt(disc(p, r, t, COIN, x, y, z, 16));
+    disc(p, r * 0.7, t * 1.25, COIN_DARK, x, y, z, 14);
+    gilt(cbox(p, r * 0.24, r * 1.2, t * 1.45, COIN, x, y, z));
+    gilt(cbox(p, r * 1.2, r * 0.24, t * 1.45, COIN, x, y, z));
+  };
+  // Stenar i förband på en vägg mot +z. holes är öppningar som ska vara fria: [vänster, höger, nederkant, överkant]
+  const ashlar = (p, x1, x2, y1, y2, z, c, holes = []) => {
+    const rows = Math.round((y2 - y1) / 0.085),
+      h = (y2 - y1) / rows,
+      n = Math.round((x2 - x1) / 0.16),
+      w = (x2 - x1) / n;
+    for (let k = 0; k < rows; k++)
       for (let i = 0; i < n; i++) {
-        const a = ((i + (k % 2) / 2) / n) * PI * 2,
-          q = group3(g, sin(a) * r * 0.99, y0 + rise * f + 0.012, Z + cos(a) * r * 0.99, a);
-        tag(cbox(q, ((PI * 2 * r) / n) * (0.97 + 0.1 * (k > 2)), 0.016, (Math.hypot(rise, E) / rows) * 1.12, tone(LEAD, (((i * 7 + k * 3) % 5) - 2) * 0.016)), { snow: 0.92 }).rotation.x = slope - 0.05;
+        const x = x1 + (i + 0.5 + (k % 2) * 0.5) * w,
+          y = y1 + k * h;
+        if ((i * 3 + k * 5) % 5 < 2 || x + w / 2 > x2 + 0.001) continue;
+        if (holes.some(([a, b, lo, hi]) => x + w / 2 > a && x - w / 2 < b && y + h > lo && y < hi)) continue;
+        box(p, w - 0.014, h - 0.012, 0.012, tone(c, (((i + k * 2) % 4) - 1.7) * 0.022), x, y, z);
       }
+  };
+  // Stadig kropp: sockel, liv, hörnkedjor och list under taket
+  const hall = (g, x, w, back, front, h, c, sides = [-1, 1]) => {
+    const z = (back + front) / 2,
+      d = front - back;
+    box(g, w + 0.05, 0.07, d + 0.05, tone(c, -0.17), x, 0, z);
+    box(g, w, h, d, c, x, 0, z);
+    box(g, w + 0.03, 0.026, d + 0.03, tone(c, 0.05), x, h - 0.026, z);
+    for (const s of sides)
+      for (const at of [front, back])
+        for (let k = 0; k * 0.09 + 0.16 < h; k++) {
+          const a = k % 2 ? 0.12 : 0.075,
+            b = k % 2 ? 0.075 : 0.12;
+          box(g, a, 0.078, b, tone(c, k % 3 ? 0.055 : 0.03), x + s * (w / 2 - a / 2 + 0.009), 0.075 + k * 0.09, at + Math.sign(z - at) * (b / 2 - 0.009));
+        }
+  };
+  // Tak av blyplåtar med förgylld nockkam. Nocken går längs z om along är satt.
+  const leadRoof = (g, x, z, len, w, rise, y, c, along) => {
+    const p = group3(g, x, 0, z, along ? PI / 2 : 0);
+    tileRows(p, len - 0.09, w, rise, y, LEAD, c, { over: 0.022, rows: 5, cols: Math.round(len / 0.15) });
+    gilt(box(p, len - 0.05, 0.022, 0.03, GOLD, 0, y + rise + 0.044));
+    const n = Math.round(len / 0.13);
+    for (let i = 0; i < n; i++) gilt(cone(p, 0.017, 0.05, GOLD, ((i + 0.5) / n - 0.5) * (len - 0.05), y + rise + 0.062, 0, 4));
+  };
+  // Trappgavel med täckstenar på varje steg
+  const stepGable = (g, x, z, w, y, rise, n, c, t = 0.1) => {
+    const s = rise / n;
+    for (let k = 0; k <= n; k++) {
+      const wide = k < n ? w * (1 - k / n) + 0.05 : 0.15;
+      box(g, wide, s, t, c, x, y + k * s, z);
+      tag(box(g, wide + 0.024, 0.024, t + 0.024, tone(c, 0.06), x, y + (k + 1) * s - 0.012, z), { snow: 0.85 });
     }
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * PI * 2 + PI / 8;
-      gilt(strut(g, sin(a) * E, y0 + 0.016, Z + cos(a) * E, sin(a) * 0.1, y0 + rise * 0.87 + 0.035, Z + cos(a) * 0.1, 0.026, GOLD));
-      gilt(ball(g, 0.026, GOLD, sin(a) * E, y0 + 0.02, Z + cos(a) * E));
-    }
-    // Lanternin med förgylld huv och ett mynt på spetsen
-    const L = y0 + rise * 0.82;
-    cyl(g, 0.15, 0.17, 0.05, STONE_LIGHT, 0, L, Z, 8);
-    tag(cyl(g, 0.085, 0.085, 0.13, GLASS, 0, L + 0.05, Z, 8), { glow: 0.8 });
-    for (let i = 0; i < 8; i++) box(g, 0.026, 0.13, 0.026, STONE_LIGHT, sin((i * PI) / 4) * 0.115, L + 0.05, Z + cos((i * PI) / 4) * 0.115);
-    cyl(g, 0.155, 0.145, 0.025, STONE_LIGHT, 0, L + 0.18, Z, 8);
-    gilt(cone(g, 0.165, 0.15, GOLD, 0, L + 0.2, Z, 8));
-    gilt(cyl(g, 0.01, 0.012, 0.07, GOLD, 0, L + 0.33, Z, 6));
-    // Mynt med kors, framsidan mot +z
-    const coin = (p, x, y, z, r, t) => {
-      disc(p, r * 1.13, t * 0.7, IRON, x, y, z, 16);
-      gilt(disc(p, r, t, COIN, x, y, z, 16));
-      disc(p, r * 0.7, t * 1.25, COIN_DARK, x, y, z, 14);
-      gilt(cbox(p, r * 0.24, r * 1.2, t * 1.45, COIN, x, y, z));
-      gilt(cbox(p, r * 1.2, r * 0.24, t * 1.45, COIN, x, y, z));
-    };
-    coin(g, 0, L + 0.45, Z, 0.058, 0.024);
-    // Portalen: utbyggd, med gavel, stort mynt och järnport
-    const P = 0.53;
-    box(g, 0.5, 0.06, 0.25, STONE_DARK, 0, 0, P - 0.1);
-    box(g, 0.46, 0.44, 0.24, STONE_LIGHT, 0, 0.02, P - 0.12);
-    for (const s of [-1, 1]) for (let k = 0; k < 5; k++) box(g, k % 2 ? 0.06 : 0.09, 0.075, 0.016, k % 2 ? STONE_MID : STONE, s * (0.23 - (k % 2 ? 0.03 : 0.045)), 0.07 + k * 0.078, P + 0.002);
-    gablet(g, 0.5, 0.27, 0.26, STONE_LIGHT, 0.46, 0, P - 0.12);
-    for (const s of [-1, 1]) tag(strut(g, s * 0.29, 0.445, P - 0.11, 0, 0.765, P - 0.11, 0.03, tone(LEAD, 0.02)), { snow: 0.9 }).scale.z = 0.32;
-    coin(g, 0, 0.545, P + 0.012, 0.078, 0.028);
+  };
+  // Rundbågad blindnisch, eller fönster med järngaller om glow är satt
+  const niche = (p, x, y, z, w, h, c, glow = 0) => {
+    const r = w / 2;
+    box(p, w + 0.034, h + 0.012, 0.018, tone(c, 0.07), x, y - 0.012, z);
+    disc(p, r + 0.017, 0.018, tone(c, 0.07), x, y + h, z, 12);
+    const glass = [box(p, w, h, 0.026, glow ? GLASS : tone(c, -0.16), x, y, z), disc(p, r, 0.026, glow ? GLASS : tone(c, -0.16), x, y + h, z, 12)];
+    if (!glow) return;
+    for (const m of glass) tag(m, { glow });
+    box(p, w + 0.06, 0.018, 0.04, tone(c, 0.05), x, y - 0.024, z);
+    for (const q of [-0.25, 0.25]) box(p, 0.009, h + r * 0.8, 0.036, IRON, x + q * w, y, z);
+    for (const q of [0.3, 0.8]) box(p, w, 0.009, 0.036, IRON, x, y + h * q, z);
+  };
+  // Järnbeslagen port med bågstenar, trappsten och lyktor
+  const strongDoor = (g, x, z, c) => {
     for (let i = 0; i < 9; i++) {
       const a = ((i + 0.5) / 9) * PI;
-      cbox(g, 0.055, 0.052, 0.035, i % 2 ? STONE_LIGHT : STONE_DARK, cos(a) * 0.125, 0.22 + sin(a) * 0.125, P + 0.008).rotation.z = a;
+      cbox(g, 0.05, 0.052, 0.03, tone(c, i % 2 ? 0.07 : -0.13), x + cos(a) * 0.12, 0.145 + sin(a) * 0.12, z + 0.006).rotation.z = a - PI / 2;
     }
-    gate(g, 0, 0.012, P + 0.012, 0.17, 0.2, STONE_DARK);
-    for (const y of [0.05, 0.1, 0.2]) {
-      box(g, 0.168, 0.02, 0.042, IRON, 0, y, P + 0.012);
-      for (const x of [-0.055, 0.055]) box(g, 0.012, 0.012, 0.048, '#8f959e', x, y + 0.004, P + 0.012);
+    for (const s of [-1, 1]) for (let k = 0; k < 2; k++) box(g, 0.05, 0.066, 0.03, tone(c, k ? -0.13 : 0.07), x + s * 0.12, 0.012 + k * 0.068, z + 0.006);
+    gate(g, x, 0.012, z + 0.008, 0.17, 0.133, tone(c, -0.13));
+    for (const y of [0.04, 0.085, 0.165]) {
+      box(g, y > 0.15 ? 0.14 : 0.168, 0.016, 0.042, IRON, x, y, z + 0.008);
+      for (const q of [-0.055, 0.055]) box(g, 0.011, 0.011, 0.048, '#8f959e', x + q, y + 0.003, z + 0.008);
     }
-    gilt(box(g, 0.036, 0.042, 0.05, COIN, 0.028, 0.128, P + 0.012));
-    box(g, 0.3, 0.028, 0.08, STONE_MID, 0, 0.012, P + 0.06);
-    for (const s of [-1, 1]) torch(g, anim, s * 0.185, 0.17, P + 0.024);
-    // Vaktkurar med spetsiga tak på var sida om porten, guldet ligger inlåst
+    gilt(box(g, 0.032, 0.038, 0.05, COIN, x + 0.028, 0.112, z + 0.008));
+    box(g, 0.32, 0.022, 0.09, tone(c, -0.1), x, 0.01, z + 0.05);
+    for (const s of [-1, 1]) lamp(g, x + s * 0.19, 0.19, z);
+  };
+  // Valvgång: en mur med n rundbågar från x1 till x2, framsidan i z
+  const arcade = (g, x1, x2, z, h, n, c, t = 0.07) => {
+    const span = (x2 - x1) / n,
+      r = span / 2 - 0.028,
+      y0 = 0.15;
+    mesh(
+      g,
+      geo(`arcade${n},${(x2 - x1).toFixed(3)},${h},${t}`, () => {
+        const pts = [[0, h], [0, y0]];
+        for (let i = 0; i < n; i++) for (let k = 0; k <= 8; k++) pts.push([(i + 0.5) * span - cos((k / 8) * PI) * r, y0 + sin((k / 8) * PI) * r]);
+        pts.push([x2 - x1, y0], [x2 - x1, h]);
+        return new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([a, b]) => new THREE.Vector2(a, b))), { depth: t, bevelEnabled: false });
+      }),
+      c,
+      x1,
+      0,
+      z - t
+    );
+    for (let i = 0; i <= n; i++) {
+      const x = x1 + i * span + (i === 0 ? 0.028 : i === n ? -0.028 : 0);
+      box(g, 0.075, 0.03, 0.08, tone(c, -0.13), x, 0.01, z - t / 2);
+      cyl(g, 0.025, 0.028, 0.1, tone(c, 0.05), x, 0.04, z - t / 2, 8);
+      box(g, 0.07, 0.026, 0.08, tone(c, 0.07), x, 0.132, z - t / 2);
+    }
+  };
+  const paving = g => {
+    yard(g, 2, 2, '#b9b4a4');
+    for (let i = 0; i < 39; i++)
+      box(g, 0.125, 0.006, 0.075, tone('#cfcabb', ((i % 4) - 2) * 0.02), ((i % 13) - 6) * 0.145 + (i > 12 && i < 26 ? 0.05 : 0), 0.013, 0.78 + ((i / 13) | 0) * 0.086).rotation.y = ((i % 5) - 2) * 0.04;
+  };
+  // Mur kring bakgården, från framkanten z1 och runt baksidan
+  const courtWall = (g, z1, c) => {
+    const d = z1 + 0.95;
     for (const s of [-1, 1]) {
-      const k = group3(g, s * 0.52, 0.012, 0.62);
-      box(k, 0.22, 0.03, 0.2, STONE_DARK);
-      box(k, 0.19, 0.33, 0.17, '#7a4a24', 0, 0.03);
-      box(k, 0.12, 0.25, 0.01, '#241811', 0, 0.03, 0.084);
-      for (const q of [-1, 1]) box(k, 0.03, 0.33, 0.03, TIMBER, q * 0.085, 0.03, 0.078);
-      box(k, 0.2, 0.03, 0.03, TIMBER, 0, 0.29, 0.08);
-      box(k, 0.23, 0.022, 0.21, TIMBER, 0, 0.36);
-      tag(cone(k, 0.175, 0.16, LEAD, 0, 0.38, 0, 4), { snow: 0.9 }).rotation.y = PI / 4;
-      gilt(ball(k, 0.02, GOLD, 0, 0.55, 0));
-      heater(k, 0, 0.335, 0.098, s < 0 ? RED : '#2f62b8', '#f6f1e2', 0, 0.62);
-      // Hillebard lutad mot kuren
-      strut(k, s * 0.14, 0, 0.12, s * 0.11, 0.45, 0.09, 0.014, WOOD_LIGHT);
-      cone(k, 0.014, 0.07, '#dbe3ec', s * 0.11, 0.45, 0.09, 4);
-      box(k, 0.055, 0.05, 0.01, '#b9c6d0', s * 0.128, 0.39, 0.092);
+      box(g, 0.06, 0.2, d, tone(c, -0.05), s * 0.94, 0, z1 - d / 2);
+      tag(box(g, 0.085, 0.025, d, tone(c, 0.05), s * 0.94, 0.2, z1 - d / 2), { snow: 0.85 });
     }
-    for (const s of [-1, 1]) bush(g, s * 0.82, 0.42, 0.06);
-    // Järnstaket mellan stenpollare mot gatan, öppet mitt för porten
-    const post = [-0.93, -0.58, -0.22, 0.22, 0.58, 0.93];
-    for (const x of post) {
-      cyl(g, 0.036, 0.046, 0.15, STONE_MID, x, 0.01, 0.93, 8);
-      tag(ball(g, 0.042, STONE_LIGHT, x, 0.18, 0.93, 1), { snow: 0.7 });
-    }
-    post.forEach((a, i) => {
-      const b = post[i + 1];
-      if (b === undefined || i === 2) return;
-      const len = b - a - 0.07,
-        n = Math.round(len / 0.05);
-      for (const y of [0.05, 0.15]) box(g, len, 0.014, 0.014, IRON, (a + b) / 2, y, 0.93);
-      for (let k = 0; k < n; k++) {
-        const x = a + 0.035 + ((k + 0.5) * len) / n;
-        box(g, 0.012, 0.18, 0.012, IRON, x, 0.012, 0.93);
-        cone(g, 0.013, 0.035, IRON, x, 0.19, 0.93, 4);
+    box(g, 1.82, 0.02, d - 0.14, '#7eae4b', 0, 0, (z1 - 1.02) / 2);
+    box(g, 1.94, 0.2, 0.06, tone(c, -0.05), 0, 0, -0.94);
+    tag(box(g, 1.965, 0.025, 0.085, tone(c, 0.05), 0, 0.2, -0.94), { snow: 0.85 });
+    ashlar(group3(g, 0, 0, -0.97, PI), -0.95, 0.95, 0.02, 0.19, 0, tone(c, -0.05));
+  };
+  const back = (g, z) => group3(g, 0, 0, z, PI);
+  const side = (g, x) => group3(g, x, 0, 0, Math.sign(x) * (PI / 2)); // lokalt x är -z på högra sidan och +z på vänstra
+
+  const treasuries = [
+    // Trappgavel mot gatan och en lägre länga med valvgång
+    g => {
+      const c = LIMESTONE[0],
+        X = -0.43,
+        F = 0.74,
+        B = -0.52;
+      courtWall(g, -0.3, c);
+      hall(g, X, 1, B, F, 0.76, c);
+      leadRoof(g, X, 0.11, 1.18, 1, 0.5, 0.76, c, true);
+      stepGable(g, X, F - 0.05, 1, 0.76, 0.5, 4, c);
+      stepGable(g, X, B + 0.05, 1, 0.76, 0.5, 4, c);
+      ashlar(g, X - 0.36, X + 0.36, 0.09, 0.7, F, c, [[X - 0.21, X + 0.21, 0, 0.3], [X - 0.42, X + 0.42, 0.38, 0.62]]);
+      box(g, 1.03, 0.024, 0.03, tone(c, 0.05), X, 0.335, F);
+      for (const x of [-0.29, 0, 0.29]) niche(g, X + x, 0.42, F, 0.09, 0.13, c, 0.6);
+      for (const [x, h] of [[-0.24, 0.1], [0.24, 0.1]]) niche(g, X + x, 0.81, F, 0.08, h, c);
+      niche(g, X, 1.17, F, 0.06, 0.05, c);
+      coin(g, X, 0.98, F + 0.008, 0.1);
+      strongDoor(g, X, F, c);
+      const b = back(g, B);
+      ashlar(b, -X - 0.36, -X + 0.36, 0.09, 0.7, 0, c, [[-X - 0.3, -X + 0.3, 0.38, 0.62]]);
+      for (const x of [-0.18, 0.18]) niche(b, -X + x, 0.42, 0, 0.08, 0.11, c, 0.5);
+      niche(b, -X, 0.88, 0, 0.08, 0.11, c);
+      const l = side(g, X - 0.5);
+      ashlar(l, B + 0.14, F - 0.14, 0.09, 0.7, 0, c, [[-0.2, 0.42, 0.38, 0.62]]);
+      for (const z of [-0.12, 0.34]) niche(l, z, 0.42, 0, 0.08, 0.11, c, 0.5);
+      // Längan: valvgång nere, små gallerfönster uppe
+      const W1 = 0.07,
+        W2 = 0.93,
+        f = 0.52,
+        m = (W1 + W2) / 2;
+      box(g, W2 - W1, 0.3, 0.62, tone(c, -0.07), m, 0, -0.01);
+      box(g, W2 - W1, 0.24, 0.82, c, m, 0.29, f - 0.41);
+      box(g, 0.05, 0.3, 0.2, c, W2 - 0.025, 0, f - 0.12);
+      arcade(g, W1, W2, f, 0.3, 4, c);
+      box(g, W2 - W1 + 0.015, 0.024, 0.85, tone(c, 0.05), m, 0.29, f - 0.41);
+      ashlar(g, W1 + 0.02, W2 - 0.02, 0.33, 0.51, f, c, [[0.17, 0.33, 0.3, 0.55], [0.42, 0.58, 0.3, 0.55], [0.67, 0.83, 0.3, 0.55]]);
+      for (const x of [0.25, 0.5, 0.75]) niche(g, x, 0.37, f, 0.07, 0.07, c, 0.6);
+      for (const x of [0.29, 0.71]) box(g, 0.13, 0.16, 0.02, '#3d2a1c', x, 0.01, 0.302);
+      leadRoof(g, m, f - 0.41, W2 - W1 - 0.03, 0.82, 0.32, 0.53, c, false);
+      const r = group3(g, W2 - 0.02, 0, f - 0.41, PI / 2);
+      stepGable(r, 0, 0, 0.82, 0.53, 0.33, 3, c, 0.07);
+      niche(r, 0, 0.56, 0.036, 0.07, 0.08, c, 0.5);
+      ashlar(side(g, W2), -0.42, 0.24, 0.05, 0.5, 0, c);
+      const w = back(g, -0.3);
+      for (const x of [-0.7, -0.35]) niche(w, x, 0.33, 0, 0.07, 0.08, c, 0.5);
+      parkTree(g, 0.62, -0.66, 0.95);
+      for (const x of [0.28, 0.38]) bush(g, x, -0.8, 0.055);
+      way(g, X, 0.88, 0.24);
+    },
+    // Spetsgavel med hörnspiror och ett runt trapptorn
+    g => {
+      const c = LIMESTONE[1],
+        X = 0.38,
+        F = 0.74,
+        B = -0.52,
+        H = 0.74,
+        rise = 0.52;
+      courtWall(g, -0.3, c);
+      hall(g, X, 1.06, B, F, H, c);
+      leadRoof(g, X, 0.11, 1.18, 1.06, rise, H, c, true);
+      for (const [z, s] of [[F - 0.05, 1], [B + 0.05, -1]]) {
+        gablet(g, 1.12, rise + 0.07, 0.1, c, H, X, z);
+        // Täckstenar längs gavelns kanter
+        for (const q of [-1, 1]) {
+          const a = Math.atan2(rise + 0.07, 0.56),
+            L = Math.hypot(rise + 0.07, 0.56);
+          for (let i = 0; i < 6; i++)
+            tag(cbox(g, L / 6 - 0.008, 0.035, 0.125, tone(c, i % 2 ? 0.07 : 0.04), X + q * 0.56 * (1 - (i + 0.5) / 6), H + ((rise + 0.07) * (i + 0.5)) / 6 + 0.012, z), { snow: 0.85 }).rotation.z = -q * a;
+          box(g, 0.12, 0.2, 0.12, c, X + q * 0.51, H - 0.02, z);
+          box(g, 0.15, 0.025, 0.15, tone(c, 0.06), X + q * 0.51, H + 0.17, z);
+          tag(cone(g, 0.085, 0.17, LEAD, X + q * 0.51, H + 0.195, z, 4), { snow: 0.9 }).rotation.y = PI / 4;
+          gilt(ball(g, 0.018, GOLD, X + q * 0.51, H + 0.37, z));
+        }
+        box(g, 0.1, 0.06, 0.13, tone(c, 0.06), X, H + rise + 0.045, z);
+        gilt(cone(g, 0.022, 0.09, GOLD, X, H + rise + 0.105, z, 6));
       }
-    });
-    for (const s of [-1, 1]) bush(g, s * 0.88, -0.86, 0.06);
-    way(g, 0, 0.88, 0.24);
+      ashlar(g, X - 0.4, X + 0.4, 0.09, 0.7, F, c, [[X - 0.21, X + 0.21, 0, 0.3], [X - 0.45, X + 0.45, 0.38, 0.62]]);
+      box(g, 1.09, 0.024, 0.03, tone(c, 0.05), X, 0.335, F);
+      for (const x of [-0.33, -0.11, 0.11, 0.33]) niche(g, X + x, 0.42, F, 0.09, 0.12, c, 0.6);
+      for (const [x, y, h] of [[-0.27, 0.8, 0.09], [0.27, 0.8, 0.09], [0, 1.1, 0.06]]) niche(g, X + x, y, F, 0.075, h, c);
+      coin(g, X, 0.93, F + 0.008, 0.105);
+      strongDoor(g, X, F, c);
+      const b = back(g, B);
+      ashlar(b, -X - 0.4, -X + 0.4, 0.09, 0.7, 0, c, [[-X - 0.3, -X + 0.3, 0.38, 0.62]]);
+      for (const x of [-0.2, 0.2]) niche(b, -X + x, 0.42, 0, 0.08, 0.11, c, 0.5);
+      niche(b, -X, 0.86, 0, 0.08, 0.11, c);
+      const r = side(g, X + 0.53);
+      ashlar(r, -F + 0.14, -B - 0.14, 0.09, 0.7, 0, c, [[-0.42, 0.2, 0.38, 0.62]]);
+      for (const z of [-0.34, 0.12]) niche(r, z, 0.42, 0, 0.08, 0.11, c, 0.5);
+      // Trapptornet
+      const tx = -0.31,
+        tz = 0.46;
+      cyl(g, 0.225, 0.235, 0.07, tone(c, -0.17), tx, 0, tz, 14);
+      cyl(g, 0.195, 0.205, 0.95, c, tx, 0.03, tz, 14);
+      ringStones(g, tx, tz, () => 0.196, 0.1, 0.84, 9, 9, c, (a, k) => cos(a) < -0.55);
+      cyl(g, 0.225, 0.2, 0.05, tone(c, 0.06), tx, 0.96, tz, 14);
+      tag(cone(g, 0.265, 0.4, LEAD, tx, 1.01, tz, 14), { snow: 0.9 });
+      for (let i = 0; i < 7; i++) {
+        const a = (i / 7) * PI * 2 + 0.2;
+        strut(g, tx + sin(a) * 0.262, 1.022, tz + cos(a) * 0.262, tx, 1.405, tz, 0.014, tone(LEAD, 0.07));
+      }
+      gilt(ball(g, 0.03, GOLD, tx, 1.42, tz));
+      gilt(cone(g, 0.012, 0.08, GOLD, tx, 1.44, tz, 6));
+      for (const [a, y] of [[-0.45, 0.24], [0.1, 0.46], [-0.7, 0.68]]) niche(group3(g, tx + sin(a) * 0.197, 0, tz + cos(a) * 0.197, a), 0, y, 0, 0.045, 0.09, c, 0.6);
+      // Lågt sidohus med stenmur mot gatan
+      const wx = -0.68;
+      hall(g, wx, 0.5, -0.3, 0.5, 0.4, c, [-1]);
+      leadRoof(g, wx, 0.1, 0.82, 0.5, 0.24, 0.4, c, true);
+      gablet(g, 0.49, 0.235, 0.05, c, 0.4, wx, 0.475);
+      gablet(g, 0.49, 0.235, 0.05, c, 0.4, wx, -0.275);
+      niche(g, wx - 0.06, 0.17, 0.5, 0.075, 0.09, c, 0.6);
+      const l = side(g, wx - 0.25);
+      ashlar(l, -0.18, 0.38, 0.09, 0.36, 0, c, [[0.02, 0.18, 0.14, 0.32]]);
+      niche(l, 0.1, 0.17, 0, 0.07, 0.08, c, 0.5);
+      parkTree(g, -0.62, -0.64, 0.95);
+      for (const x of [-0.3, -0.18]) bush(g, x, -0.8, 0.055);
+      way(g, X, 0.88, 0.24);
+    },
+    // Långsidan mot gatan: valvgång på var sida om en hög mittgavel
+    g => {
+      const c = LIMESTONE[2],
+        F = 0.68,
+        B = -0.24,
+        H = 0.64,
+        Z = (F + B) / 2,
+        D = F - B;
+      courtWall(g, B, c);
+      box(g, 1.9, 0.07, D - 0.16, tone(c, -0.17), 0, 0, Z - 0.09);
+      box(g, 1.86, 0.32, D - 0.2, tone(c, -0.07), 0, 0, Z - 0.1);
+      box(g, 1.86, H - 0.3, D, c, 0, 0.3, Z);
+      for (const s of [-1, 1]) {
+        box(g, 0.05, 0.31, 0.22, c, s * 0.905, 0, F - 0.13);
+        arcade(g, s < 0 ? -0.93 : 0.3, s < 0 ? -0.3 : 0.93, F, 0.31, 3, c);
+        ashlar(g, s < 0 ? -0.92 : 0.32, s < 0 ? -0.32 : 0.92, 0.35, 0.61, F, c, [-0.5, -0.29, 0.29, 0.5].map((_, i) => [s * 0.62 + (i % 2 ? 0.17 : -0.17) - 0.08, s * 0.62 + (i % 2 ? 0.17 : -0.17) + 0.08, 0.38, 0.58]));
+        for (const x of [-0.17, 0.17]) niche(g, s * 0.62 + x, 0.41, F, 0.085, 0.09, c, 0.6);
+        box(g, 0.14, 0.17, 0.02, '#3d2a1c', s * 0.62, 0.01, F - 0.196);
+        const p = group3(g, s * 0.895, 0, Z, (s * PI) / 2);
+        stepGable(p, 0, 0, D, H, 0.44, 4, c, 0.075);
+        niche(p, 0, 0.72, 0.038, 0.08, 0.1, c, 0.5);
+        const e = side(g, s * 0.93);
+        ashlar(e, s < 0 ? B + 0.05 : -F + 0.05, s < 0 ? F - 0.05 : -B - 0.05, 0.09, 0.6, 0, c, [[s * -Z - 0.09, s * -Z + 0.09, 0.32, 0.56]]);
+        niche(e, s * -Z, 0.36, 0, 0.08, 0.11, c, 0.5);
+      }
+      box(g, 1.88, 0.024, D + 0.02, tone(c, 0.05), 0, 0.3, Z);
+      box(g, 1.88, 0.024, D + 0.03, tone(c, 0.05), 0, H - 0.024, Z);
+      leadRoof(g, 0, Z, 1.75, D, 0.44, H, c, false);
+      // Mittgaveln
+      const f = 0.76;
+      hall(g, 0, 0.6, 0.3, f, 0.8, c);
+      stepGable(g, 0, f - 0.045, 0.6, 0.8, 0.36, 3, c, 0.09);
+      leadRoof(g, 0, 0.46, 0.44, 0.6, 0.26, 0.8, c, true);
+      ashlar(g, -0.17, 0.17, 0.3, 0.74, f, c, [[-0.2, 0.2, 0.38, 0.62]]);
+      box(g, 0.63, 0.024, 0.03, tone(c, 0.05), 0, 0.335, f);
+      for (const x of [-0.12, 0.12]) niche(g, x, 0.42, f, 0.09, 0.13, c, 0.6);
+      coin(g, 0, 0.9, f + 0.008, 0.095);
+      strongDoor(g, 0, f, c);
+      const b = back(g, B);
+      ashlar(b, -0.88, 0.88, 0.09, 0.6, 0, c, [[-0.7, -0.5, 0.3, 0.58], [-0.3, -0.1, 0.3, 0.58], [0.1, 0.3, 0.3, 0.58], [0.5, 0.7, 0.3, 0.58]]);
+      for (const x of [-0.6, -0.2, 0.2, 0.6]) niche(b, x, 0.36, 0, 0.08, 0.11, c, 0.5);
+      for (const s of [-1, 1]) parkTree(g, s * 0.6, -0.62, 0.9);
+      for (const x of [-0.12, 0, 0.12]) bush(g, x, -0.82, 0.055);
+      way(g, 0, 0.88, 0.24);
+    }
+  ];
+  VARIANTS.treasury = treasuries.length;
+  MODELS.treasury = (g, anim, mask, v = 0) => {
+    paving(g);
+    treasuries[v % treasuries.length](g);
   };
 
   /* ---------- Kasern (2×2) ----------
@@ -689,7 +856,7 @@
     way(g, -0.08, 0.46, 0.18);
   };
 
-  Object.assign(HEIGHT, { tower: 2.0, saltcellar: 0.95, treasury: 1.8, barracks: 1.2, market: 0.75 });
+  Object.assign(HEIGHT, { tower: 2.0, saltcellar: 0.95, treasury: 1.35, barracks: 1.2, market: 0.75 });
   for (const type of ['tower', 'saltcellar', 'treasury', 'barracks', 'market']) {
     BUILD_LOOK[type] = { ownGround: true };
     TURNED_SOURCES.add(type);
