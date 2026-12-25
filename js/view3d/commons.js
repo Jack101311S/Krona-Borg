@@ -1,5 +1,5 @@
 'use strict';
-// 3D: brunn, park och trämur. Brunnen känns igen på den långa svängeln med guldtuppen, parken på flätstaketet med rosenbågen
+// 3D: brunn, park och trämur. Brunnen känns igen på den gotiska pelaren med blå spira, parken på flätstaketet med rosenbågen
 // och trämuren på de ljusa spetsarna och de knuttimrade hörnen. Måtten är i rutor och brunnen och parken ritar sin egen mark.
 {
   const { cos, sin, PI } = Math;
@@ -9,15 +9,6 @@
     LEAF = '#4f9a35',
     EARTH = '#5a3d24',
     WICKER = '#a07a48';
-  // Laggkärl med järnband och handtag. full visar vattnet
-  const bucket = (g, x, y, z, s = 1, full = true) => {
-    const b = group3(g, x, y, z);
-    b.scale.setScalar(s);
-    cyl(b, 0.042, 0.034, 0.066, WOOD_LIGHT, 0, 0, 0, 8);
-    cyl(b, 0.043, 0.041, 0.01, IRON, 0, 0.042, 0, 8);
-    cyl(b, 0.035, 0.035, 0.004, full ? WATER : '#4a2a12', 0, 0.065, 0, 8);
-    for (const q of [-1, 1]) strut(b, q * 0.04, 0.06, 0, 0, 0.115, 0, 0.008, IRON);
-  };
   // Liten kantig blomma, lättare än en kula
   const bloom = (g, r, c, x, y, z) => mesh(g, geo(`bloom${r}`, () => new THREE.OctahedronGeometry(r)), c, x, y, z);
   const tuft = (g, x, z, h = 0.05) => {
@@ -30,11 +21,12 @@
   };
 
   /* ---------- Brunn (1×1) ----------
-     Stadens prydnadsbrunn: åttkantigt stenkar med målade sköldar på ett trappsteg, snidad stolpe med krona, målad svängel
-     och ett rosenklätt hörn. Karet står mitt i rutan, för dit går de som släcker eld. */
+     Torgbrunn som i Östersjöns handelsstäder: åttkantigt stenkar med målade sköldar kring en gotisk pelare med spira, där vattnet rinner
+     ur fyra lejonmasker. Karet står mitt i rutan, för dit går de som släcker eld. Inga stänger eller kedjor: då liknar den en kran. */
   MODELS.well = g => {
     const BLUE = '#2f62b8',
       CREAM = '#f6f1e2',
+      JET = '#c9ecfa',
       gilt = m => tag(m, { snow: 0, glow: 0.2 });
     // Åttkant med en plan sida mot +z
     const octa = (top, base, h, c, y) => {
@@ -42,7 +34,7 @@
       m.rotation.y = PI / 8;
       return m;
     };
-    // Stenlagd plats i mönster: ljus kant, mörk ring och en stjärna av ljusa plattor
+    // Stenlagd plats: ljus kant och en ring av röda och ljusa plattor
     box(g, 1, 0.012, 1, '#a9a596');
     for (let i = 0; i < 9; i++)
       for (const s of [-1, 1]) {
@@ -53,130 +45,106 @@
     cyl(g, 0.385, 0.385, 0.006, '#8b8d88', 0, 0.012, 0, 16);
     for (let i = 0; i < 16; i++) {
       const a = (i * PI) / 8;
-      box(g, 0.085, 0.006, 0.1, i % 2 ? '#c9705a' : '#e6e0cf', sin(a) * 0.325, 0.017, cos(a) * 0.325).rotation.y = a;
+      box(g, 0.1, 0.006, 0.08, i % 2 ? '#c9705a' : '#e6e0cf', sin(a) * 0.338, 0.017, cos(a) * 0.338).rotation.y = a;
     }
-    // Trappsteget och karet med list upptill och nedtill
-    tag(octa(0.272, 0.28, 0.026, STONE_MID, 0.012), { snow: 0.85 });
-    octa(0.222, 0.228, 0.024, STONE_LIGHT, 0.038);
-    const wall = lathe(g, [[0.196, 0], [0.196, 0.13], [0.128, 0.13], [0.122, 0.02]], STONE, 0, 0.06, 0, 8);
-    wall.rotation.y = PI / 8;
-    const rim = lathe(g, [[0.196, 0], [0.222, 0.012], [0.222, 0.034], [0.124, 0.034], [0.124, 0]], STONE_LIGHT, 0, 0.185, 0, 8);
-    rim.rotation.y = PI / 8;
-    tag(rim, { snow: 0.7 });
-    octa(0.123, 0.123, 0.01, '#2f7fae', 0.125);
-    // Varje sida: en nisch med spetsbåge och en målad sköld. Hörnen har smala kolonner med förgyllda knoppar.
+    // Trappsteg och kar
+    tag(octa(0.302, 0.31, 0.024, STONE_MID, 0.012), { snow: 0.85 });
+    const ring = (points, c, y) => {
+      const m = lathe(g, points, c, 0, y, 0, 8);
+      m.rotation.y = PI / 8;
+      return m;
+    };
+    ring([[0.268, 0], [0.252, 0.022], [0.244, 0.022], [0.244, 0.12], [0.2, 0.12], [0.2, 0.02]], STONE, 0.036);
+    tag(ring([[0.244, 0], [0.268, 0.012], [0.268, 0.032], [0.198, 0.032], [0.198, 0]], STONE_LIGHT, 0.15), { snow: 0.7 });
+    octa(0.2, 0.2, 0.01, WATER, 0.138);
+    // Varje sida: en nisch med målad sköld. Hörnen har smala kolonner.
     for (let i = 0; i < 8; i++) {
       const p = group3(g, 0, 0, 0, (i * PI) / 4),
-        z = 0.181;
-      box(p, 0.108, 0.085, 0.01, STONE_DARK, 0, 0.068, z);
-      gablet(p, 0.108, 0.028, 0.01, STONE_DARK, 0.153, 0, z);
+        z = 0.226;
+      box(p, 0.142, 0.078, 0.01, STONE_DARK, 0, 0.064, z);
       const shield = mesh(
         p,
         geo('wellshield', () => {
-          const s = new THREE.Shape([[0, -0.042], [0.034, -0.012], [0.034, 0.034], [-0.034, 0.034], [-0.034, -0.012]].map(([a, b]) => new THREE.Vector2(a, b)));
+          const s = new THREE.Shape([[0, -0.04], [0.034, -0.012], [0.034, 0.032], [-0.034, 0.032], [-0.034, -0.012]].map(([a, b]) => new THREE.Vector2(a, b)));
           return new THREE.ExtrudeGeometry(s, { depth: 0.012, bevelEnabled: false });
         }),
         i % 2 ? BLUE : RED,
         0,
-        0.12,
+        0.107,
         z + 0.004
       );
       tag(shield, { snow: 0 });
-      if (i % 2) for (const y of [0.132, 0.106]) gilt(cbox(p, y > 0.12 ? 0.066 : 0.05, 0.011, 0.004, GOLD, 0, y, z + 0.018));
+      if (i % 2) for (const y of [0.119, 0.093]) gilt(cbox(p, y > 0.11 ? 0.066 : 0.05, 0.011, 0.004, GOLD, 0, y, z + 0.018));
       else {
-        gilt(cbox(p, 0.013, 0.064, 0.004, GOLD, 0, 0.123, z + 0.018));
-        gilt(cbox(p, 0.06, 0.013, 0.004, GOLD, 0, 0.132, z + 0.018));
+        gilt(cbox(p, 0.013, 0.062, 0.004, GOLD, 0, 0.109, z + 0.018));
+        gilt(cbox(p, 0.06, 0.013, 0.004, GOLD, 0, 0.118, z + 0.018));
       }
-      const c = group3(g, 0, 0, 0, ((i + 0.5) * PI) / 4);
-      cyl(c, 0.014, 0.017, 0.125, STONE_LIGHT, 0, 0.06, 0.197, 6);
-      gilt(bloom(c, 0.021, GOLD, 0, 0.232, 0.205));
+      cyl(group3(g, 0, 0, 0, ((i + 0.5) * PI) / 4), 0.014, 0.017, 0.1, STONE_LIGHT, 0, 0.055, 0.246, 6);
     }
-    // Stolpen på en huggen sockel, målad i band som en majstång och krönt med en förgylld krona
-    const P = -0.28;
-    {
-      const s = group3(g, P, 0, P, PI / 4);
-      box(s, 0.17, 0.035, 0.17, STONE_MID, 0, 0.012);
-      box(s, 0.135, 0.1, 0.135, STONE_LIGHT, 0, 0.047);
-      tag(box(s, 0.155, 0.02, 0.155, STONE_MID, 0, 0.147), { snow: 0.8 });
-      for (let k = 0; k < 4; k++) gilt(cbox(group3(s, 0, 0, 0, (k * PI) / 2), 0.04, 0.04, 0.006, GOLD, 0, 0.097, 0.069)).rotation.z = PI / 4;
-      cyl(s, 0.036, 0.042, 0.39, BARK[0], 0, 0.165, 0, 8);
-      for (let k = 0; k < 4; k++) cyl(s, 0.043, 0.044, 0.028, k % 2 ? CREAM : RED, 0, 0.25 + k * 0.064, 0, 8);
-      gilt(cyl(s, 0.052, 0.044, 0.024, GOLD, 0, 0.535, 0, 8));
-      // Klykan: två snidade skänklar kring svängeln, med en bult emellan
-      for (const q of [-1, 1]) {
-        strut(s, q * 0.024, 0.55, 0, q * 0.052, 0.73, 0, 0.032, BARK[0]);
-        gilt(ball(s, 0.024, GOLD, q * 0.054, 0.75, 0));
+    // Pelarens fot med lejonmasker och vattenstrålar
+    octa(0.082, 0.095, 0.05, STONE_MID, 0.13);
+    octa(0.07, 0.074, 0.14, STONE_LIGHT, 0.18);
+    tag(octa(0.098, 0.074, 0.035, STONE_MID, 0.32), { snow: 0.8 });
+    for (let k = 0; k < 4; k++) {
+      const p = group3(g, 0, 0, 0, (k * PI) / 2 + PI / 4);
+      gilt(disc(p, 0.03, 0.016, GOLD, 0, 0.265, 0.07, 8));
+      gilt(ball(p, 0.015, '#ffdc7a', 0, 0.262, 0.082));
+      const arc = [[0.088, 0.258], [0.122, 0.245], [0.146, 0.205], [0.156, 0.148]];
+      for (let i = 0; i < 3; i++) tag(strut(p, 0, arc[i][1], arc[i][0], 0, arc[i + 1][1], arc[i + 1][0], 0.013, JET), { snow: 0 });
+      tag(cyl(p, 0.03, 0.03, 0.004, JET, 0, 0.147, 0.158, 7), { snow: 0 });
+    }
+    // Gotiska våningen: fyra nischer med figurer under blå gavlar, och fyra småspiror i hörnen
+    box(g, 0.075, 0.2, 0.075, STONE_MID, 0, 0.355);
+    const robes = [RED, BLUE, '#2e7d4f', '#8a63c8'];
+    for (let k = 0; k < 4; k++) {
+      const p = group3(g, 0, 0, 0, (k * PI) / 2);
+      cone(p, 0.026, 0.1, robes[k], 0, 0.355, 0.058, 6);
+      ball(p, 0.018, '#f0d2ad', 0, 0.468, 0.058);
+      gilt(cyl(p, 0.017, 0.014, 0.012, GOLD, 0, 0.48, 0.058, 6));
+      box(p, 0.116, 0.022, 0.03, STONE_LIGHT, 0, 0.525, 0.062);
+      gablet(p, 0.116, 0.085, 0.03, BLUE, 0.547, 0, 0.062);
+      for (const s of [-1, 1]) tag(strut(p, s * 0.062, 0.545, 0.064, 0, 0.638, 0.064, 0.014, STONE_LIGHT), { snow: 0.7 });
+      gilt(bloom(p, 0.017, GOLD, 0, 0.652, 0.064));
+      const q = group3(g, 0, 0, 0, (k * PI) / 2 + PI / 4);
+      cyl(q, 0.012, 0.014, 0.25, STONE_LIGHT, 0, 0.35, 0.094, 6);
+      tag(cone(q, 0.021, 0.095, STONE_MID, 0, 0.6, 0.094, 6), { snow: 0.6 });
+      gilt(bloom(q, 0.014, GOLD, 0, 0.704, 0.094));
+    }
+    // Övre våningen och spiran med förgyllda bladknoppar och en vindflöjel
+    octa(0.05, 0.056, 0.17, STONE_LIGHT, 0.555);
+    for (const [x, z] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) box(g, x ? 0.012 : 0.018, 0.05, x ? 0.018 : 0.012, DARKGLASS, x * 0.047, 0.65, z * 0.047);
+    tag(octa(0.068, 0.054, 0.024, STONE_MID, 0.72), { snow: 0.8 });
+    const spire = cone(g, 0.056, 0.27, BLUE, 0, 0.744, 0, 8);
+    spire.rotation.y = PI / 8;
+    tag(spire, { snow: 0.5 });
+    for (let k = 0; k < 4; k++)
+      for (let i = 0; i < 3; i++) {
+        const a = (k * PI) / 2 + PI / 4,
+          r = 0.05 - i * 0.0145;
+        gilt(bloom(g, 0.012, GOLD, sin(a) * r, 0.775 + i * 0.07, cos(a) * r));
       }
-      strut(s, -0.07, 0.65, 0, 0.07, 0.65, 0, 0.016, IRON);
+    gilt(ball(g, 0.018, GOLD, 0, 1.015, 0));
+    gilt(cyl(g, 0.006, 0.008, 0.085, GOLD, 0, 1.02, 0, 5));
+    gilt(box(g, 0.075, 0.04, 0.006, GOLD, 0.038, 1.056, 0)); // vindflöjel
+    gilt(bloom(g, 0.013, GOLD, 0, 1.112, 0));
+    // Duvor på karets kant
+    for (const [a, turn] of [[0.5, 0.4], [2.75, 2.6], [3.2, -1.2]]) {
+      const d = group3(g, sin(a) * 0.232, 0.182, cos(a) * 0.232, turn);
+      ball(d, 0.02, CREAM, 0, 0.017, 0).scale.set(1.35, 0.85, 0.85);
+      ball(d, 0.011, '#dfe3e8', 0.02, 0.036, 0);
+      box(d, 0.026, 0.005, 0.014, '#b9c0c8', -0.03, 0.014);
     }
-    // Svängeln från motvikten bak i hörnet till spetsen rakt över karet
-    const at = t => [-0.45 * (1 - t), 0.44 + 0.55 * t, -0.45 * (1 - t)];
-    strut(g, ...at(0.02), ...at(0.5), 0.044, BARK[1]);
-    strut(g, ...at(0.45), ...at(1), 0.032, BARK[1]);
-    for (let k = 0; k < 5; k++) strut(g, ...at(0.5 + k * 0.095), ...at(0.535 + k * 0.095), 0.039, k % 2 ? CREAM : RED);
-    gilt(strut(g, ...at(0.2), ...at(0.24), 0.054, GOLD));
-    // Motvikten: ett klot av huggen sten i järnband
-    tag(ball(g, 0.062, STONE_LIGHT, -0.428, 0.415, -0.428, 1), { snow: 0.8 });
-    const band = mesh(g, geo('wellband', () => new THREE.TorusGeometry(0.061, 0.008, 4, 10)), IRON, -0.428, 0.415, -0.428);
-    band.rotation.y = PI / 4;
-    // Förgylld tupp på spetsen
-    {
-      const c = group3(g, 0.004, 0.99, 0.004, -PI / 4);
-      gilt(cyl(c, 0.006, 0.008, 0.045, GOLD, 0, 0, 0, 5));
-      gilt(ball(c, 0.026, GOLD, 0, 0.062, 0)).scale.set(1.25, 0.85, 0.6);
-      gilt(strut(c, 0.018, 0.066, 0, 0.034, 0.1, 0, 0.018, GOLD));
-      gilt(strut(c, -0.02, 0.064, 0, -0.05, 0.108, 0, 0.02, GOLD));
-      tag(box(c, 0.02, 0.014, 0.007, RED, 0.034, 0.106), { snow: 0 });
-      gilt(cone(c, 0.007, 0.02, GOLD, 0.052, 0.09, 0, 4)).rotation.z = -PI / 2;
-    }
-    // Kedjan och ämbaret med förgyllda band
-    for (let k = 0; k < 11; k++) box(g, k % 2 ? 0.006 : 0.017, 0.052, k % 2 ? 0.017 : 0.006, IRON, 0, 0.4 + k * 0.0525);
-    bucket(g, 0, 0.29, 0, 1.05);
-    gilt(cyl(g, 0.0465, 0.0455, 0.01, GOLD, 0, 0.3, 0, 8));
-    // Ho av huggen sten med blomrankor i relief
-    const h = group3(g, 0, 0.012, 0.405);
-    for (const x of [-0.13, 0.13]) box(h, 0.05, 0.022, 0.11, STONE_DARK, x);
-    box(h, 0.36, 0.025, 0.115, STONE_MID, 0, 0.022);
-    for (const q of [-1, 1]) {
-      tag(box(h, 0.38, 0.062, 0.022, STONE_LIGHT, 0, 0.034, q * 0.052), { snow: 0.6 });
-      tag(box(h, 0.024, 0.062, 0.1, STONE_LIGHT, q * 0.178, 0.034), { snow: 0.6 });
-    }
-    box(h, 0.34, 0.008, 0.086, WATER, 0, 0.078);
-    for (let i = 0; i < 5; i++) gilt(cbox(h, 0.024, 0.024, 0.006, i % 2 ? GOLD : '#d9a93a', -0.13 + i * 0.065, 0.066, 0.064)).rotation.z = PI / 4;
-    // Blomsterurnor i framhörnen
+    // Blomsterurnor framtill, klippta buskar baktill
     const flowers = [[RED, CREAM], ['#e88fb0', '#f6d33a']];
     for (const s of [-1, 1]) {
-      const u = group3(g, s * 0.39, 0.018, 0.36);
+      const u = group3(g, s * 0.405, 0.018, 0.405);
       lathe(u, [[0.045, 0], [0.028, 0.025], [0.058, 0.075], [0.066, 0.09], [0.05, 0.09]], STONE_LIGHT, 0, 0, 0, 8);
       tag(ball(u, 0.056, LEAF, 0, 0.11, 0), { snow: 0.6 });
       for (let i = 0; i < 8; i++) tag(bloom(u, 0.022, flowers[s > 0 ? 1 : 0][i % 2], sin(i * 0.785) * 0.046, 0.125 + (i % 2) * 0.022, cos(i * 0.785) * 0.046), { snow: 0.3 });
-    }
-    // Rosor som klättrar på sockeln och stolpen, och en klippt buske i det fria hörnet
-    for (let i = 0; i < 7; i++) {
-      const a = i * 2.2,
-        y = 0.05 + i * 0.055,
-        r = i < 2 ? 0.1 : 0.04;
-      tag(ball(g, 0.036 - i * 0.002, tone(LEAF, (i % 3) * 0.03 - 0.03), P + sin(a) * r, y, P + cos(a) * r), { snow: 0.6 });
-      tag(bloom(g, 0.021, i % 3 === 1 ? CREAM : '#d8436a', P + sin(a) * (r + 0.02), y + 0.016, P + cos(a) * (r + 0.02)), { snow: 0.3 });
-    }
-    {
-      const b = group3(g, 0.39, 0.018, -0.38);
+      const b = group3(g, s * 0.41, 0.018, -0.41);
       box(b, 0.11, 0.05, 0.11, STONE_LIGHT);
       cyl(b, 0.012, 0.012, 0.07, WOOD, 0, 0.05, 0, 5);
-      tag(ball(b, 0.068, LEAF, 0, 0.16, 0, 1), { snow: 0.7 });
-      tag(ball(b, 0.038, tone(LEAF, 0.05), 0, 0.245, 0), { snow: 0.7 });
-    }
-    // Två änder som letar efter spill
-    for (const [x, z, r, c] of [
-      [0.37, -0.08, 2.2, '#f6f1e2'],
-      [0.4, 0.08, -0.6, '#a8713d']
-    ]) {
-      const d = group3(g, x, 0.02, z, r);
-      ball(d, 0.03, c, 0, 0.028, 0).scale.set(1.35, 0.85, 0.9);
-      cone(d, 0.014, 0.035, c, -0.042, 0.026, 0, 4).rotation.z = 0.9;
-      box(d, 0.014, 0.034, 0.014, c, 0.034, 0.034);
-      ball(d, 0.016, c === '#a8713d' ? '#2e7d4f' : c, 0.036, 0.072, 0);
-      box(d, 0.02, 0.007, 0.013, '#f0a030', 0.056, 0.066);
+      tag(ball(b, 0.066, LEAF, 0, 0.155, 0, 1), { snow: 0.7 });
     }
   };
 
