@@ -36,6 +36,7 @@ const THREE_DIR = process.env.THREE_DIR || '';
         const kinds = VARIANTS[type] || 1;
         const [w, d] = BUILD_DEFS[type].size || [1, 1];
         ok(!HOME_TYPES[type] || kinds === 4, `${type} ska ha fyra utseenden`);
+        ok(type !== 'treasury' || kinds === 3, 'skattkammaren ska ha tre utseenden');
         for (let v = 0; v < kinds; v++) {
           const box = new THREE.Box3().setFromObject(makeBuilding(type, 0, v));
           ok(box.min.x > -w / 2 - 0.02 && box.max.x < w / 2 + 0.02 && box.min.z > -d / 2 - 0.02 && box.max.z < d / 2 + 0.02, `${type} ${v} sticker ut över tomten`);
