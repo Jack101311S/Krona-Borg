@@ -425,6 +425,63 @@
     tag(box(g, 1.965, 0.025, 0.085, tone(c, 0.05), 0, 0.2, -0.94), { snow: 0.85 });
     ashlar(group3(g, 0, 0, -0.97, PI), -0.95, 0.95, 0.02, 0.19, 0, tone(c, -0.05));
   };
+  // Takkupa med gallerfönster och eget blytak, framsidan mot +z. y är där den möter takets sluttning.
+  const dormer = (g, x, y, z, ry, c, k = 1) => {
+    const p = group3(g, x, y, z, ry);
+    p.scale.setScalar(k);
+    box(p, 0.16, 0.14, 0.24, c, 0, -0.02, -0.12);
+    gablet(p, 0.16, 0.09, 0.24, c, 0.12, 0, -0.12);
+    for (const s of [-1, 1]) tag(cbox(p, 0.135, 0.018, 0.28, tone(LEAD, s * 0.02), s * 0.05, 0.17, -0.12), { snow: 0.92 }).rotation.z = -s * 0.844;
+    niche(p, 0, 0.025, 0, 0.066, 0.05, c, 0.6);
+    gilt(ball(p, 0.017, GOLD, 0, 0.232, 0.012));
+  };
+  // Rad av små konsoler under en list
+  const corbels = (p, x1, x2, y, z, n, c) => {
+    for (let i = 0; i < n; i++) box(p, 0.03, 0.036, 0.03, tone(c, i % 2 ? 0.05 : -0.07), x1 + ((i + 0.5) * (x2 - x1)) / n, y, z + 0.01);
+  };
+  // Ankarslut: korslagda järn som håller bjälklagen i muren
+  const anchor = (p, x, y, z) => {
+    for (const s of [-1, 1]) cbox(p, 0.013, 0.085, 0.016 + s * 0.001, IRON, x, y, z + 0.008).rotation.z = s * 0.7;
+  };
+  // Blindnisch med en målad sköld
+  const shieldNiche = (g, x, y, z, w, h, c, color, mark, kind) => {
+    niche(g, x, y, z, w, h, c);
+    heater(g, x, y + h * 0.5 + 0.022, z + 0.01, color, mark, kind, 0.52);
+  };
+  const vane = (g, x, y, z) => {
+    cyl(g, 0.007, 0.009, 0.15, IRON, x, y, z, 5);
+    gilt(ball(g, 0.018, GOLD, x, y + 0.05, z));
+    gilt(cbox(g, 0.09, 0.042, 0.008, GOLD, x + 0.045, y + 0.12, z));
+    gilt(cone(g, 0.012, 0.04, GOLD, x, y + 0.15, z, 4));
+  };
+  // Låga stenpollare med järnkedja mot gatan
+  const chain = (g, xs, c) => {
+    const z = 0.95;
+    xs.forEach((x, i) => {
+      cyl(g, 0.022, 0.03, 0.09, tone(c, -0.08), x, 0.01, z, 6);
+      tag(ball(g, 0.026, tone(c, 0.05), x, 0.112, z), { snow: 0.7 });
+      const b = xs[i + 1];
+      if (b === undefined) return;
+      const m = (x + b) / 2;
+      strut(g, x, 0.085, z, m, 0.05, z, 0.011, IRON);
+      strut(g, m, 0.05, z, b, 0.085, z, 0.011, IRON);
+    });
+  };
+  // Bakdörr med trappsten, bänk och örtsängar på gården. x och z är dörrens plats i gårdens egna mått.
+  const court = (g, x, z, c, beds) => {
+    const p = group3(g, x, 0, z, PI);
+    box(p, 0.17, 0.15, 0.02, tone(c, -0.13), 0, 0.02, 0.005);
+    disc(p, 0.085, 0.02, tone(c, -0.13), 0, 0.17, 0.005, 12);
+    box(p, 0.125, 0.145, 0.03, BEAM, 0, 0.02, 0.005);
+    disc(p, 0.0625, 0.03, BEAM, 0, 0.165, 0.005, 12);
+    for (const y of [0.05, 0.13]) box(p, 0.12, 0.014, 0.036, IRON, 0, y, 0.005);
+    box(p, 0.22, 0.03, 0.09, tone(c, -0.08), 0, 0, 0.055);
+    for (const b of beds) {
+      box(g, 0.22, 0.035, 0.12, tone(c, -0.1), b, 0.01, z - 0.1);
+      box(g, 0.19, 0.04, 0.09, '#5b3d24', b, 0.01, z - 0.1);
+      for (let i = 0; i < 4; i++) tag(box(g, 0.034, 0.03, 0.05, ['#5f9f3a', '#8a63b5', '#5f9f3a', '#e8c23f'][i], b - 0.066 + i * 0.044, 0.045, z - 0.1), { snow: 0.6 });
+    }
+  };
   const back = (g, z) => group3(g, 0, 0, z, PI);
   const side = (g, x) => group3(g, x, 0, 0, Math.sign(x) * (PI / 2)); // lokalt x är -z på högra sidan och +z på vänstra
 
@@ -443,12 +500,19 @@
       ashlar(g, X - 0.36, X + 0.36, 0.09, 0.7, F, c, [[X - 0.21, X + 0.21, 0, 0.3], [X - 0.42, X + 0.42, 0.38, 0.62]]);
       box(g, 1.03, 0.024, 0.03, tone(c, 0.05), X, 0.335, F);
       for (const x of [-0.29, 0, 0.29]) niche(g, X + x, 0.42, F, 0.09, 0.13, c, 0.6);
-      for (const [x, h] of [[-0.24, 0.1], [0.24, 0.1]]) niche(g, X + x, 0.81, F, 0.08, h, c);
+      for (const s of [-1, 1]) shieldNiche(g, X + s * 0.24, 0.81, F, 0.085, 0.1, c, s < 0 ? RED : '#2f62b8', '#f2c14e', s < 0 ? 2 : 0);
+      corbels(g, X - 0.4, X + 0.4, 0.698, F, 9, c);
+      for (const x of [-0.145, 0.145]) banner(g, X + x, 0.63, F + 0.004, RED);
+      for (const s of [-1, 1]) anchor(g, X + s * 0.38, 0.27, F);
+      vane(g, X, 1.385, F - 0.05);
+      for (const z of [-0.12, 0.34]) dormer(g, X - 0.37, 0.89, z, -PI / 2, c);
+      chain(g, [0.13, 0.4, 0.67, 0.93], c);
+      court(g, X, B, c, [-0.7, -0.16]);
       niche(g, X, 1.17, F, 0.06, 0.05, c);
       coin(g, X, 0.98, F + 0.008, 0.1);
       strongDoor(g, X, F, c);
       const b = back(g, B);
-      ashlar(b, -X - 0.36, -X + 0.36, 0.09, 0.7, 0, c, [[-X - 0.3, -X + 0.3, 0.38, 0.62]]);
+      ashlar(b, -X - 0.36, -X + 0.36, 0.09, 0.7, 0, c, [[-X - 0.3, -X + 0.3, 0.38, 0.62], [-X - 0.12, -X + 0.12, 0, 0.26]]);
       for (const x of [-0.18, 0.18]) niche(b, -X + x, 0.42, 0, 0.08, 0.11, c, 0.5);
       niche(b, -X, 0.88, 0, 0.08, 0.11, c);
       const l = side(g, X - 0.5);
@@ -467,6 +531,9 @@
       ashlar(g, W1 + 0.02, W2 - 0.02, 0.33, 0.51, f, c, [[0.17, 0.33, 0.3, 0.55], [0.42, 0.58, 0.3, 0.55], [0.67, 0.83, 0.3, 0.55]]);
       for (const x of [0.25, 0.5, 0.75]) niche(g, x, 0.37, f, 0.07, 0.07, c, 0.6);
       for (const x of [0.29, 0.71]) box(g, 0.13, 0.16, 0.02, '#3d2a1c', x, 0.01, 0.302);
+      for (const x of [0.33, 0.67]) dormer(g, x, 0.6, f - 0.09, 0, c, 0.8);
+      box(g, 0.2, 0.02, 0.07, '#7a4a24', m, 0.06, 0.34);
+      for (const s of [-1, 1]) box(g, 0.02, 0.05, 0.06, TIMBER, m + s * 0.075, 0.012, 0.34);
       leadRoof(g, m, f - 0.41, W2 - W1 - 0.03, 0.82, 0.32, 0.53, c, false);
       const r = group3(g, W2 - 0.02, 0, f - 0.41, PI / 2);
       stepGable(r, 0, 0, 0.82, 0.53, 0.33, 3, c, 0.07);
@@ -475,7 +542,6 @@
       const w = back(g, -0.3);
       for (const x of [-0.7, -0.35]) niche(w, x, 0.33, 0, 0.07, 0.08, c, 0.5);
       parkTree(g, 0.62, -0.66, 0.95);
-      for (const x of [0.28, 0.38]) bush(g, x, -0.8, 0.055);
       way(g, X, 0.88, 0.24);
     },
     // Spetsgavel med hörnspiror och ett runt trapptorn
@@ -508,11 +574,21 @@
       ashlar(g, X - 0.4, X + 0.4, 0.09, 0.7, F, c, [[X - 0.21, X + 0.21, 0, 0.3], [X - 0.45, X + 0.45, 0.38, 0.62]]);
       box(g, 1.09, 0.024, 0.03, tone(c, 0.05), X, 0.335, F);
       for (const x of [-0.33, -0.11, 0.11, 0.33]) niche(g, X + x, 0.42, F, 0.09, 0.12, c, 0.6);
-      for (const [x, y, h] of [[-0.27, 0.8, 0.09], [0.27, 0.8, 0.09], [0, 1.1, 0.06]]) niche(g, X + x, y, F, 0.075, h, c);
+      for (const s of [-1, 1]) shieldNiche(g, X + s * 0.27, 0.79, F, 0.085, 0.1, c, s < 0 ? '#2f62b8' : RED, '#f2c14e', s < 0 ? 0 : 2);
+      niche(g, X, 1.1, F, 0.075, 0.06, c);
+      corbels(g, X - 0.42, X + 0.42, 0.678, F, 10, c);
+      for (const s of [-1, 1]) {
+        banner(g, X + s * 0.32, 0.3, F + 0.012, '#2f62b8');
+        anchor(g, X + s * 0.43, 0.255, F);
+      }
+      for (const z of [-0.12, 0.34]) dormer(g, X + 0.39, 0.87, z, PI / 2, c);
+      dormer(g, X - 0.39, 0.87, -0.14, -PI / 2, c);
+      chain(g, [-0.93, -0.7, -0.47, -0.24], c);
+      court(g, X, B, c, [0.11, 0.65]);
       coin(g, X, 0.93, F + 0.008, 0.105);
       strongDoor(g, X, F, c);
       const b = back(g, B);
-      ashlar(b, -X - 0.4, -X + 0.4, 0.09, 0.7, 0, c, [[-X - 0.3, -X + 0.3, 0.38, 0.62]]);
+      ashlar(b, -X - 0.4, -X + 0.4, 0.09, 0.7, 0, c, [[-X - 0.3, -X + 0.3, 0.38, 0.62], [-X - 0.12, -X + 0.12, 0, 0.26]]);
       for (const x of [-0.2, 0.2]) niche(b, -X + x, 0.42, 0, 0.08, 0.11, c, 0.5);
       niche(b, -X, 0.86, 0, 0.08, 0.11, c);
       const r = side(g, X + 0.53);
@@ -565,6 +641,12 @@
         ashlar(g, s < 0 ? -0.92 : 0.32, s < 0 ? -0.32 : 0.92, 0.35, 0.61, F, c, [-0.5, -0.29, 0.29, 0.5].map((_, i) => [s * 0.62 + (i % 2 ? 0.17 : -0.17) - 0.08, s * 0.62 + (i % 2 ? 0.17 : -0.17) + 0.08, 0.38, 0.58]));
         for (const x of [-0.17, 0.17]) niche(g, s * 0.62 + x, 0.41, F, 0.085, 0.09, c, 0.6);
         box(g, 0.14, 0.17, 0.02, '#3d2a1c', s * 0.62, 0.01, F - 0.196);
+        banner(g, s * 0.62, 0.575, F + 0.012, s < 0 ? RED : '#2f62b8');
+        dormer(g, s * 0.62, 0.76, F - 0.13, 0, c);
+        dormer(g, s * 0.42, 0.76, B + 0.13, PI, c);
+        box(g, 0.2, 0.02, 0.07, '#7a4a24', s * 0.83, 0.06, 0.53);
+        for (const q of [-1, 1]) box(g, 0.02, 0.05, 0.06, TIMBER, s * 0.83 + q * 0.075, 0.012, 0.53);
+        chain(g, [0.32, 0.62, 0.92].map(x => s * x), c);
         const p = group3(g, s * 0.895, 0, Z, (s * PI) / 2);
         stepGable(p, 0, 0, D, H, 0.44, 4, c, 0.075);
         niche(p, 0, 0.72, 0.038, 0.08, 0.1, c, 0.5);
@@ -585,11 +667,13 @@
       for (const x of [-0.12, 0.12]) niche(g, x, 0.42, f, 0.09, 0.13, c, 0.6);
       coin(g, 0, 0.9, f + 0.008, 0.095);
       strongDoor(g, 0, f, c);
+      corbels(g, -0.24, 0.24, 0.738, f, 6, c);
+      vane(g, 0, 1.29, f - 0.045);
+      court(g, 0, B, c, [-0.3, 0.3]);
       const b = back(g, B);
-      ashlar(b, -0.88, 0.88, 0.09, 0.6, 0, c, [[-0.7, -0.5, 0.3, 0.58], [-0.3, -0.1, 0.3, 0.58], [0.1, 0.3, 0.3, 0.58], [0.5, 0.7, 0.3, 0.58]]);
+      ashlar(b, -0.88, 0.88, 0.09, 0.6, 0, c, [[-0.7, -0.5, 0.3, 0.58], [-0.3, -0.1, 0.3, 0.58], [0.1, 0.3, 0.3, 0.58], [0.5, 0.7, 0.3, 0.58], [-0.12, 0.12, 0, 0.26]]);
       for (const x of [-0.6, -0.2, 0.2, 0.6]) niche(b, x, 0.36, 0, 0.08, 0.11, c, 0.5);
       for (const s of [-1, 1]) parkTree(g, s * 0.6, -0.62, 0.9);
-      for (const x of [-0.12, 0, 0.12]) bush(g, x, -0.82, 0.055);
       way(g, 0, 0.88, 0.24);
     }
   ];
