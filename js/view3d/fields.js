@@ -3,8 +3,7 @@
 // Kännetecken: vete i höga ryggar med kärvar, äppelträd kring en skruvpress, och ett lågt kalkstenshus med högt vasstak.
 {
   const { sin, cos, PI } = Math;
-  const GRASS = '#8dbb4c',
-    SOIL = '#8a5f34',
+  const SOIL = '#8a5f34',
     SOIL_LIGHT = '#a37543',
     STALK = '#d9ab3e',
     STRAW = '#dcb04a',
@@ -121,7 +120,7 @@
   }
   MODELS.farm = (g, anim, mask, variant = 0) => {
     const rand = seeded(311 + variant * 17);
-    box(g, 1, 0.014, 1, GRASS);
+    turf(g, 0.014);
     box(g, 0.93, 0.005, 0.89, SOIL, 0, 0.0135, 0);
     // Hur långt varje rygg är skuren: [från, till] är det som står kvar
     const stand = variant === 0 ? [[-0.45, 0.45], [-0.45, 0.45], [-0.45, 0.45], [-0.45, 0.06], [-0.45, -0.04]]
@@ -270,7 +269,7 @@
   }
   MODELS.orchard = g => {
     const GATE = -0.14;
-    box(g, 2, 0.014, 1, '#86b548');
+    turf(g, 0.014);
     trail(g, 'appleTrail', [[-0.25, 0.48], [-0.28, 0.4], [-0.4, 0.42], [-0.72, 0.4], [-0.82, 0.24], [-0.7, 0.05], [-0.4, -0.02], [-0.1, 0], [0.4, -0.03], [0.44, 0.03], [0.1, 0.04], [-0.12, 0.12], [-0.06, 0.32], [-0.03, 0.48]], TRAIL);
     wattle(g, -0.965, -0.465, 0.965, -0.465);
     wattle(g, -0.965, -0.465, -0.965, 0.465);
@@ -387,7 +386,7 @@
   ];
   MODELS.pasture = g => {
     const rand = seeded(733), GATE = 0.52, E = 0.945, HX = -0.4, HZ = -0.5;
-    box(g, 2, 0.014, 2, '#9abf5a');
+    turf(g, 0.014);
     trail(g, 'sheepTrail', [[0.4, 1], [0.38, 0.78], [0.2, 0.42], [-0.1, 0.16], [-0.42, 0.06], [-0.55, -0.12], [-0.52, -0.26], [-0.27, -0.26], [-0.18, -0.12], [0.1, 0], [0.42, 0.32], [0.6, 0.7], [0.64, 1]], '#b7b877');
     drywall(g, -0.99, -E, 0.99, -E, rand);
     drywall(g, -E, -E + 0.05, -E, E - 0.05, rand);

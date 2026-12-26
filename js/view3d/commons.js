@@ -33,7 +33,7 @@
      Vippbrunn: stenkar, klykstolpe och en lång svängel med motvikt. Karet står mitt i rutan, för dit går de som släcker eld. */
   MODELS.well = g => {
     const rand = seeded(61);
-    box(g, 1, 0.012, 1, '#a9b56a');
+    turf(g, 0.012);
     cyl(g, 0.47, 0.49, 0.006, '#c3b089', 0, 0.012, 0, 11);
     // Kullersten runt karet, glesare utåt
     for (const [r, n] of [
@@ -150,7 +150,7 @@
     const gravel = '#dccd9f',
       Z = -0.06,
       E = 0.47;
-    box(g, 1, 0.014, 1, '#74b341');
+    turf(g, 0.014);
     box(g, 0.17, 0.006, 0.5, gravel, 0, 0.014, 0.25);
     cyl(g, 0.31, 0.31, 0.006, gravel, 0, 0.014, Z, 14);
     for (let i = 0; i < 9; i++) box(g, 0.026, 0.005, 0.02, i % 2 ? '#c4b382' : '#efe3bd', ((i * 5) % 7 - 3) * 0.02, 0.019, 0.16 + i * 0.036);
