@@ -92,7 +92,7 @@ const isNextTo = (t, ok) => neighbors(t.x, t.y).some(ok);
 const builtAs = (t, type) => t.building?.type === type;
 const farmWorth = t => soilBonus(t)
   + neighbors(t.x, t.y).filter(nb => nb.terrain === 'water' && !nb.moat).length * PROD.farm.waterBonus
-  + neighbors(t.x, t.y).filter(nb => builtAs(nb, 'mill')).length * PROD.farm.millBonus;
+  + millReach(t.x, t.y).filter(nb => builtAs(nb, 'mill')).length * PROD.farm.millBonus;
 
 // Elden hoppar lätt mellan hus som står vägg i vägg, så husen får luft mellan sig
 const botCrowd = (x, y, type) => {
@@ -107,12 +107,12 @@ const botCrowd = (x, y, type) => {
 // Poäng per ruta. null = duger inte. Utan egen funktion gäller närmast borgen.
 const BOT_SCORE = {
   farm: t => farmWorth(t) * 1.2 - botGap(t) * 0.35,
-  // Kvarnen hör hemma mitt bland fyra åkrar
+  // Kvarnen hör hemma mitt bland åkrarna, med plats för åkrar på de flesta av rutorna den når
   mill: t => {
-    const beds = neighbors(t.x, t.y).filter(nb => builtAs(nb, 'farm') || botFree(nb) && botKeepRing(nb) > BOT_KEEP);
-    return beds.length < 3 ? null : beds.reduce((n, nb) => n + 2 + soilBonus(nb) * 0.6 + (builtAs(nb, 'farm') ? 1.5 : 0), 0) - botGap(t) * 0.4;
+    const beds = millReach(t.x, t.y).filter(nb => builtAs(nb, 'farm') || botFree(nb) && botKeepRing(nb) > BOT_KEEP);
+    return beds.length < 6 ? null : beds.reduce((n, nb) => n + 2 + soilBonus(nb) * 0.6 + (builtAs(nb, 'farm') ? 1.5 : 0), 0) - botGap(t) * 0.4;
   },
-  house: t => -Math.abs(botGap(t) - 5) - soilBonus(t) * 0.6 - (isNextTo(t, nb => builtAs(nb, 'mill')) ? 6 : 0),
+  house: t => -Math.abs(botGap(t) - 5) - soilBonus(t) * 0.6 - (millReach(t.x, t.y).some(nb => builtAs(nb, 'mill')) ? 6 : 0),
   lumber: t => tilesInChebyshev(t.x, t.y, CONFIG.lumberRange).filter(nb => nb.terrain === 'forest').length * 0.25
     - tilesInChebyshev(t.x, t.y, CONFIG.lumberRange).filter(nb => builtAs(nb, 'lumber')).length * 12 - botGap(t) * 0.5,
   tower: t => botKeepRing(t) === 1 ? 5 - state.tiles.flat().filter(o => builtAs(o, 'tower')).reduce((n, o) => n + 3 / Math.max(1, Math.hypot(o.x - t.x, o.y - t.y)), 0) : null

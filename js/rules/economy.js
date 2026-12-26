@@ -82,8 +82,8 @@ function getBuildingTileEffect(x, y, overrideLevel = null, s = state) {
     let mills = 0, water = 0;
     for (const nb of adj) {
       if (nb.terrain === 'water' && !nb.moat) { bonus += PROD.farm.waterBonus; water++; }
-      if (nb.building && !nb.building.build && nb.building.type === 'mill') { bonus += PROD.farm.millBonus; mills++; }
     }
+    for (const nb of millReach(x, y, s)) if (builtNear(nb, 'mill')) { bonus += PROD.farm.millBonus; mills++; }
     const wellN = wellsCovering(listWells(s), x, y);
     bonus += wellN * PROD.farm.wellBonus;
     const w = Math.round((PROD.farm.wheat + bonus) * lvlMult * harvestOf('wheat', season) * scaleMult * jarnToolMult(s, 'farm'));
@@ -92,13 +92,10 @@ function getBuildingTileEffect(x, y, overrideLevel = null, s = state) {
     if (water > 0) synergi.push(`+${goods(water * PROD.farm.waterBonus)} vete från ${water} vattenruta`);
     if (wellN > 0) synergi.push(`+${goods(wellN * PROD.farm.wellBonus)} vete från ${wellN} brunn`);
   } else if (b.type === 'mill') {
-    let nearFarms = 0;
-    for (const nb of adj) {
-      if (nb.building && !nb.building.build && nb.building.type === 'farm') nearFarms++;
-    }
+    const nearFarms = millReach(x, y, s).filter(nb => builtNear(nb, 'farm')).length;
     const w = Math.round((PROD.mill.wheat + nearFarms * PROD.mill.perFarm) * lvlMult * harvestOf('wheat', season) * scaleMult);
-    lines.push(`+${goods(w)} vete/årstid · Höjer skörden hos intilliggande åkrar`);
-    if (nearFarms > 0) synergi.push(`Stärker ${nearFarms} intilliggande veteåker`);
+    lines.push(`+${goods(w)} vete/årstid · Höjer skörden hos åkrar inom ${CONFIG.millRange} ruta, även snett`);
+    if (nearFarms > 0) synergi.push(`Stärker ${nearFarms} veteåker`);
   } else if (BAKERY_SIZE[b.type]) {
     const reqWheat = Math.max(1, Math.round(PROD.bakery.wheat * BAKERY_SIZE[b.type] * lvlMult * scale));
     const outBread = Math.round(PROD.bakery.bread * BAKERY_SIZE[b.type] * lvlMult * scaleMult);
@@ -322,8 +319,8 @@ function computeEconomy(s = state) {
         let bonus = soilBonus(t);
         for (const nb of adj) {
           if (nb.terrain === 'water' && !nb.moat) bonus += PROD.farm.waterBonus;
-          if (nb.building && !nb.building.build && nb.building.type === 'mill') bonus += PROD.farm.millBonus;
         }
+        for (const nb of millReach(x, y, s)) if (builtNear(nb, 'mill')) bonus += PROD.farm.millBonus;
         bonus += wellsCovering(wells, x, y) * PROD.farm.wellBonus;
         const w = Math.round((PROD.farm.wheat + bonus) * lvlMult * harvestOf('wheat', season) * scaleMult * jarnToolMult(s, 'farm'));
         const run = flow(b, {}, { wheat: w });
@@ -331,10 +328,7 @@ function computeEconomy(s = state) {
         if (w * run) toolWork = true;
         addYield(x, y, w * run, 'vete', '#fde047');
       } else if (b.type === 'mill') {
-        let nearFarms = 0;
-        for (const nb of adj) {
-          if (nb.building && !nb.building.build && nb.building.type === 'farm') nearFarms++;
-        }
+        const nearFarms = millReach(x, y, s).filter(nb => builtNear(nb, 'farm')).length;
         const w = Math.round((PROD.mill.wheat + nearFarms * PROD.mill.perFarm) * lvlMult * harvestOf('wheat', season) * scaleMult);
         const run = flow(b, {}, { wheat: w });
         wheatInc += w * run;
@@ -692,6 +686,12 @@ function tilesInChebyshev(x, y, range, s = state) {
   }
   return out;
 }
+// Rutorna som väderkvarnen når: en kvadrat runt den, utan kvarnens egen ruta.
+// Avståndet är lika åt båda hållen, så åkern hittar sina kvarnar med samma funktion.
+function millReach(x, y, s = state) {
+  return tilesInChebyshev(x, y, CONFIG.millRange, s).filter(t => t.x !== x || t.y !== y);
+}
+const builtNear = (t, type) => t.building?.type === type && !t.building.build;
 function hasTerrainInRange(x, y, kind, range = CONFIG.lumberRange) {
   return tilesInChebyshev(x, y, range).some(t => t.terrain === kind);
 }

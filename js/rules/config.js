@@ -8,6 +8,7 @@ const CONFIG = {
   newMapSize: 112,
   forestWood: 4,
   lumberRange: 6,
+  millRange: 1,         // väderkvarnen når så många rutor åt varje håll, även snett
   lumberForestCap: 0.5,
   lumberPlantWork: 16,
   lumberDigWork: 4,
@@ -155,7 +156,7 @@ const BUILD_DEFS = {
     id: 'mill',
     cat: 'food',
     name: 'Väderkvarn',
-    get shortDesc() { return `Ökar skörden med +${goods(PROD.farm.millBonus)} vete/årstid hos varje åker som ligger kant i kant med kvarnen.`; },
+    get shortDesc() { return `Ökar skörden med +${goods(PROD.farm.millBonus)} vete/årstid hos varje åker inom ${CONFIG.millRange} ruta från kvarnen, även snett.`; },
     get yieldText() { return `+${goods(PROD.mill.wheat * CONFIG.harvest.wheat.autumn)} vete på hösten · bonus`; },
     cost: { wood: 5 },
     maxHp: 110,
