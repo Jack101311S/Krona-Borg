@@ -36,44 +36,46 @@
       GREY = [STONE, STONE_MID, tone(STONE, -0.07), tone(STONE_MID, 0.06)];
     // Upptrampad jord med några flata stenar
     box(g, 1, 0.012, 1, '#7fae4c');
-    cyl(g, 0.42, 0.43, 0.006, '#b99a69', 0, 0.012, 0, 12);
-    for (const [x, z, r] of [[0.05, 0.33, 0.07], [-0.13, 0.36, 0.05], [0.12, 0.45, 0.055], [0.33, 0.12, 0.05], [-0.34, -0.1, 0.055]])
-      cyl(g, r, r, 0.008, '#a5a49a', x, 0.016, z, 6);
-    for (const [x, z] of [[-0.43, 0.42], [0.43, -0.4], [-0.42, -0.42], [0.44, 0.4]]) tuft(g, x, z);
-    // Murad ring: tre varv sten i förband och ett varv täckstenar
-    lathe(g, [[0.205, 0], [0.205, 0.165], [0.15, 0.165], [0.15, 0.02]], STONE_DARK, 0, 0.012, 0, 12);
-    cyl(g, 0.152, 0.152, 0.008, WATER, 0, 0.115, 0, 12);
-    for (let row = 0; row < 3; row++)
+    cyl(g, 0.34, 0.35, 0.006, '#b99a69', 0, 0.012, 0, 12);
+    for (const [x, z, r] of [[0.04, 0.23, 0.055], [-0.1, 0.27, 0.04], [0.08, 0.34, 0.045], [0.26, 0.1, 0.04], [-0.27, -0.08, 0.04], [0.02, 0.44, 0.05]])
+      cyl(g, r, r, 0.008, '#a5a49a', x, 0.013, z, 6);
+    for (const [x, z] of [[-0.4, 0.38], [0.41, -0.36], [-0.38, -0.4], [0.42, 0.36], [0.3, 0.42], [-0.43, 0.02]]) tuft(g, x, z);
+    // Själva brunnen ritas stor och krymps, så att kanten når en bybo till midjan
+    const w = group3(g, 0, 0.004, 0);
+    w.scale.setScalar(0.66);
+    // Murad ring: två varv sten i förband och ett varv täckstenar
+    lathe(w, [[0.205, 0], [0.205, 0.112], [0.15, 0.112], [0.15, 0.02]], STONE_DARK, 0, 0.012, 0, 12);
+    cyl(w, 0.152, 0.152, 0.008, WATER, 0, 0.075, 0, 12);
+    for (let row = 0; row < 2; row++)
       for (let i = 0; i < 12; i++) {
         const t = ((i + (row % 2) / 2) * PI) / 6;
-        box(g, 0.1, 0.048, 0.03, GREY[(i * 3 + row * 5) % 4], sin(t) * 0.202, 0.014 + row * 0.053, cos(t) * 0.202).rotation.y = t;
+        box(w, 0.1, 0.048, 0.03, GREY[(i * 3 + row * 5) % 4], sin(t) * 0.202, 0.014 + row * 0.053, cos(t) * 0.202).rotation.y = t;
       }
     for (let i = 0; i < 12; i++) {
       const t = ((i + 0.5) * PI) / 6;
-      const m = box(g, 0.103, 0.028, 0.082, tone(STONE_LIGHT, (i % 3) * -0.035), sin(t) * 0.188, 0.175, cos(t) * 0.188);
+      const m = box(w, 0.103, 0.028, 0.082, tone(STONE_LIGHT, (i % 3) * -0.035), sin(t) * 0.188, 0.122, cos(t) * 0.188);
       m.rotation.y = t;
       tag(m, { snow: 0.7 });
     }
     // Två stolpar med strävor, och taket
     for (const s of [-1, 1]) {
-      box(g, 0.042, 0.56, 0.042, OAK, s * 0.252, 0.012);
-      box(g, 0.044, 0.034, 0.3, BARK[2], s * 0.252, 0.555);
-      for (const q of [-1, 1]) strut(g, s * 0.252, 0.46, 0, s * 0.252, 0.56, q * 0.11, 0.024, BARK[2]);
+      box(w, 0.042, 0.52, 0.042, OAK, s * 0.252, 0.012);
+      box(w, 0.044, 0.034, 0.3, BARK[2], s * 0.252, 0.515);
+      for (const q of [-1, 1]) strut(w, s * 0.252, 0.42, 0, s * 0.252, 0.52, q * 0.11, 0.024, BARK[2]);
     }
-    shingleRoof(g, 0.56, 0.34, 0.19, 0.585, '#8a5f3c', '#a87a4a', 0, 0, { over: 0.04, rows: 4, cols: 6 });
+    shingleRoof(w, 0.56, 0.34, 0.19, 0.545, '#8a5f3c', '#a87a4a', 0, 0, { over: 0.04, rows: 4, cols: 6 });
     // Stock med rep, vev på ena sidan och hink över vattnet
-    const log = group3(g, 0, 0.4, 0, PI / 2);
+    const log = group3(w, 0, 0.345, 0, PI / 2);
     disc(log, 0.03, 0.5, BARK[3], 0, 0, 0, 8);
     disc(log, 0.038, 0.09, HEMP, 0, 0, 0, 8);
-    strut(g, 0.24, 0.4, 0, 0.31, 0.4, 0, 0.018, IRON);
-    strut(g, 0.306, 0.408, 0, 0.306, 0.325, 0.03, 0.018, IRON);
-    strut(g, 0.3, 0.328, 0.03, 0.365, 0.328, 0.03, 0.022, BARK[3]);
-    strut(g, 0, 0.41, 0.036, 0, 0.3, 0.036, 0.01, HEMP);
-    pail(g, 0, 0.215, 0.036);
+    strut(w, 0.24, 0.345, 0, 0.31, 0.345, 0, 0.018, IRON);
+    strut(w, 0.306, 0.353, 0, 0.306, 0.27, 0.03, 0.018, IRON);
+    strut(w, 0.3, 0.273, 0.03, 0.365, 0.273, 0.03, 0.022, BARK[3]);
+    strut(w, 0, 0.355, 0.036, 0, 0.245, 0.036, 0.01, HEMP);
+    pail(w, 0, 0.16, 0.036);
     // En hink till på marken
-    pail(g, -0.3, 0.018, 0.2);
+    pail(w, -0.33, 0.018, 0.2);
   };
-
 
   /* ---------- Park (1×1) ----------
      Medeltida lustgård: flätstaket, rosenbåge, örtsängar och en källa. Mitt i står en lind med gräsbänk, eller en majstång. */
@@ -340,7 +342,7 @@
     });
   };
 
-  Object.assign(HEIGHT, { well: 0.82, park: 1.0, woodwall: 0.65 });
+  Object.assign(HEIGHT, { well: 0.52, park: 1.0, woodwall: 0.65 });
   Object.assign(VARIANTS, { park: 2, woodwall: 3 });
   for (const type of ['well', 'park']) BUILD_LOOK[type] = { ownGround: true };
 }
