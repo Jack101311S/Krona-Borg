@@ -17,6 +17,10 @@ function soilTurfHex(grass, grade) {
   return '#' + _soilC.getHexString();
 }
 
+// Gräs på tomten: inget ritas, så att markens eget gräs syns och följer jordmån och årstid utan skarv.
+// lift är höjden modellens gräs har i måtten. buildingTemplate sänker modellen lika mycket ner till marken.
+const turf = (g, lift) => { g.userData.turf = lift; };
+
 function group3(p, x = 0, y = 0, z = 0, ry = 0) {
   const g = new THREE.Group();
   g.position.set(x, y, z);
@@ -780,11 +784,13 @@ function buildingTemplate(type, mask, variant) {
     const draft = new THREE.Group();
     const anim = { smoke: [], flames: [] };
     MODELS[type](draft, anim, mask, variant);
+    const lift = draft.userData.turf || 0;
+    for (const part of [...draft.children.map(o => o.position), ...anim.smoke, ...anim.flames]) part.y -= lift;
     const baked = bake(draft, type !== 'road', type !== 'road');
     const fit = fitToTile(type, baked.still);
     const pad = groundPad(type, fit);
     if (pad) baked.still = joinGeometry(baked.still, pad);
-    templates.set(key, Object.assign(baked, anim, { fit, doors: collectDoors(type, draft) }));
+    templates.set(key, Object.assign(baked, anim, { fit, turf: lift > 0, doors: collectDoors(type, draft) }));
   }
   return templates.get(key);
 }
@@ -918,7 +924,7 @@ function fillBuilding(group, type, mask, variant) {
     m.scale.copy(mover.scale);
     return { kind: mover.kind, mesh: m, x: mover.position.x, y: mover.position.y, z: mover.position.z };
   });
-  Object.assign(group.userData, { type, mask, variant, fit: made.fit, anim: { movers, smoke: made.smoke, flames: made.flames } });
+  Object.assign(group.userData, { type, mask, variant, fit: made.fit, turf: made.turf, anim: { movers, smoke: made.smoke, flames: made.flames } });
   applyBuildingScale(group);
 }
 function makeBuilding(type, mask = 0, variant = 0) {

@@ -164,7 +164,7 @@
     // Kyrka (2×1): vitkalkad landskyrka med spånklädd spira, vapenhus, kor med absid och kyrkogård med runsten
     church(g, anim) {
       const Z = -0.1, TX = -0.68;
-      ground(g, 2, 1, '#8fae55', 31);
+      turf(g, 0.012);
       // Tornet är öppet där klockan hänger
       box(g, 0.5, 0.06, 0.5, STONE_DARK, TX, 0, Z);
       box(g, 0.46, 0.72, 0.46, LIME, TX, 0, Z);
@@ -327,7 +327,7 @@
     // Katedral (2×3): västtorn med spira, långhus med sidoskepp och strävbågar, tvärskepp med rosettfönster, kor med absid
     cathedral(g, anim) {
       const slate = '#4a6178', ashlar = '#d5d0c4', T = 0.8, H = 2.12;
-      ground(g, 2, 3, '#8cb35a', 71);
+      turf(g, 0.012);
       const each = f => { for (const s of [-1, 1]) f(s); };
       const roofZ = (w, len, rise, y, x, z, rows, cols, over) => slateRoof(group3(g, x, y, z, Math.PI / 2), len, w, rise, 0, 0, 0, rows, cols, over, slate, ashlar);
 

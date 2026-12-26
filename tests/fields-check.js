@@ -44,7 +44,7 @@ const THREE_DIR = process.env.THREE_DIR || '';
             const s = WORK_SPOTS[type](rnd, v);
             ok(Math.abs(s.x) < w / 2 && Math.abs(s.z) < d / 2, `${type} ${v}: arbetsplats utanför tomten`);
             const hit = new THREE.Raycaster(new THREE.Vector3(s.x, 0.18, s.z), new THREE.Vector3(0, -1, 0)).intersectObject(body)[0];
-            ok(hit && hit.point.y < 0.08, `${type} ${v}: något står i vägen vid ${s.x.toFixed(2)}, ${s.z.toFixed(2)} (${hit?.point.y.toFixed(2)})`);
+            ok(hit ? hit.point.y < 0.08 : made.turf, `${type} ${v}: något står i vägen vid ${s.x.toFixed(2)}, ${s.z.toFixed(2)} (${hit?.point.y.toFixed(2)})`);
           }
         }
       }

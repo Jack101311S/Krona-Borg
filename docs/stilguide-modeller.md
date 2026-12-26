@@ -26,6 +26,7 @@ Riktmärkena är koggen (`js/view3d/ships.js`) och fiskeläget (`fishery` i `js/
 - Storleken bestäms i `BUILD_LOOK`. Inget får sticka ut över rutorna.
 - **Människans mått:** en bybo är cirka 0,21 rutor hög. En dörr på marknivå ska bli 0,20–0,24 hög i spelet (efter `BUILD_LOOK`), portar för kärror högre. Människor, djur och kärror skalas med `LIFE_SCALE` i `models.js`. Test: `tests/people-scale-check.js`.
 - Figurerna går på markhöjd. Bryggor och golv där folk arbetar behöver därför vara låga.
+- **Gräs runt ett hus ritas aldrig.** Anropa `turf(g, 0.012)` i stället för att lägga en grön platta, så syns markens eget gräs utan skarv i alla årstider. Mark av jord, trä eller sten ritas som vanligt och får ha en kant.
 - Porten ska sitta nära framkanten (+z), annars ritas ingen stig till vägen.
 - Riktvärden för vikt: vanligt hus högst cirka 3 500 trianglar (vakttorn, marknad och park cirka 4 600), veteåker cirka 4 500, hus på 2×1 rutor cirka 6 500 (äppelgården 7 600), landmärke och 2×2 rutor högst cirka 11 000, katedralen på 2×3 rutor högst 16 000.
 
