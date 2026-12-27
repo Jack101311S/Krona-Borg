@@ -149,7 +149,7 @@ function updateShips(dt) {
     lastLaunchTry = { tiles: state.tiles, turn: state.turn };
     const seen = launchShips(state.turn + turnsLeft, seconds);
     if (seen.length) {
-      showToast(seen.length === 1 ? 'En kogg närmar sig' : `${seen.length} koggar närmar sig`);
+      showToast(seen.length === 1 ? 'A cog is approaching' : `${seen.length} cogs are approaching`);
       sound.alert();
     }
   }

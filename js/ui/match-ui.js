@@ -1,7 +1,7 @@
 // Allt man ser av en match: startsidans knapp, kön, raden med motståndaren, rutan för att skicka soldater och slutet.
 
-const MATCH_NAMES = ['Birka', 'Sigtuna', 'Uppåkra', 'Visby', 'Skara', 'Tumba', 'Hedeby', 'Ribe', 'Trelleborg', 'Vadstena', 'Kalmar', 'Lödöse', 'Skänninge', 'Söderköping', 'Tälje', 'Arboga', 'Enköping', 'Köping', 'Lund', 'Nyköping'];
-const MATCH_TITLES = ['Jarlen av', 'Drottningen av', 'Fogden i', 'Hövdingen i', 'Riddaren av', 'Väktaren av'];
+const MATCH_NAMES = ['Birka', 'Sigtuna', 'Visby', 'Skara', 'Hedeby', 'Ribe', 'Trelleborg', 'Vadstena', 'Kalmar', 'Arboga', 'Lund', 'York', 'Whitby', 'Bergen', 'Trondheim', 'Roskilde', 'Aarhus', 'Durham', 'Lincoln', 'Norwich'];
+const MATCH_TITLES = ['Jarl of', 'Queen of', 'Bailiff of', 'Chief of', 'Knight of', 'Warden of'];
 const pickOne = list => list[Math.floor(Math.random() * list.length)];
 const matchName = `${pickOne(MATCH_TITLES)} ${pickOne(MATCH_NAMES)}`;
 let raidPlan = { sword: 0, archer: 0, cargo: Infinity }; // alla varubåtar följer med om man inte väljer annat
@@ -32,49 +32,49 @@ function backToStart() {
   hideLobby();
   document.getElementById('startOverlay').style.display = 'flex';
 }
-const cancelButton = ['Avbryt', backToStart];
+const cancelButton = ['Cancel', backToStart];
 
 function lobbyFailed(e) {
   console.warn('match', e?.message || e);
-  showLobby({ title: 'Ingen kontakt', text: 'Det gick inte att nå servern. Kontrollera internet och försök igen.', buttons: [['Försök igen', openLobby, true], ['Tillbaka', backToStart]] });
+  showLobby({ title: 'No connection', text: 'Could not reach the server. Check your internet connection and try again.', buttons: [['Try again', openLobby, true], ['Back', backToStart]] });
 }
 function openLobby() {
   showLobby({
-    title: 'Spela mot någon',
-    text: `Ni börjar samtidigt med varsitt nytt rike. Den som fäller den andres borg vinner, och Vitaliebröderna anfaller er båda. Matchen har ingen tidsgräns och går inte att pausa. Ditt sparade rike rörs inte. Du heter ${matchName}.`,
-    buttons: [['Hitta en motståndare', seekOpponent, true], ['Bjud in en vän', inviteFriend], ['Tillbaka', backToStart]]
+    title: 'Play against someone',
+    text: `You both start a new realm at the same time. Whoever fells the other's keep wins, and the Victual Brothers raid you both. The match has no time limit and cannot be paused. Your saved realm is untouched. You are ${matchName}.`,
+    buttons: [['Find an opponent', seekOpponent, true], ['Invite a friend', inviteFriend], ['Back', backToStart]]
   });
 }
 async function seekOpponent() {
-  showLobby({ title: 'Söker motståndare', text: 'Du paras ihop med nästa som söker. Låt spelet vara öppet.', busy: true, buttons: [cancelButton] });
+  showLobby({ title: 'Searching for opponent', text: 'You will be matched with the next player searching. Keep the game open.', busy: true, buttons: [cancelButton] });
   try { await findOpponent(matchName); } catch (e) { lobbyFailed(e); }
 }
 function showInvite(link) {
   const copy = async b => {
-    try { await navigator.clipboard.writeText(link); b.textContent = 'Kopierad'; } catch (e) { b.textContent = 'Markera länken och kopiera'; }
+    try { await navigator.clipboard.writeText(link); b.textContent = 'Copied'; } catch (e) { b.textContent = 'Select link and copy'; }
   };
-  const share = () => navigator.share({ title: 'Krona & Borg', text: 'Spela mot mig i Krona & Borg', url: link }).catch(() => {});
+  const share = () => navigator.share({ title: 'Crown & Keep', text: 'Play against me in Crown & Keep', url: link }).catch(() => {});
   showLobby({
-    title: 'Bjud in en vän',
-    text: 'Skicka länken. Matchen börjar när ni båda har spelet öppet.',
+    title: 'Invite a friend',
+    text: 'Send the link. The match starts when you both have the game open.',
     link, busy: true,
-    buttons: [navigator.share ? ['Dela länken', share, true] : ['Kopiera länken', copy, true], cancelButton]
+    buttons: [navigator.share ? ['Share link', share, true] : ['Copy link', copy, true], cancelButton]
   });
 }
 async function inviteFriend() {
-  showLobby({ title: 'Bjud in en vän', text: 'Skapar en länk.', busy: true, buttons: [cancelButton] });
+  showLobby({ title: 'Invite a friend', text: 'Creating a link.', busy: true, buttons: [cancelButton] });
   try { await openInvite(matchName, showInvite); } catch (e) { lobbyFailed(e); }
 }
 async function followInvite(id) {
-  showLobby({ title: 'Ansluter', text: 'Letar upp matchen.', busy: true, buttons: [cancelButton] });
+  showLobby({ title: 'Connecting', text: 'Looking up the match.', busy: true, buttons: [cancelButton] });
   try {
     const res = await acceptInvite(id, matchName, (r, mine) => {
       if (mine) showInvite(inviteLink(id));
-      else showLobby({ title: `Match mot ${cleanName(r.host.name)}`, text: 'Matchen börjar när ni båda har spelet öppet.', busy: true, buttons: [cancelButton] });
+      else showLobby({ title: `Match against ${cleanName(r.host.name)}`, text: 'The match starts when you both have the game open.', busy: true, buttons: [cancelButton] });
     });
     if (res === 'full') {
       stopSeeking();
-      showLobby({ title: 'Länken gäller inte', text: 'Matchen är slut eller redan full.', buttons: [['Spela mot någon annan', openLobby, true], ['Tillbaka', backToStart]] });
+      showLobby({ title: 'Link no longer valid', text: 'The match has ended or is already full.', buttons: [['Play someone else', openLobby, true], ['Back', backToStart]] });
     }
   } catch (e) { lobbyFailed(e); }
 }
@@ -91,7 +91,7 @@ function startMatchView() {
   startCastleStep();
   updateUI();
   updateMatchBar();
-  showToast(`Matchen mot ${state.match.foe} har börjat`);
+  showToast(`Match against ${state.match.foe} has begun`);
 }
 
 function updateMatchBar() {
@@ -105,16 +105,16 @@ function updateMatchBar() {
     if (sendBtn.disabled !== off) sendBtn.disabled = off;
     if (sendBtn.textContent !== text) sendBtn.textContent = text;
   }
-  document.getElementById('matchFoe').textContent = `Mot ${m.foe}`;
+  document.getElementById('matchFoe').textContent = `Vs ${m.foe}`;
   document.getElementById('matchTime').textContent = clockText(Math.max(0, matchElapsed()));
-  document.getElementById('matchNote').textContent = matchLink?.note() || (awaySoldiers() ? `${awaySoldiers()} soldater ute` : 'Skicka soldater');
+  document.getElementById('matchNote').textContent = matchLink?.note() || (awaySoldiers() ? `${awaySoldiers()} soldiers away` : 'Send soldiers');
 }
 
 // Vad Skicka-knappen säger just nu, och om den går att trycka på
 function raidSendState() {
   const total = raidPlan.sword + raidPlan.archer;
-  const problem = matchRaidProblem() || (finishedHarbors().length ? null : 'Bygg en hamn för att skicka soldater') || (ledAway() ? 'Dina skepp är redan ute' : null) || (boatSeats() ? null : boatCount('troop') ? 'Truppskeppet är inte klart' : 'Bygg ett truppskepp i hamnen') || (state.units.length ? null : 'Du har inga soldater hemma. Värva i kasernen.');
-  return { off: Boolean(problem) || !total, text: problem || (total ? `Skicka ${total} ${total === 1 ? 'soldat' : 'soldater'}` : 'Välj soldater') };
+  const problem = matchRaidProblem() || (finishedHarbors().length ? null : 'Build a harbor to send soldiers') || (ledAway() ? 'Your ships are already away' : null) || (boatSeats() ? null : boatCount('troop') ? 'Troop ship is not ready' : 'Build a troop ship at the harbor') || (state.units.length ? null : 'You have no soldiers at home. Recruit at the barracks.');
+  return { off: Boolean(problem) || !total, text: problem || (total ? `Send ${total} ${total === 1 ? 'soldier' : 'soldiers'}` : 'Choose soldiers') };
 }
 function matchSheetHtml() {
   const count = type => state.units.filter(u => u.type === type).length;
@@ -125,30 +125,30 @@ function matchSheetHtml() {
   const send = raidSendState();
   const row = type => `
     <div class="staff-row">
-      <button type="button" class="act-btn staff-btn" data-raid="${type}:-1" ${raidPlan[type] <= 0 ? 'disabled' : ''} aria-label="Färre">${svgIcon('minus', 18)}</button>
-      <div class="staff-mid">${svgIcon(type, 20)} ${raidPlan[type]} av ${count(type)} ${type === 'sword' ? 'svärdsmän' : 'bågskyttar'}</div>
-      <button type="button" class="act-btn staff-btn" data-raid="${type}:1" ${raidPlan[type] >= count(type) || total >= boatSeats() ? 'disabled' : ''} aria-label="Fler">${svgIcon('plus', 18)}</button>
+      <button type="button" class="act-btn staff-btn" data-raid="${type}:-1" ${raidPlan[type] <= 0 ? 'disabled' : ''} aria-label="Fewer">${svgIcon('minus', 18)}</button>
+      <div class="staff-mid">${svgIcon(type, 20)} ${raidPlan[type]} of ${count(type)} ${type === 'sword' ? 'swordsmen' : 'archers'}</div>
+      <button type="button" class="act-btn staff-btn" data-raid="${type}:1" ${raidPlan[type] >= count(type) || total >= boatSeats() ? 'disabled' : ''} aria-label="More">${svgIcon('plus', 18)}</button>
     </div>`;
   return `
     <div class="sheet-header">
       <div class="sheet-title-wrap">
         <div class="b-icon-box">${svgIcon('sword', 24)}</div>
-        <div><div class="sheet-title">Räd mot ${state.match.foe}</div>
-        <div class="sheet-sub">Du har ${state.pop} invånare. ${awaySoldiers() ? `${awaySoldiers()} soldater är ute.` : 'Soldater som är ute försvarar inte hemma.'}</div></div>
+        <div><div class="sheet-title">Raid against ${state.match.foe}</div>
+        <div class="sheet-sub">You have ${state.pop} villagers. ${awaySoldiers() ? `${awaySoldiers()} soldiers are away.` : 'Soldiers away do not defend at home.'}</div></div>
       </div>
-      <button type="button" class="close-x" id="sheetCloseBtn" aria-label="Stäng">&times;</button>
+      <button type="button" class="close-x" id="sheetCloseBtn" aria-label="Close">&times;</button>
     </div>
     <div class="staff-box">${row('sword')}${row('archer')}${cargo ? `
     <div class="staff-row">
-      <button type="button" class="act-btn staff-btn" data-raid="cargo:-1" ${raidPlan.cargo <= 0 ? 'disabled' : ''} aria-label="Färre">${svgIcon('minus', 18)}</button>
-      <div class="staff-mid">${svgIcon('harbor', 20)} ${raidPlan.cargo} av ${cargo} ${cargo === 1 ? 'varubåt' : 'varubåtar'}</div>
-      <button type="button" class="act-btn staff-btn" data-raid="cargo:1" ${raidPlan.cargo >= cargo ? 'disabled' : ''} aria-label="Fler">${svgIcon('plus', 18)}</button>
+      <button type="button" class="act-btn staff-btn" data-raid="cargo:-1" ${raidPlan.cargo <= 0 ? 'disabled' : ''} aria-label="Fewer">${svgIcon('minus', 18)}</button>
+      <div class="staff-mid">${svgIcon('harbor', 20)} ${raidPlan.cargo} of ${cargo} ${cargo === 1 ? 'cargo boat' : 'cargo boats'}</div>
+      <button type="button" class="act-btn staff-btn" data-raid="cargo:1" ${raidPlan.cargo >= cargo ? 'disabled' : ''} aria-label="More">${svgIcon('plus', 18)}</button>
     </div>` : ''}</div>
-    ${boatSeats() ? `<div class="sheet-sub">Truppskeppen hemma rymmer ${boatSeats()} soldater. ${total ? `Du kan ta hem ${boatHold({ ...boatsFor(total), cargo: raidPlan.cargo })} varor.` : ''}</div>` : ''}
-    <div class="sheet-sub">Du styr dem själv på ön: plundra, bränn hus eller storma borgen. Faller den har du vunnit.</div>
+    ${boatSeats() ? `<div class="sheet-sub">Troop ships at home hold ${boatSeats()} soldiers. ${total ? `You can bring home ${boatHold({ ...boatsFor(total), cargo: raidPlan.cargo })} goods.` : ''}</div>` : ''}
+    <div class="sheet-sub">You command them on the island: plunder, burn buildings or storm the keep. Fell it to win.</div>
     <div class="action-row"><button type="button" class="act-btn primary" id="raidSendBtn" ${send.off ? 'disabled' : ''}>${send.text}</button></div>
     ${state.match.log.length ? `<div class="stat-grid">${state.match.log.map(l => `<div class="stat-box"><div class="stat-label">${l.text}</div><div class="stat-label">${clockText(l.at)}</div></div>`).join('')}</div>` : ''}
-    <div class="action-row"><button type="button" class="act-btn danger" id="giveUpBtn">Ge upp matchen</button></div>`;
+    <div class="action-row"><button type="button" class="act-btn danger" id="giveUpBtn">Forfeit match</button></div>`;
 }
 function openMatchSheet() {
   if (!state?.match) return;
@@ -177,22 +177,22 @@ function openMatchSheet() {
   document.getElementById('giveUpBtn').addEventListener('click', e => {
     if (sure) { matchLink?.giveUp(); closeAllDrawers(); return; }
     sure = true;
-    e.currentTarget.textContent = 'Tryck igen för att ge upp';
+    e.currentTarget.textContent = 'Tap again to forfeit';
   });
 }
 
 function showMatchEnd(won, reason) {
   const foe = state.match.foe;
   const why = {
-    castle: won ? `Borgen hos ${foe} har fallit.` : 'Din borg har fallit.',
-    deserted: won ? `Alla har lämnat riket hos ${foe}.` : 'Alla invånare har lämnat ditt rike.',
-    away: won ? `${foe} lämnade matchen.` : 'Du var borta för länge.',
-    gaveup: won ? `${foe} gav upp.` : 'Du gav upp.'
+    castle: won ? `${foe}'s keep has fallen.` : 'Your keep has fallen.',
+    deserted: won ? `Everyone has left ${foe}'s realm.` : 'All villagers have left your realm.',
+    away: won ? `${foe} left the match.` : 'You were away too long.',
+    gaveup: won ? `${foe} forfeited.` : 'You forfeited.'
   }[reason] || '';
   sound.alert();
   updateMatchBar();
-  document.getElementById('endNewBtn').textContent = 'Till startsidan';
-  showEndScreen(won ? 'Du vann' : 'Du förlorade', why);
+  document.getElementById('endNewBtn').textContent = 'Back to start';
+  showEndScreen(won ? 'You won' : 'You lost', why);
 }
 
 document.getElementById('matchBar').addEventListener('click', () => { sound.click(); openMatchSheet(); });

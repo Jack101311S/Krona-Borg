@@ -4,8 +4,8 @@
 const UNIT_DEFS = {
   // atk = skada per hugg/skott, speed = rutor per sekund
   // En enhet ritas som en liten trupp figurer, men har en enda uppsättning värden
-  sword: { name: 'Svärdsman', cost: { gold: 10, bread: 3, weapons: 1 }, hp: 140, atk: 14, armor: 6, range: 1, speed: 1.1 },
-  archer: { name: 'Bågskytt', cost: { gold: 10, wood: 4, bread: 2, weapons: 1 }, hp: 85, atk: 9, armor: 2, range: 3, speed: 0.75 }
+  sword: { name: 'Swordsman', cost: { gold: 10, bread: 3, weapons: 1 }, hp: 140, atk: 14, armor: 6, range: 1, speed: 1.1 },
+  archer: { name: 'Archer', cost: { gold: 10, wood: 4, bread: 2, weapons: 1 }, hp: 85, atk: 9, armor: 2, range: 3, speed: 0.75 }
 };
 const UNIT_UPKEEP = 1; // plus lön (se WAGE_LEVELS)
 let selectedUnitIds = new Set();
@@ -147,12 +147,12 @@ function unitArmor(u) {
 
 const finishedBarracks = () => state.tiles.flat().filter(t => t.building?.type === 'barracks' && !t.building.build);
 function recruitProblem(type) {
-  if (!state.castle) return 'Placera borgen först';
-  if (!finishedBarracks().length) return 'Bygg en kasern för att värva soldater';
+  if (!state.castle) return 'Place your keep first';
+  if (!finishedBarracks().length) return 'Build a barracks to recruit soldiers';
   if (getWorkforce().free < 1) {
-    return state.pop - soldierCount() > 0 ? 'Alla arbetar. Bygg ett hus så flyttar fler in.' : 'Inget ledigt folk';
+    return state.pop - soldierCount() > 0 ? 'Everyone is working. Build a house so more move in.' : 'No idle villagers';
   }
-  return canAfford(UNIT_DEFS[type].cost) ? null : 'För lite resurser';
+  return canAfford(UNIT_DEFS[type].cost) ? null : 'Not enough resources';
 }
 
 function recruit(type) {
@@ -187,7 +187,7 @@ function recruitButtons() {
     return `<button type="button" class="act-btn primary" data-recruit="${type}" ${recruitProblem(type) ? 'disabled' : ''}>${d.name} ${formatCostTags(d.cost)}</button>`;
   }).join('');
 }
-const recruitHelp = () => `Varje soldat tar 1 ledig invånare och kostar ${goods(UNIT_UPKEEP)} guld per årstid, plus lön. Finns det läder får soldaten rustning och skor av det.`;
+const recruitHelp = () => `Each soldier takes 1 idle villager and costs ${goods(UNIT_UPKEEP)} gold per season, plus wages. If leather is available, the soldier gets leather armor and shoes.`;
 
 function attackWith(u, e) {
   const d = UNIT_DEFS[u.type];
@@ -306,16 +306,16 @@ function renderUnitPanel() {
       }
       document.getElementById('unitTitle').textContent = d.name;
       document.getElementById('unitHp').textContent = `HP ${Math.ceil(u.hp)}/${unitMaxHp(u)}`;
-      document.getElementById('unitStats').textContent = `Skada ${d.atk} · Försvar ${unitArmor(u)} · Räckvidd ${d.range} · ${unitSpeed(u) >= 1 ? 'Snabb' : 'Långsam'}${kitText(u)}`;
+      document.getElementById('unitStats').textContent = `Damage ${d.atk} · Armor ${unitArmor(u)} · Range ${d.range} · ${unitSpeed(u) >= 1 ? 'Fast' : 'Slow'}${kitText(u)}`;
       const guardB = u.mode === 'guard' && u.guardTile && state.tiles[u.guardTile.y]?.[u.guardTile.x]?.building;
-      const modeHint = (u.mode || 'near') === 'all' ? 'Attackerar alla fiender på ön'
-        : (u.mode || 'near') === 'guard' && guardB ? `Vaktar ${BUILD_DEFS[guardB.type].name} (${u.guardTile.x + 1}, ${u.guardTile.y + 1})`
-        : (u.mode || 'near') === 'guard' ? 'Välj en byggnad att vakta'
-        : 'Attackerar bara fiender i närheten';
+      const modeHint = (u.mode || 'near') === 'all' ? 'Attacks all enemies on the island'
+        : (u.mode || 'near') === 'guard' && guardB ? `Guarding ${BUILD_DEFS[guardB.type].name} (${u.guardTile.x + 1}, ${u.guardTile.y + 1})`
+        : (u.mode || 'near') === 'guard' ? 'Choose a building to guard'
+        : 'Attacks nearby enemies only';
       document.getElementById('unitHint').textContent =
-        pickingGuardBuilding ? `${TAP} på den byggnad soldaten ska vakta`
-        : u.targetId ? 'Anfaller fienden'
-        : u.dest ? `På väg. ${TAP} på en annan plats för att ändra.`
+        pickingGuardBuilding ? `${TAP} the building for the soldier to guard`
+        : u.targetId ? 'Attacking enemy'
+        : u.dest ? `On the way. ${TAP} another spot to change.`
         : modeHint;
     } else {
       const swords = selected.filter(u => u.type === 'sword').length;
@@ -326,27 +326,27 @@ function renderUnitPanel() {
         icon.innerHTML = svgIcon(firstType, 26);
       }
       const parts = [];
-      if (swords) parts.push(`${swords} ${swords > 1 ? 'svärdsmän' : 'svärdsman'}`);
-      if (archers) parts.push(`${archers} bågskytt${archers > 1 ? 'ar' : ''}`);
-      document.getElementById('unitTitle').textContent = `${selected.length} soldater valda`;
+      if (swords) parts.push(`${swords} ${swords > 1 ? 'swordsmen' : 'swordsman'}`);
+      if (archers) parts.push(`${archers} archer${archers > 1 ? 's' : ''}`);
+      document.getElementById('unitTitle').textContent = `${selected.length} soldiers selected`;
       document.getElementById('unitHp').textContent = parts.join(', ');
       const totalHp = Math.ceil(selected.reduce((s, u) => s + u.hp, 0));
       const maxHp = selected.reduce((s, u) => s + unitMaxHp(u), 0);
       document.getElementById('unitStats').textContent = `Total HP ${totalHp}/${maxHp}`;
       document.getElementById('unitHint').textContent =
-        pickingGuardBuilding ? `${TAP} på den byggnad gruppen ska vakta`
-        : commonMode === 'all' ? 'Attackerar alla fiender på ön'
-        : commonMode === 'guard' ? `Vaktar en byggnad. ${TAP} dit gruppen ska gå.`
-        : commonMode === 'near' ? 'Attackerar bara fiender i närheten'
-        : `${TAP} dit gruppen ska gå, eller på en fiende för att anfalla`;
+        pickingGuardBuilding ? `${TAP} the building for the group to guard`
+        : commonMode === 'all' ? 'Attacks all enemies on the island'
+        : commonMode === 'guard' ? `Guarding a building. ${TAP} where the group should go.`
+        : commonMode === 'near' ? 'Attacks nearby enemies only'
+        : `${TAP} where the group should go, or an enemy to attack`;
     }
 
     actionsEl.style.display = 'flex';
     actionsEl.innerHTML = '';
     const modes = [
-      ['all', 'Alla på ön'],
-      ['near', 'Bara nära'],
-      ['guard', 'Vakta byggnad']
+      ['all', 'All on island'],
+      ['near', 'Nearby only'],
+      ['guard', 'Guard building']
     ];
     for (const [m, label] of modes) {
       const btn = document.createElement('button');
@@ -388,20 +388,20 @@ function renderUnitPanel() {
     const damaged = buildings.filter(t => t.building.hp < t.building.maxHp);
     const demolishable = buildings.filter(t => t.building.type !== 'castle');
 
-    document.getElementById('unitTitle').textContent = `${buildings.length} byggnad${buildings.length > 1 ? 'er' : ''} vald${buildings.length > 1 ? 'a' : ''}`;
+    document.getElementById('unitTitle').textContent = `${buildings.length} building${buildings.length > 1 ? 's' : ''} selected`;
     document.getElementById('unitHp').textContent = '';
     document.getElementById('unitStats').textContent = '';
-    document.getElementById('unitHint').textContent = (IS_TOUCH ? 'Välj åtgärd.' : 'Välj åtgärd. R vrider byggnaderna.');
+    document.getElementById('unitHint').textContent = (IS_TOUCH ? 'Choose action.' : 'Choose action. R rotates buildings.');
 
     if (damaged.length > 0) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'place-btn confirm';
-      btn.textContent = `Reparera (${damaged.length})`;
+      btn.textContent = `Repair (${damaged.length})`;
       btn.addEventListener('click', () => {
         let count = 0;
         for (const t of damaged) if (repairBuilding(t.x, t.y)) count++;
-        if (count > 0) showToast(`Reparerade ${count} byggnad${count > 1 ? 'er' : ''}`);
+        if (count > 0) showToast(`Repaired ${count} building${count > 1 ? 's' : ''}`);
         renderUnitPanel();
       });
       actionsEl.appendChild(btn);
@@ -410,7 +410,7 @@ function renderUnitPanel() {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'place-btn cancel';
-      btn.textContent = `Riv (${demolishable.length})`;
+      btn.textContent = `Demolish (${demolishable.length})`;
       btn.addEventListener('click', () => {
         for (const t of demolishable) demolishBuilding(t.x, t.y);
         selectedTiles = [];
@@ -427,23 +427,23 @@ function renderUnitPanel() {
       icon.innerHTML = svgIcon(firstIcon, 26);
     }
     const parts = [];
-    if (forests.length) parts.push(`${forests.length} skog${forests.length > 1 ? 'ar' : ''}`);
+    if (forests.length) parts.push(`${forests.length} forest${forests.length > 1 ? 's' : ''}`);
     const hills = mountains.filter(t => t.terrain === 'mountain').length;
     const ironhills = mountains.filter(t => t.terrain === 'ironhill').length;
-    if (hills) parts.push(`${hills} berg`);
-    if (ironhills) parts.push(`${ironhills} järnberg`);
-    document.getElementById('unitTitle').textContent = parts.join(' och ');
+    if (hills) parts.push(`${hills} mountain${hills > 1 ? 's' : ''}`);
+    if (ironhills) parts.push(`${ironhills} iron hill${ironhills > 1 ? 's' : ''}`);
+    document.getElementById('unitTitle').textContent = parts.join(' and ');
     document.getElementById('unitHp').textContent = '';
     document.getElementById('unitStats').innerHTML = forests.length
-      ? withResIcons(`Ger +${forests.length * CONFIG.forestWood} trä`)
-      : withResIcons(`Kostar ${mountains.length * CONFIG.mountainCost} guld`);
-    document.getElementById('unitHint').textContent = 'Rensa markerade rutor på en gång';
+      ? withResIcons(`Yields +${forests.length * CONFIG.forestWood} wood`)
+      : withResIcons(`Costs ${mountains.length * CONFIG.mountainCost} gold`);
+    document.getElementById('unitHint').textContent = 'Clear selected tiles at once';
 
     if (forests.length > 0) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'place-btn confirm';
-      btn.textContent = `Skövla (${forests.length})`;
+      btn.textContent = `Clear (${forests.length})`;
       btn.addEventListener('click', () => {
         for (const t of forests) clearTerrain(t.x, t.y);
         renderUnitPanel();
@@ -454,7 +454,7 @@ function renderUnitPanel() {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'place-btn confirm';
-      btn.textContent = `Spräng (${mountains.length})`;
+      btn.textContent = `Blast (${mountains.length})`;
       btn.addEventListener('click', () => {
         for (const t of mountains) clearTerrain(t.x, t.y);
         renderUnitPanel();
@@ -676,7 +676,7 @@ function getNextRaidTurnInfo() {
 }
 
 function raidDaysText(turnsLeft) {
-  return turnsLeft === 1 ? '1 dag' : `${turnsLeft} dagar`;
+  return turnsLeft === 1 ? '1 day' : `${turnsLeft} days`;
 }
 
 function getCoastalThreatTiles() {
@@ -776,12 +776,12 @@ function raidFlood(tx, ty) {
   return dist;
 }
 const RAID_MISSION_NAME = {
-  loot: 'rån',
-  kidnap: 'kidnappning',
-  castle: 'stormning',
-  led: 'anfall',
-  burn: 'brand',
-  flee: 'flykt'
+  loot: 'plunder',
+  kidnap: 'kidnap',
+  castle: 'siege',
+  led: 'raid',
+  burn: 'arson',
+  flee: 'flee'
 };
 function missionGoal(e) {
   if (!e) return castlePos();
@@ -890,14 +890,14 @@ function raidSteal(e) {
   const bread = take('bread', 4 + wave * 2);
   const stone = gold + wood + bread === 0 ? take('stone', 6 + wave * 3) : 0;
   const bits = [
-    gold && `${gold} guld`,
-    wood && `${wood} trä`,
-    bread && `${bread} bröd`,
-    stone && `${stone} sten`
+    gold && `${gold} gold`,
+    wood && `${wood} wood`,
+    bread && `${bread} bread`,
+    stone && `${stone} stone`
   ].filter(Boolean);
   if (e.raid) e.loot = { gold, wood, bread, stone };
   shiftAllJoy(state, -3);
-  showToast(bits.length ? `Rånare stal ${bits.join(', ')}` : full ? 'Rånarnas båtar var redan fulla' : 'Rånarna fann tomma kistor');
+  showToast(bits.length ? `Raiders stole ${bits.join(', ')}` : full ? 'The raiders\' boats were already full' : 'The raiders found empty chests');
   startFlee(e);
 }
 function raidKidnap(e) {
@@ -908,10 +908,10 @@ function raidKidnap(e) {
     shiftAllJoy(state, -10);
     recalcPop(state);
     rebuildVillagers(state);
-    showToast('Rånarna kidnappade en invånare');
+    showToast('Raiders kidnapped a villager');
     if (state.pop === 0) state.defeat = 'deserted';
   } else {
-    showToast('Rånarna fann ingen att ta');
+    showToast('The raiders found no one to take');
   }
   startFlee(e);
 }
@@ -941,7 +941,7 @@ function raidHitBuilding(e, nx, ny, isTarget) {
   removeBuildingAt(hit.x, hit.y);
   recalcPop(state);
   rebuildVillagers(state);
-  showToast(isRuin(b) ? 'Rånarna röjde undan en ruin' : `${name} förstördes`);
+  showToast(isRuin(b) ? 'Raiders cleared a ruin' : `${name} destroyed`);
   if (isTarget && e.mission === 'burn') startFlee(e);
   else if (!isTarget) e.wrecksLeft = Math.max(0, (e.wrecksLeft || 0) - 1);
   return true;
@@ -1109,11 +1109,11 @@ function spawnEnemiesIfDue() {
     };
     state.enemies.push(foe);
     landed.push(foe);
-    spawnFloatingText(ex, ey, RAID_MISSION_NAME[mission] || 'Fiende', '#f87171');
+    spawnFloatingText(ex, ey, RAID_MISSION_NAME[mission] || 'Enemy', '#f87171');
   });
   if (!spots.length) return;
   const kinds = [...new Set(landed.map(e => RAID_MISSION_NAME[e.mission]))].join(', ');
-  showToast(`${spots.length} ${spots.length === 1 ? 'vitaliebroder' : 'vitaliebröder'} har landstigit: ${kinds}`);
+  showToast(`${spots.length} ${spots.length === 1 ? 'Victual Brother' : 'Victual Brothers'} landed: ${kinds}`);
   sound.alert();
 }
 

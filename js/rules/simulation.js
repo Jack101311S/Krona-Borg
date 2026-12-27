@@ -5,7 +5,7 @@ function emitTurnFloatingPopups(econ) {
     spawnFloatingText(item.x, item.y, item.text, item.color);
   }
   if (econ.taxGold > 0) {
-    spawnFloatingText(state.castle.x, state.castle.y, `+${econ.taxGold} skatt`, '#fbbf24');
+    spawnFloatingText(state.castle.x, state.castle.y, `+${econ.taxGold} tax`, '#fbbf24');
   }
 }
 
@@ -28,10 +28,10 @@ function checkOutcome() {
   try { localStorage.removeItem(CONFIG.saveKey); } catch (e) {}
   refreshLoadButton();
   const why = state.defeat === 'castle'
-    ? 'Fienderna har stormat kungaborgen.'
-    : 'Brödet tog slut och alla invånare har lämnat ön.';
+    ? 'Enemies have stormed the royal keep.'
+    : 'Food ran out and all villagers have left the island.';
   sound.alert();
-  showEndScreen('Riket har fallit', `${why} Du höll ut till ${CONFIG.seasons[state.seasonIdx].name.toLowerCase()}n år ${yearOf(state.turn)}.`);
+  showEndScreen('The realm has fallen', `${why} You held out until ${CONFIG.seasons[state.seasonIdx].name}, Year ${yearOf(state.turn)}.`);
 }
 
 // === BOENDE START: DAILY ===
@@ -97,7 +97,7 @@ function endDay() {
     const lost = spoilFresh(state);
     spoilPlaces(state);
     const names = Object.keys(lost).map(k => `${lost[k]} ${STORE_NAMES[k]}`);
-    if (names.length && !simQuiet) showToast(`Surnat: ${names.join(', ')}. Bygg rökbod eller saltkällare.`);
+    if (names.length && !simQuiet) showToast(`Spoiled: ${names.join(', ')}. Build a smokehouse or salt cellar.`);
   }
   // === NYA-BYGGNADER END: SPOIL ===
   startFires();
@@ -221,8 +221,8 @@ function setPaused(value) {
 function updateClockButtons() {
   const pause = document.getElementById('pauseBtn');
   pause.innerHTML = svgIcon(paused ? 'play' : 'pause', 22);
-  pause.setAttribute('aria-label', paused ? 'Fortsätt' : 'Pausa');
-  pause.title = paused ? 'Fortsätt' : 'Pausa';
+  pause.setAttribute('aria-label', paused ? 'Resume' : 'Pause');
+  pause.title = paused ? 'Resume' : 'Pause';
   pause.classList.toggle('next-btn', paused);
   pause.classList.toggle('active', false);
   const skipIcon = { 0.5: 'skip1', 1: 'skip2', 2: 'skip3' };
@@ -244,10 +244,10 @@ function saveGame(silent = false) {
     if (simQuiet) return;
     if (!state || state.visit) return;
     localStorage.setItem(state.match ? CONFIG.matchSaveKey : CONFIG.saveKey, JSON.stringify({ ...state, inHands: goodsInHands() }));
-    if (!silent) showToast('Riket är sparat');
+    if (!silent) showToast('Realm saved');
     refreshLoadButton();
   } catch (e) {
-    if (!silent) showToast('Kunde inte spara');
+    if (!silent) showToast('Could not save');
   }
 }
 

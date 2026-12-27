@@ -29,8 +29,8 @@ function putOnShoes() {
   villagers.forEach((v, i) => { v.shod = i < n; });
 }
 const shoeText = b => hasShoes(b.pantry?.leather)
-  ? 'Alla i huset har skor och går fortare.'
-  : 'Inga skor. Hushållet hämtar läder när det finns mer än soldaterna behöver.';
+  ? 'Everyone in the house has shoes and walks faster.'
+  : 'No shoes. The household fetches leather when there is more than the soldiers need.';
 
 // ---------- Soldater ----------
 function wearLeather(u) {
@@ -44,8 +44,8 @@ function wearLeather(u) {
 }
 const unitSpeed = u => UNIT_DEFS[u.type].speed * (u.shod ? LEATHER_KIT.speed : 1);
 function kitText(u) {
-  const kit = [u.armored ? 'järnrustning' : u.leather ? 'läderrustning' : '', u.shod ? 'skor' : ''].filter(Boolean);
-  return kit.length ? ` · Har ${kit.join(' och ')}` : '';
+  const kit = [u.armored ? 'iron armor' : u.leather ? 'leather armor' : '', u.shod ? 'shoes' : ''].filter(Boolean);
+  return kit.length ? ` · Has ${kit.join(' and ')}` : '';
 }
 
 // ---------- Hästar ----------

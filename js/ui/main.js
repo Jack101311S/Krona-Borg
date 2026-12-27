@@ -21,21 +21,21 @@ function playAdvanceDay() {
 }
 
 function playLook(radius = 8) {
-  if (!state) return 'inget rike';
+  if (!state) return 'no realm';
   const econ = computeEconomy();
   const cap = state.castle ? getPopCapacity() : 0;
   const raid = state.castle ? getNextRaidTurnInfo() : { turnsLeft: '–' };
   const sign = n => (n > 0 ? '+' : '') + Math.round(n);
   const lines = [
-    `år ${yearOf(state.turn)} ${econ.season.name}${state.defeat ? ' FÖRLUST:' + state.defeat : ''}`,
-    `guld ${Math.floor(state.gold)} (${sign(perSeason(econ.goldNet))}) vete ${Math.floor(state.wheat)} (${sign(perSeason(econ.wheatNet))}) bröd ${Math.floor(state.bread)} (${sign(perSeason(econ.breadNet))}) trä ${Math.floor(state.wood)} (${sign(perSeason(econ.woodNet ?? econ.woodInc))}) sten ${Math.floor(state.stone)} (${sign(perSeason(econ.stoneInc))})`,
-    `fisk ${Math.floor(state.fish || 0)} (${sign(perSeason(econ.fishNet || 0))}) äpplen ${Math.floor(state.apples || 0)} (${sign(perSeason(econ.applesNet || 0))}) kött ${Math.floor(state.meat || 0)} (${sign(perSeason(econ.meatNet || 0))}) öl ${Math.floor(state.beer || 0)} (${sign(perSeason(econ.beerNet || 0))})`,
-    `järn ${Math.floor(state.iron || 0)} träkol ${Math.floor(state.charcoal || 0)} verktyg ${Math.floor(state.tools || 0)} vapen ${Math.floor(state.weapons || 0)} rustning ${Math.floor(state.armor || 0)} hudar ${Math.floor(state.hides || 0)} läder ${Math.floor(state.leather || 0)}`,
-    `folk ${state.pop}/${cap || '–'} glädje ${Math.round(state.happiness)} hälsa ${Math.round(state.health == null ? 80 : state.health)} skatt ${taxInfo(state.taxRate).pct}% lediga ${getWorkforce().free} soldater ${state.units.length} fiender ${state.enemies.length}`,
-    state.castle ? `borg ${state.castle.x},${state.castle.y} · räd om ${raidDaysText(raid.turnsLeft)}` : 'ingen borg, bygg castle X Y på gräs'
+    `year ${yearOf(state.turn)} ${econ.season.name}${state.defeat ? ' DEFEAT:' + state.defeat : ''}`,
+    `gold ${Math.floor(state.gold)} (${sign(perSeason(econ.goldNet))}) wheat ${Math.floor(state.wheat)} (${sign(perSeason(econ.wheatNet))}) bread ${Math.floor(state.bread)} (${sign(perSeason(econ.breadNet))}) wood ${Math.floor(state.wood)} (${sign(perSeason(econ.woodNet ?? econ.woodInc))}) stone ${Math.floor(state.stone)} (${sign(perSeason(econ.stoneInc))})`,
+    `fish ${Math.floor(state.fish || 0)} (${sign(perSeason(econ.fishNet || 0))}) apples ${Math.floor(state.apples || 0)} (${sign(perSeason(econ.applesNet || 0))}) meat ${Math.floor(state.meat || 0)} (${sign(perSeason(econ.meatNet || 0))}) beer ${Math.floor(state.beer || 0)} (${sign(perSeason(econ.beerNet || 0))})`,
+    `iron ${Math.floor(state.iron || 0)} charcoal ${Math.floor(state.charcoal || 0)} tools ${Math.floor(state.tools || 0)} weapons ${Math.floor(state.weapons || 0)} armor ${Math.floor(state.armor || 0)} hides ${Math.floor(state.hides || 0)} leather ${Math.floor(state.leather || 0)}`,
+    `pop ${state.pop}/${cap || '–'} happy ${Math.round(state.happiness)} health ${Math.round(state.health == null ? 80 : state.health)} tax ${taxInfo(state.taxRate).pct}% idle ${getWorkforce().free} soldiers ${state.units.length} enemies ${state.enemies.length}`,
+    state.castle ? `keep ${state.castle.x},${state.castle.y} · raid in ${raidDaysText(raid.turnsLeft)}` : 'no keep, build castle X Y on grass'
   ];
   const away = Object.keys(STORE_NAMES).map(key => [key, goodsOutside(key)]).filter(([, o]) => o.piles + o.homes + o.markets >= 1);
-  if (away.length) lines.push('ute (travar/skafferier/marknad) ' + away.map(([key, o]) => `${STORE_NAMES[key]} ${Math.round(o.piles)}/${Math.round(o.homes)}/${Math.round(o.markets)}`).join(', '));
+  if (away.length) lines.push('outside (piles/pantries/market) ' + away.map(([key, o]) => `${STORE_NAMES[key]} ${Math.round(o.piles)}/${Math.round(o.homes)}/${Math.round(o.markets)}`).join(', '));
   const wf = getWorkforce();
   const built = [];
   for (const row of state.tiles) {
@@ -44,42 +44,42 @@ function playLook(radius = 8) {
       const b = t.building;
       let extra = `n${b.level}`;
       if (isRuin(b)) extra += ' RUIN';
-      else if (b.build) extra += ` byggs ${Math.floor(buildProgress(b.build) * 100)}%`;
-      if (isBurning(b)) extra += ` BRINNER ${Math.round(b.fire.heat * 100)}%`;
-      if (t.terrain !== 'water') extra += ' jord' + soilGrade(t);
+      else if (b.build) extra += ` building ${Math.floor(buildProgress(b.build) * 100)}%`;
+      if (isBurning(b)) extra += ` BURNING ${Math.round(b.fire.heat * 100)}%`;
+      if (t.terrain !== 'water') extra += ' soil' + soilGrade(t);
       if (!b.build && JOBS[b.type]) {
         const want = wantedWorkers(b);
         extra += ` ${wf.staffed.get(`${t.x},${t.y}`) || 0}/${want} ${jobGroupOf(b.type)?.id || ''}`;
       }
-      if (!b.build && pileFull(b)) extra += ' FULLT';
-      if (!b.build && b.hungry > 10) extra += ' INGEN MAT';
-      if (b.type === 'lumber' && !b.build) extra += lumberModeOf(b) === 'clear' ? ' fäll' : ' plantera';
+      if (!b.build && pileFull(b)) extra += ' FULL';
+      if (!b.build && b.hungry > 10) extra += ' NO FOOD';
+      if (b.type === 'lumber' && !b.build) extra += lumberModeOf(b) === 'clear' ? ' clear' : ' cycle';
       if (b.hp < b.maxHp) extra += ` hp${Math.ceil(b.hp)}`;
       built.push(`${b.type} ${t.x},${t.y} ${extra}`);
     }
   }
-  lines.push('jobb ' + visibleJobGroups().map(g => g.id).join(','));
-  const chops = chopSites().map(t => `skog ${t.x},${t.y} ${chopStatus(t)} ${Math.floor(chopProgress(t.chop) * 100)}%`);
-  if (chops.length) lines.push('skövling ' + chops.join('; '));
-  lines.push('byggnader ' + (built.length ? built.join('; ') : 'inga'));
+  lines.push('jobs ' + visibleJobGroups().map(g => g.id).join(','));
+  const chops = chopSites().map(t => `forest ${t.x},${t.y} ${chopStatus(t)} ${Math.floor(chopProgress(t.chop) * 100)}%`);
+  if (chops.length) lines.push('clearing ' + chops.join('; '));
+  lines.push('buildings ' + (built.length ? built.join('; ') : 'none'));
   if (state.units.length) {
-    lines.push('soldater ' + state.units.map((u, i) =>
+    lines.push('soldiers ' + state.units.map((u, i) =>
       `${i + 1}:${u.type} ${Math.round(u.x)},${Math.round(u.y)} hp${Math.ceil(u.hp)} ${u.mode || 'near'}${u.guardTile ? '@' + u.guardTile.x + ',' + u.guardTile.y : ''}`
     ).join('; '));
   }
   if (state.enemies.length) {
-    lines.push('fiender ' + state.enemies.map(e =>
-      `${RAID_MISSION_NAME[e.mission] || e.mission || 'räd'} ${e.x},${e.y} hp${Math.ceil(e.hp)} → ${e.tx},${e.ty}`
+    lines.push('enemies ' + state.enemies.map(e =>
+      `${RAID_MISSION_NAME[e.mission] || e.mission || 'raid'} ${e.x},${e.y} hp${Math.ceil(e.hp)} → ${e.tx},${e.ty}`
     ).join('; '));
   }
   if (state.ships?.length) {
-    const phases = { in: 'på väg in', ashore: 'vid stranden', out: 'seglar bort', sink: 'sjunker' };
-    lines.push('skepp ' + state.ships.map(s => `${phases[s.phase]} ${s.land.x},${s.land.y} besättning ${s.phase === 'in' ? s.crew : s.aboard}`).join('; '));
+    const phases = { in: 'approaching', ashore: 'ashore', out: 'sailing away', sink: 'sinking' };
+    lines.push('ships ' + state.ships.map(s => `${phases[s.phase]} ${s.land.x},${s.land.y} crew ${s.phase === 'in' ? s.crew : s.aboard}`).join('; '));
   }
   const cx = state.castle ? state.castle.x : Math.floor(CONFIG.gridSize / 2);
   const cy = state.castle ? state.castle.y : Math.floor(CONFIG.gridSize / 2);
   const r = Math.max(4, Math.min(12, radius | 0));
-  lines.push(`karta ${cx - r}..${cx + r},${cy - r}..${cy + r} .mager ,vanlig :bördig Tskog ^berg #järnberg ~vatten bokstav=byggnad`);
+  lines.push(`map ${cx - r}..${cx + r},${cy - r}..${cy + r} .poor ,avg :fertile Tforest ^mountain #ironhill ~water letter=building`);
   for (let y = cy - r; y <= cy + r; y++) {
     let row = '';
     for (let x = cx - r; x <= cx + r; x++) {
@@ -101,20 +101,20 @@ function playLook(radius = 8) {
 function playDo(line) {
   const parts = String(line || '').trim().toLowerCase().split(/\s+/);
   const op = parts[0];
-  if (!op || op === 'se' || op === 'look') return playLook();
-  if (op === 'hjälp' || op === 'help') {
+  if (!op || op === 'look') return playLook();
+  if (op === 'help') {
     return [
-      'se | nytt | årstid N (spola fram) | vänta N (steg om 15 s)',
-      'bygg TYP X Y | reparera X Y | riv X Y | rot X Y | skövla X Y | fyll X Y (vallgrav)',
-      'värva sword|archer | bjud | skatt 0–50',
-      'arbetare X Y N | tak virke 5 | upp X Y | ner X Y | upp bygge|åker|virke|vakt',
-      'handel vete|bröd|trä|sten|öl köp|lasta|sälj | fest X Y',
-      'läge N near|all | vakta N X Y | gå N X Y',
-      'TYP: castle farm mill bakery bigbakery fishery orchard pasture cowpasture tannery well house lumber quarry market bigmarket tavern brewery church cathedral park square rider guardian infirmary firehouse bathhouse harbor charcoal ironmine smithy granary biggranary smokehouse saltcellar warehouse bigwarehouse teamster stable road stoneroad woodwall wall gate moat tower',
-      'uppgradera X Y (Teamster) | smedja X Y tools|weapons|armor | skogshuggare X Y plantera|fäll'
+      'look | new | season N (fast-forward) | wait N (15 s steps)',
+      'build TYPE X Y | repair X Y | demolish X Y | rotate X Y | clear X Y | fill X Y (moat)',
+      'recruit sword|archer | invite | tax 0–50',
+      'wanted X Y N | max wood 5 | up X Y | down X Y | up build|farm|wood|tower',
+      'trade wheat|bread|wood|stone|beer buy|load|sell | feast X Y',
+      'mode N near|all | guard N X Y | go N X Y',
+      'TYPE: castle farm mill bakery bigbakery fishery orchard pasture cowpasture tannery well house lumber quarry market bigmarket tavern brewery church cathedral park square rider guardian infirmary firehouse bathhouse harbor charcoal ironmine smithy granary biggranary smokehouse saltcellar warehouse bigwarehouse teamster stable road stoneroad woodwall wall gate moat tower',
+      'upgrade X Y (Teamster) | craft X Y tools|weapons|armor | lumber X Y cycle|clear'
     ].join('\n');
   }
-  if (op === 'nytt' || op === 'new') {
+  if (op === 'new') {
     simQuiet = true;
     state = createNewState();
     paused = true;
@@ -124,77 +124,76 @@ function playDo(line) {
     simQuiet = false;
     return playLook();
   }
-  if (!state) return 'inget rike. skriv: nytt';
+  if (!state) return 'no realm. type: new';
   simQuiet = true;
   let out = 'ok';
   try {
-    if (op === 'bygg' || op === 'build') {
+    if (op === 'build') {
       const type = parts[1];
       const x = Number(parts[2]), y = Number(parts[3]);
-      if (!BUILD_DEFS[type]) out = 'okänd byggnad';
-      else if (!placeBuilding(x, y, type)) out = 'gick inte att bygga';
-    } else if (op === 'smedja' || op === 'craft') {
+      if (!BUILD_DEFS[type]) out = 'unknown building';
+      else if (!placeBuilding(x, y, type)) out = 'could not build';
+    } else if (op === 'craft') {
       const x = Number(parts[1]), y = Number(parts[2]);
       const craft = parts[3];
       const b = state.tiles[y]?.[x]?.building;
-      if (!b || b.type !== 'smithy') out = 'ingen smedja där';
-      else if (!['tools', 'weapons', 'armor'].includes(craft)) out = 'smedja X Y tools|weapons|armor';
+      if (!b || b.type !== 'smithy') out = 'no smithy there';
+      else if (!['tools', 'weapons', 'armor'].includes(craft)) out = 'craft X Y tools|weapons|armor';
       else b.craft = craft;
-    } else if (op === 'skogshuggare' || op === 'sågverk' || op === 'virke') {
+    } else if (op === 'lumber') {
       const x = Number(parts[1]), y = Number(parts[2]);
       const raw = parts[3];
       const b = state.tiles[y]?.[x]?.building;
-      const mode = raw === 'fäll' || raw === 'clear' ? 'clear' : raw === 'plantera' || raw === 'cycle' ? 'cycle' : null;
-      if (!b || b.type !== 'lumber') out = 'ingen skogshuggare där';
-      else if (!mode) out = 'skogshuggare X Y plantera|fäll';
+      const mode = raw === 'clear' ? 'clear' : raw === 'cycle' ? 'cycle' : null;
+      if (!b || b.type !== 'lumber') out = 'no woodcutter there';
+      else if (!mode) out = 'lumber X Y cycle|clear';
       else b.lumberMode = mode;
-    } else if (op === 'reparera' || op === 'repair') {
+    } else if (op === 'repair') {
       const x = Number(parts[1]), y = Number(parts[2]);
       const b = state.tiles[y]?.[x]?.building;
       const hp = b && b.hp;
       const ruin = isRuin(b);
       if (ruin) rebuildRuin(x, y);
       else repairBuilding(x, y);
-      if (!b || (ruin ? isRuin(b) : b.hp === hp)) out = 'gick inte att reparera';
-    } else if (op === 'riv' || op === 'demolish') {
+      if (!b || (ruin ? isRuin(b) : b.hp === hp)) out = 'could not repair';
+    } else if (op === 'demolish') {
       const x = Number(parts[1]), y = Number(parts[2]);
       const had = state.tiles[y]?.[x]?.building;
       demolishBuilding(x, y);
-      if (!had || state.tiles[y][x].building) out = 'gick inte att riva';
+      if (!had || state.tiles[y][x].building) out = 'could not demolish';
     } else if (op === 'rot' || op === 'rotate') {
       const x = Number(parts[1]), y = Number(parts[2]);
       const b = state.tiles[y]?.[x]?.building;
-      if (!b || !canRotateType(b.type)) out = 'går inte att vrida';
+      if (!b || !canRotateType(b.type)) out = 'cannot rotate';
       else rotatePlaced(b);
-    } else if (op === 'värva' || op === 'recruit') {
-      if (!recruit(parts[1])) out = recruitProblem(parts[1]) || 'gick inte';
-    } else if (op === 'bjud' || op === 'nybyggare') {
-      if (!buyPerson()) out = personProblem() || 'gick inte';
-    } else if (op === 'skatt' || op === 'tax') {
+    } else if (op === 'recruit') {
+      if (!recruit(parts[1])) out = recruitProblem(parts[1]) || 'failed';
+    } else if (op === 'invite') {
+      if (!buyPerson()) out = personProblem() || 'failed';
+    } else if (op === 'tax') {
       const raw = String(parts[1] || '').replace('%', '');
       const mapped = raw === 'low' ? 5 : raw === 'high' ? 25 : raw === 'normal' ? 10 : Number(raw);
-      if (!Number.isFinite(mapped)) out = 'skatt: 0–50';
+      if (!Number.isFinite(mapped)) out = 'tax: 0–50';
       else state.taxRate = normalizeTax(mapped);
-    } else if (op === 'skövla' || op === 'spräng' || op === 'clear') {
-      out = clearTerrain(Number(parts[1]), Number(parts[2])) ? 'ok' : 'gick inte';
-    } else if (op === 'fyll' || op === 'fill') {
-      out = fillMoat(Number(parts[1]), Number(parts[2])) ? 'ok' : 'gick inte';
-    } else if (op === 'arbetare' || op === 'wanted') {
+    } else if (op === 'clear') {
+      out = clearTerrain(Number(parts[1]), Number(parts[2])) ? 'ok' : 'failed';
+    } else if (op === 'fill') {
+      out = fillMoat(Number(parts[1]), Number(parts[2])) ? 'ok' : 'failed';
+    } else if (op === 'wanted') {
       const x = Number(parts[1]), y = Number(parts[2]), n = Number(parts[3]);
       const b = state.tiles[y]?.[x]?.building;
-      if (!b || !JOBS[b.type] || Number.isNaN(n)) out = 'arbetare X Y antal';
+      if (!b || !JOBS[b.type] || Number.isNaN(n)) out = 'wanted X Y count';
       else {
         const cap = jobCap(b);
         const next = Math.max(0, Math.min(cap, n));
         b.wanted = next === cap ? null : next;
         applyStaffing();
       }
-    } else if (op === 'tak' || op === 'max') {
-      const aliases = { virke: 'wood', bygge: 'build', bygg: 'build', vakt: 'tower', åker: 'farm', aker: 'farm', sten: 'quarry' };
-      const named = aliases[parts[1]] || JOB_GROUP_DEFS.find(g => g.id === parts[1] || g.name.toLowerCase() === parts[1] || g.types.includes(parts[1]))?.id;
+    } else if (op === 'max') {
+      const named = JOB_GROUP_DEFS.find(g => g.id === parts[1] || g.name.toLowerCase() === parts[1] || g.types.includes(parts[1]))?.id;
       const n = Number(parts[2]);
       const group = JOB_GROUP_DEFS.find(g => g.id === named);
-      if (!group || Number.isNaN(n)) out = 'tak yrke antal';
+      if (!group || Number.isNaN(n)) out = 'max job count';
       else {
         const cap = groupSpotCap(state, group);
         const next = Math.max(0, Math.min(cap, n));
@@ -202,53 +201,52 @@ function playDo(line) {
         state.jobMax[named] = next === cap ? null : next;
         applyStaffing();
       }
-    } else if (op === 'upp' || op === 'ner') {
-      const step = op === 'upp' ? -1 : 1;
-      const aliases = { virke: 'wood', bygge: 'build', bygg: 'build', vakt: 'tower', åker: 'farm', aker: 'farm', sten: 'quarry' };
-      const named = aliases[parts[1]] || JOB_GROUP_DEFS.find(g => g.id === parts[1] || g.name.toLowerCase() === parts[1] || g.types.includes(parts[1]))?.id;
+    } else if (op === 'up' || op === 'down') {
+      const step = op === 'up' ? -1 : 1;
+      const named = JOB_GROUP_DEFS.find(g => g.id === parts[1] || g.name.toLowerCase() === parts[1] || g.types.includes(parts[1]))?.id;
       const ok = named ? moveJobGroup(named, step) : moveJob(Number(parts[1]), Number(parts[2]), step);
-      if (!ok) out = 'gick inte att flytta';
-    } else if (op === 'handel' || op === 'trade') {
-      const goods = { vete: 'wheat', wheat: 'wheat', bröd: 'bread', brod: 'bread', bread: 'bread', trä: 'wood', tra: 'wood', wood: 'wood', sten: 'stone', stone: 'stone', öl: 'beer', ol: 'beer', beer: 'beer', fisk: 'fish', fish: 'fish', äpplen: 'apples', apples: 'apples', kött: 'meat', kott: 'meat', meat: 'meat' };
-      const dirs = { köp: 'buy', kop: 'buy', buy: 'buy', sälj: 'sell', salj: 'sell', sell: 'sell', lasta: 'load', load: 'load' };
+      if (!ok) out = 'could not move';
+    } else if (op === 'trade') {
+      const goods = { wheat: 'wheat', bread: 'bread', wood: 'wood', stone: 'stone', beer: 'beer', fish: 'fish', apples: 'apples', meat: 'meat' };
+      const dirs = { buy: 'buy', sell: 'sell', load: 'load' };
       const good = goods[parts[1]], dir = dirs[parts[2]];
-      if (!good || !dir) out = 'handel vete|bröd|trä|sten|öl köp|lasta|sälj';
-      else if (state[good] == null && !['wheat', 'bread', 'wood', 'stone'].includes(good)) out = 'varan finns inte';
-      else if (!trade(good, dir)) out = tradeProblem() || 'gick inte att handla';
-    } else if (op === 'uppgradera' || op === 'upgrade') {
-      if (!buyGear(Number(parts[1]), Number(parts[2]))) out = 'gick inte att uppgradera';
-    } else if (op === 'fest') {
+      if (!good || !dir) out = 'trade wheat|bread|wood|stone|beer buy|load|sell';
+      else if (state[good] == null && !['wheat', 'bread', 'wood', 'stone'].includes(good)) out = 'unknown good';
+      else if (!trade(good, dir)) out = tradeProblem() || 'could not trade';
+    } else if (op === 'upgrade') {
+      if (!buyGear(Number(parts[1]), Number(parts[2]))) out = 'could not upgrade';
+    } else if (op === 'feast') {
       const x = Number(parts[1]), y = Number(parts[2]);
-      if (!holdFest(x, y)) out = festProblem(x, y) || 'gick inte';
-    } else if (op === 'läge' || op === 'lage' || op === 'mode') {
+      if (!holdFest(x, y)) out = festProblem(x, y) || 'failed';
+    } else if (op === 'mode') {
       const u = state.units[Number(parts[1]) - 1];
-      const mode = parts[2] === 'all' || parts[2] === 'alla' ? 'all' : parts[2] === 'near' || parts[2] === 'nära' || parts[2] === 'nara' ? 'near' : null;
-      if (!u || !mode) out = 'läge N near|all';
+      const mode = parts[2] === 'all' ? 'all' : parts[2] === 'near' ? 'near' : null;
+      if (!u || !mode) out = 'mode N near|all';
       else { u.mode = mode; u.guardTile = null; }
-    } else if (op === 'vakta' || op === 'guard') {
+    } else if (op === 'guard') {
       const u = state.units[Number(parts[1]) - 1];
       const x = Number(parts[2]), y = Number(parts[3]);
-      if (!u) out = 'ingen soldat med det numret';
-      else if (!state.tiles[y]?.[x]?.building) out = 'ingen byggnad där';
+      if (!u) out = 'no soldier with that number';
+      else if (!state.tiles[y]?.[x]?.building) out = 'no building there';
       else { u.mode = 'guard'; u.guardTile = { x, y }; }
-    } else if (op === 'gå' || op === 'go') {
+    } else if (op === 'go') {
       const u = state.units[Number(parts[1]) - 1];
       const x = Number(parts[2]), y = Number(parts[3]);
-      if (!u) out = 'ingen soldat med det numret';
+      if (!u) out = 'no soldier with that number';
       else moveTo(u, x, y, Math.hypot(x - u.x, y - u.y) / unitSpeed(u));
-    } else if (op === 'årstid' || op === 'season' || op === 'vänta' || op === 'wait' || op === 'step') {
-      const asSeasons = op === 'årstid' || op === 'season';
+    } else if (op === 'season' || op === 'wait' || op === 'step') {
+      const asSeasons = op === 'season';
       const n = Math.max(1, Math.min(asSeasons ? 8 : 30, Number(parts[1]) || 1)) * (asSeasons ? CONFIG.seasonDays : 1);
       for (let i = 0; i < n && !state.defeat; i++) playAdvanceDay();
-    } else out = 'okänt kommando. skriv: hjälp';
+    } else out = 'unknown command. type: help';
   } finally {
     simQuiet = false;
   }
-  if (state.defeat) return `slut ${state.defeat} år ${yearOf(state.turn)}\n` + playLook();
+  if (state.defeat) return `over ${state.defeat} year ${yearOf(state.turn)}\n` + playLook();
   return out === 'ok' ? playLook() : out;
 }
 
-window.KronaPlay = { look: playLook, do: playDo, help: () => playDo('hjälp') };
+window.KronaPlay = { look: playLook, do: playDo, help: () => playDo('help') };
 
 function hideStartOverlay() {
   const overlay = document.getElementById('startOverlay');

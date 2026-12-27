@@ -14,9 +14,9 @@
 // nerve är hur mycket starkare än motståndaren den vill vara först, 1 är djärvast.
 // maxPop * share måste räcka till guard + BOT_CREW.least soldater, annars anfaller nivån aldrig.
 const BOT_LEVELS = {
-  easy:   { name: 'Lugn', think: 9, sites: 2, maxPop: 60, tax: 15, festDays: 12, guard: 4, army: 12, share: 0.2, nerve: 1.6 },
-  normal: { name: 'Listig', think: 5, sites: 4, maxPop: 110, tax: 25, festDays: 5, guard: 5, army: 26, share: 0.24, nerve: 1.25 },
-  hard:   { name: 'Skoningslös', think: 3, sites: 7, maxPop: 170, tax: 40, festDays: 2, guard: 6, army: 42, share: 0.32, nerve: 1 }
+  easy:   { name: 'Calm', think: 9, sites: 2, maxPop: 60, tax: 15, festDays: 12, guard: 4, army: 12, share: 0.2, nerve: 1.6 },
+  normal: { name: 'Cunning', think: 5, sites: 4, maxPop: 110, tax: 25, festDays: 5, guard: 5, army: 26, share: 0.24, nerve: 1.25 },
+  hard:   { name: 'Ruthless', think: 3, sites: 7, maxPop: 170, tax: 40, festDays: 2, guard: 6, army: 42, share: 0.32, nerve: 1 }
 };
 const BOT_REACH = 24;          // så långt från borgen letar den byggplatser (rutor)
 const BOT_KEEP = 2;            // rutorna närmast borgen hålls fria för torn och soldater

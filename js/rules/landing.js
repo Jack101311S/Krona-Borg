@@ -182,7 +182,7 @@ function ledLoot(e, b, at, raid) {
     trimUnits(state);
     shiftAllJoy(state, -4);
     rebuildVillagers(state);
-    showToast('En invånare rövades bort');
+    showToast('A villager was kidnapped');
     if (state.pop === 0) state.defeat = 'deserted';
     return;
   }

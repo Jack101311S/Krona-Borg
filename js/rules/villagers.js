@@ -803,7 +803,7 @@ function soilBonus(tile) {
   return [0, 2, 4][soilGrade(tile)] || 0;
 }
 function soilName(tile) {
-  return ['Mager jord', 'Vanlig jord', 'Bördig jord'][soilGrade(tile)] || 'Jord';
+  return ['Poor soil', 'Average soil', 'Fertile soil'][soilGrade(tile)] || 'Soil';
 }
 
 function neighbors(x, y) {
@@ -940,47 +940,47 @@ function getAdjacencyBonusText(buildId, x, y) {
       if (nb.building && !nb.building.build && nb.building.type === 'mill') mills++;
       if (nb.terrain === 'water' && !nb.moat) water++;
     }
-    if (mills > 0) notes.push(`+${mills * PROD.farm.millBonus} vete intill väderkvarn`);
-    if (water > 0) notes.push(`+${water * PROD.farm.waterBonus} vete intill vatten`);
+    if (mills > 0) notes.push(`+${mills * PROD.farm.millBonus} wheat next to windmill`);
+    if (water > 0) notes.push(`+${water * PROD.farm.waterBonus} wheat next to water`);
     const wellN = state ? wellsCovering(listWells(state), x, y) : 0;
-    if (wellN > 0) notes.push(`+${wellN * PROD.farm.wellBonus} vete från ${wellN} brunn`);
+    if (wellN > 0) notes.push(`+${wellN * PROD.farm.wellBonus} wheat from ${wellN} ${wellN === 1 ? 'well' : 'wells'}`);
     const soil = soilBonus(state.tiles[y][x]);
-    if (soil > 0) notes.push(`+${soil} vete på ${soilName(state.tiles[y][x]).toLowerCase()}`);
+    if (soil > 0) notes.push(`+${soil} wheat on ${soilName(state.tiles[y][x]).toLowerCase()}`);
     else notes.push(soilName(state.tiles[y][x]));
   } else if (buildId === 'mill') {
     let farms = 0;
     for (const nb of adj) {
       if (nb.building && !nb.building.build && nb.building.type === 'farm') farms++;
     }
-    if (farms > 0) notes.push(`Stärker ${farms} veteåker`);
+    if (farms > 0) notes.push(`Boosts ${farms} ${farms === 1 ? 'wheat field' : 'wheat fields'}`);
   // === KRONA-STAD START: ADJACENCY ===
   } else if (buildId === 'harbor') {
     const cells = footprint(x, y, 'harbor', pendingBuildRot);
     const water = cells.some(([cx, cy]) => neighbors(cx, cy).some(isOpenWater));
     const sand = cells.some(([cx, cy]) => state.tiles[cy]?.[cx]?.terrain === 'sand')
       || cells.some(([cx, cy]) => neighbors(cx, cy).some(nb => nb.terrain === 'sand'));
-    if (water) notes.push('Intill vatten');
-    if (sand) notes.push('Strandläge: lätt lastning');
+    if (water) notes.push('Next to water');
+    if (sand) notes.push('Beachfront: easy loading');
   // === KRONA-STAD END: ADJACENCY ===
   } else if (isWallType(buildId)) {
     let walls = 0;
     for (const nb of adj) if (nb.building && (isWallType(nb.building.type) || nb.building.type === 'gate' || nb.building.type === 'tower' || nb.building.type === 'castle')) walls++;
-    if (walls > 0) notes.push(`Kopplar ihop med ${walls} mur/torn`);
+    if (walls > 0) notes.push(`Links with ${walls} wall/tower`);
   } else if (buildId === 'gate') {
     const walls = adj.filter(nb => nb.building && (isWallType(nb.building.type) || nb.building.type === 'tower')).length;
     const roads = adj.filter(nb => nb.building?.type === 'road').length;
-    if (walls) notes.push(`Sluter till ${walls} mur/torn`);
-    if (roads) notes.push(`Ansluter till ${roads} väg`);
+    if (walls) notes.push(`Connects to ${walls} wall/tower`);
+    if (roads) notes.push(`Connects to ${roads} ${roads === 1 ? 'road' : 'roads'}`);
   } else if (buildId === 'road') {
     let roads = 0;
     for (const nb of adj) if (nb.building && (isPassage(nb.building.type) || nb.building.type === 'castle')) roads++;
-    if (roads > 0) notes.push(`Ansluter till ${roads} väg/port`);
+    if (roads > 0) notes.push(`Connects to ${roads} road/gate`);
   } else if (buildId === 'ironmine') {
-    notes.push(hasTerrainNeighbor(x, y, 'ironhill') ? 'Intill järnberg' : 'Måste stå intill järnberg');
+    notes.push(hasTerrainNeighbor(x, y, 'ironhill') ? 'Next to iron hill' : 'Must be next to an iron hill');
   } else if (buildId === 'lumber') {
-    notes.push(hasTerrainInRange(x, y, 'forest') ? `Skog inom ${CONFIG.lumberRange} rutor` : `Kräver skog inom ${CONFIG.lumberRange} rutor`);
+    notes.push(hasTerrainInRange(x, y, 'forest') ? `Forest within ${CONFIG.lumberRange} tiles` : `Needs forest within ${CONFIG.lumberRange} tiles`);
   }
 
-  const text = notes.length > 0 ? `Effekt och bonus: ${notes.join(' · ')}` : BUILD_DEFS[buildId].shortDesc;
-  return JOBS[buildId] && getWorkforce().free < JOBS[buildId] ? `Obs: för få lediga invånare, bygg hus. ${text}` : text;
+  const text = notes.length > 0 ? `Effect & bonus: ${notes.join(' · ')}` : BUILD_DEFS[buildId].shortDesc;
+  return JOBS[buildId] && getWorkforce().free < JOBS[buildId] ? `Note: too few idle villagers, build housing. ${text}` : text;
 }
