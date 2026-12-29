@@ -370,8 +370,9 @@ function buildTerrain() {
   }
   for (const grade of [0, 1, 2]) {
     const tiles = land.filter(t => (t.soil ?? 1) === grade);
-    const turf = instances(geo('turf', () => new THREE.BoxGeometry(1, 0.1, 1)), soilTurfHex(look.grass, grade), tiles, (t, o) => {
-      at(t, o, TOP - 0.05);
+    // Bara ovansidan, en aning in över grannen. Med sidor syns en tunn streckad linje mellan rutorna.
+    const turf = instances(geo('turf', () => new THREE.PlaneGeometry(1.002, 1.002).rotateX(-Math.PI / 2)), soilTurfHex(look.grass, grade), tiles, (t, o) => {
+      at(t, o, TOP);
     });
     trackClimate(turf, tiles, lookNow => soilTurfHex(lookNow.grass, grade));
   }
@@ -395,8 +396,8 @@ function buildTerrain() {
   const wild = edges.filter(e => !moatEdges.includes(e));
   for (const grade of [0, 1, 2]) {
     const lips = wild.filter(e => (e.t.soil ?? 1) === grade);
-    const lipMesh = instances(geo('lip', () => new THREE.BoxGeometry(1.04, 0.07, 0.075)), soilTurfHex(look.grass, grade), lips, (e, o) => {
-      alongEdge(e, o, 0.485, 0, TOP - 0.025);
+    const lipMesh = instances(geo('lip', () => new THREE.BoxGeometry(1.04, 0.11, 0.075)), soilTurfHex(look.grass, grade), lips, (e, o) => {
+      alongEdge(e, o, 0.485, 0, TOP - 0.045);
       o.rotation.y = e.turn;
     });
     trackClimate(lipMesh, lips, lookNow => soilTurfHex(lookNow.grass, grade));

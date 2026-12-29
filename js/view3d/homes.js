@@ -17,12 +17,11 @@ const TOWN_KIT = {}; // delar som stores.js och civic.js också använder
     DARK = '#33231a',
     YARD = '#b59b70',
     COBBLE = '#b3aa98',
-    LAWN = '#7eae4b',
     CHIM = '#a9604a',
     TRIM = '#efe4cc';
   const BLOOMS = ['#d33a2c', '#f2c14e', '#e88fb0', '#f6f1e2'];
   const plot = (g, w, d) => {
-    box(g, w, 0.012, d, LAWN);
+    turf(g, 0.012);
     box(g, w, 0.016, 0.2, YARD, 0, 0, d / 2 - 0.1);
     for (let i = 0; i < w * 7; i++)
       box(g, 0.07, 0.006, 0.05, i % 3 ? '#c9bfa6' : '#a59a82', -w / 2 + 0.07 + i * 0.138, 0.015, d / 2 - 0.046 - ((i * 5) % 3) * 0.04).rotation.y = ((i % 5) - 2) * 0.2;

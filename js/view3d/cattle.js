@@ -120,7 +120,7 @@ const COW_SPOTS = [[0.42, 0.02], [-0.02, 0.5], [0.3, 0.56]];
 // Kohage 2×2: öppen betesmark med gärdsgård, liten timmerladugård i hörnet, höhäck och höstack
 MODELS.cowpasture = g => {
   const LOG = '#8a5a36', GATE = -0.45;
-  box(g, 2, 0.014, 2, '#8dbb4c');
+  turf(g, 0.014);
   for (let i = 0; i < 12; i++) {
     const x = ((i * 37) % 19 - 9) * 0.095, z = ((i * 53) % 17 - 5) * 0.075;
     if (Math.abs(x - GATE) < 0.28 && z > -0.4) continue;
