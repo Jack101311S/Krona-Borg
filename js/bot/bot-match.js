@@ -3,9 +3,9 @@
 
 const BOT_ROOM = 'dator-';
 const BOT_FOES = {
-  easy:   { label: 'Lugn', foe: 'Fogden Ulf', text: 'anfaller sent' },
-  normal: { label: 'Listig', foe: 'Jarl Orm', text: 'slår till när du är svag' },
-  hard:   { label: 'Skoningslös', foe: 'Drottning Sigrid', text: 'stormar din borg' }
+  easy:   { label: 'Calm', foe: 'Bailiff Ulf', text: 'attacks late' },
+  normal: { label: 'Cunning', foe: 'Jarl Orm', text: 'strikes when you are weak' },
+  hard:   { label: 'Ruthless', foe: 'Queen Sigrid', text: 'storms your keep' }
 };
 const BOT_SAVE_SECONDS = 20;
 const botSaveKey = `${CONFIG.matchSaveKey}_dator`;
@@ -14,7 +14,7 @@ function botLink(level, setup, save) {
   const frame = document.createElement('iframe');
   frame.src = 'bot.html';
   frame.hidden = true;
-  frame.title = 'Datorns rike';
+  frame.title = 'Computer realm';
   frame.setAttribute('aria-hidden', 'true');
   let ready = false, busy = false, broken = false;
   let last = { simmed: 0, defeat: null };
@@ -90,7 +90,7 @@ function botLink(level, setup, save) {
       if (ready && m.simmed - savedAt > BOT_SAVE_SECONDS) saveBoth();
     },
     giveUp() { endMatch(false, 'gaveup'); },
-    note() { return broken ? 'Datorn har stannat. Ladda om spelet.' : null; },
+    note() { return broken ? 'The computer has stopped. Reload the game.' : null; },
     close() {
       window.removeEventListener('message', hear);
       frame.remove();
@@ -126,12 +126,12 @@ function resumeBotMatch({ level, save, setup }) {
 function openBotLobby() {
   const old = unfinishedBotMatch();
   showLobby({
-    title: 'Spela mot datorn',
-    text: `Datorn har ett eget rike på en likadan ö och följer samma regler som du. Fäll borgen innan den fäller din. Matchen har ingen tidsgräns och väntar när du stänger spelet. Ditt sparade rike rörs inte.`,
+    title: 'Play against computer',
+    text: `The computer rules its own realm on a matching island and follows the same rules as you. Fell its keep before it fells yours. The match has no time limit and pauses when you close the game. Your saved realm is untouched.`,
     buttons: [
-      ...(old ? [[`Fortsätt mot ${old.setup.foe}`, () => resumeBotMatch(old), true]] : []),
+      ...(old ? [[`Continue against ${old.setup.foe}`, () => resumeBotMatch(old), true]] : []),
       ...Object.entries(BOT_FOES).map(([level, f]) => [`${f.label} – ${f.text}`, () => startBotMatch(level), !old && level === 'normal']),
-      ['Tillbaka', backToStart]
+      ['Back', backToStart]
     ]
   });
 }

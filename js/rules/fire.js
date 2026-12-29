@@ -43,7 +43,7 @@ function igniteBuilding(x, y, heat = 0.06) {
   if (!flammable(b) || isBurning(b) || b.fire?.char >= 1) return false;
   b.fire = { heat, char: b.fire?.char || 0, wet: 0, out: false };
   if (!simQuiet) {
-    showToast(`Det brinner! ${BUILD_DEFS[b.type].name}`);
+    showToast(`Fire! ${BUILD_DEFS[b.type].name}`);
     for (const i of [0, 1, 2, 3]) sound.tone(i % 2 ? 660 : 880, 'triangle', 0.35, 0.09, i * 0.22); // klockan klämtar
   }
   // Alla springer ut
@@ -96,7 +96,7 @@ function rebuildRuin(x, y) {
   const b = state.tiles[y]?.[x]?.building;
   if (!isRuin(b)) return false;
   const cost = ruinCost(b.type);
-  if (!canAfford(cost)) { showToast('För lite resurser'); return false; }
+  if (!canAfford(cost)) { showToast('Not enough resources'); return false; }
   const src = payCost(cost, { x, y });
   delete b.fire;
   b.hp = b.maxHp;
@@ -108,8 +108,8 @@ function rebuildRuin(x, y) {
 function fireText(x, y) {
   const crew = villagers.filter(v => v.duty?.fire === `${x},${y}`);
   const pros = crew.filter(v => v.duty.pro).length, folk = crew.length - pros;
-  const who = [pros && `${pros} brandmän`, folk && `${folk} invånare med hinkar`].filter(Boolean).join(' och ');
-  return who ? `Det brinner! ${who} släcker.` : nearestWater({ x, y }) ? 'Det brinner! Ingen har hunnit fram än.' : 'Det brinner, och det finns inget vatten i närheten.';
+  const who = [pros && `${pros} ${pros === 1 ? 'firefighter' : 'firefighters'}`, folk && `${folk} ${folk === 1 ? 'villager' : 'villagers'} with buckets`].filter(Boolean).join(' and ');
+  return who ? `Fire! ${who} fighting it.` : nearestWater({ x, y }) ? 'Fire! No one has reached it yet.' : 'Fire! There is no water nearby.';
 }
 
 // Rutorna runt ett hus: gap 1 är precis intill, gap 2 har en ruta emellan

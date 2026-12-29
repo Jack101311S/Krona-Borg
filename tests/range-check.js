@@ -78,7 +78,7 @@ const shots = shotIdx >= 0 ? process.argv[shotIdx + 1] : null;
       ok('åkern kant i kant får bonus', mills(M + 1, M) === 1);
       ok('åkern snett intill får bonus', mills(M + 1, M + 1) === 1);
       ok('åkern två rutor bort får ingen bonus', mills(M + 2, M) === 0);
-      ok('texten vid bygget räknar alla åtta åkrar', getAdjacencyBonusText('mill', M, M).includes('Stärker 8 veteåker'));
+      ok('texten vid bygget räknar alla åtta åkrar', getAdjacencyBonusText('mill', M, M).includes('Boosts 8 wheat fields'));
       state.tiles[M][M].building.build = { left: 1 };
       ok('en kvarn som byggs ger ingen bonus', mills(M + 1, M + 1) === 0);
       delete state.tiles[M][M].building.build;

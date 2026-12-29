@@ -136,7 +136,7 @@ async function browserPart() {
 
     await page.click('#startBotBtn');
     await photo('nivaer.png');
-    await press('Skoningslös');
+    await press('Ruthless');
     await until(() => state?.match && document.body.classList.contains('in-match'));
     check('matchen börjar', await page.evaluate(() => state.match.room.startsWith('dator-hard-') && state.match.foe === BOT_FOES.hard.foe));
     await page.evaluate(() => {
@@ -165,7 +165,7 @@ async function browserPart() {
     await page.reload();
     await loaded();
     await page.click('#startBotBtn');
-    await press('Fortsätt mot');
+    await press('Continue against');
     await until(() => state?.match && document.body.classList.contains('in-match'));
     const after = await page.evaluate(() => ({ simmed: state.match.simmed, behind: matchElapsed() - state.match.simmed }));
     check('en avbruten match fortsätter där den var', Math.abs(after.simmed - before) < 30 && after.behind < 3, `${Math.round(before)} s, sedan ${Math.round(after.simmed)} s`);

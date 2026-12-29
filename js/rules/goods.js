@@ -617,19 +617,19 @@ function goodsHtml(b) {
   const list = box => Object.entries(box || {}).filter(([, n]) => n >= 0.5).map(([key, n]) => `${Math.round(n)} ${STORE_NAMES[key]}`).join(', ');
   const rows = [];
   const row = (head, text, bad = '') => rows.push(`<div class="effect-head">${head}</div><div class="sheet-sub">${text}</div>${bad ? `<div class="sheet-sub neg">${bad}</div>` : ''}`);
-  if (IN_CAP[b.type]) row('Råvaror', list(b.in) || 'Inga', lacksInput(b) ? `Arbetet står still tills någon hämtat ${Object.keys(IN_CAP[b.type]).filter(k => (b.in?.[k] || 0) < 0.01).map(k => STORE_NAMES[k]).join(' och ')}.` : '');
+  if (IN_CAP[b.type]) row('Inputs', list(b.in) || 'None', lacksInput(b) ? `Work is paused until someone fetches ${Object.keys(IN_CAP[b.type]).filter(k => (b.in?.[k] || 0) < 0.01).map(k => STORE_NAMES[k]).join(' and ')}.` : '');
   if (STORE_CAP[b.type]?.wood || STORE_CAP[b.type]?.fish) {
     settleStores();
     const full = STOCK_KEYS.filter(key => capIn(b, key) && roomIn(b, key) < 1).map(key => STORE_NAMES[key]);
-    row(b.type === 'castle' ? 'Borgens lager' : 'Innehåll', list(b.stock) || 'Tomt', full.length ? `Fullt med ${full.join(' och ')}.` : '');
+    row(b.type === 'castle' ? 'Keep storage' : 'Contents', list(b.stock) || 'Empty', full.length ? `Full of ${full.join(' and ')}.` : '');
   }
   if (b.type === 'harbor') {
-    if (sumGoods(b.out) >= 1) row('Köpt, väntar på att bäras hem', list(b.out));
-  } else if (OUT_CAP[b.type]) row(`Väntar på bärare: ${Math.floor(sumGoods(b.out))} av ${outCap(b)}`, list(b.out) || 'Inget än', pileFull(b) ? 'Fullt. Arbetet står still tills någon hämtar.' : '');
-  if (HOUSEKEEPERS[b.type]) row(`Skafferi · ${keepersOf(b)} sköter hushållet`, list(b.pantry) || 'Tomt', b.hungry > 5 ? 'Huset har ingen mat.' : b.cold ? 'Huset fryser. Det finns inget att elda med.' : '');
-  if (HOUSEKEEPERS[b.type]) row('Skor', shoeText(b));
-  if (b.type === 'castle') row('Hushåll', 'Borgens folk äter och eldar ur borgens eget lager. Bärarna fyller på från de andra lagren.');
-  if (MARKET_SIZE[b.type]) row('Varor på marknaden', list(b.shelf) || 'Inga än. Marknadsfolket hämtar från lager och producenter.');
+    if (sumGoods(b.out) >= 1) row('Bought, waiting to be carried home', list(b.out));
+  } else if (OUT_CAP[b.type]) row(`Waiting for carrier: ${Math.floor(sumGoods(b.out))} of ${outCap(b)}`, list(b.out) || 'Nothing yet', pileFull(b) ? 'Full. Work is paused until someone fetches it.' : '');
+  if (HOUSEKEEPERS[b.type]) row(`Pantry · ${keepersOf(b)} tending household`, list(b.pantry) || 'Empty', b.hungry > 5 ? 'The house has no food.' : b.cold ? 'The house is freezing. Nothing to burn for heat.' : '');
+  if (HOUSEKEEPERS[b.type]) row('Shoes', shoeText(b));
+  if (b.type === 'castle') row('Household', 'The keep\'s people eat and heat from the keep\'s own store. Carriers refill it from other stores.');
+  if (MARKET_SIZE[b.type]) row('Market stock', list(b.shelf) || 'None yet. Market workers fetch from stores and producers.');
   if (HERD_CAP[b.type]) herdRows(b, row, list);
   return rows.length ? `<div class="house-folk">${rows.join('')}</div>` : '';
 }

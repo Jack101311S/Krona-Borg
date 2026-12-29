@@ -339,12 +339,12 @@ function closeAllDrawers() {
   document.getElementById('unitPanel').classList.remove('visible');
 }
 
-const RES_NAMES = { gold: 'guld', wood: 'trä', stone: 'sten', wheat: 'vete', bread: 'bröd',
-  fish: 'fisk', apples: 'äpplen', meat: 'kött', beer: 'öl',
-  iron: 'järn', charcoal: 'träkol', tools: 'verktyg', weapons: 'vapen', armor: 'rustning', hides: 'hudar', leather: 'läder'
+const RES_NAMES = { gold: 'gold', wood: 'wood', stone: 'stone', wheat: 'wheat', bread: 'bread',
+  fish: 'fish', apples: 'apples', meat: 'meat', beer: 'beer',
+  iron: 'iron', charcoal: 'charcoal', tools: 'tools', weapons: 'weapons', armor: 'armor', hides: 'hides', leather: 'leather'
 };
-const RES_KEYS = { guld: 'gold', trä: 'wood', sten: 'stone', vete: 'wheat', bröd: 'bread', öl: 'beer',
-  järn: 'iron', träkol: 'charcoal', verktyg: 'tools', vapen: 'weapons', rustning: 'armor'
+const RES_KEYS = { gold: 'gold', wood: 'wood', stone: 'stone', wheat: 'wheat', bread: 'bread', beer: 'beer',
+  iron: 'iron', charcoal: 'charcoal', tools: 'tools', weapons: 'weapons', armor: 'armor'
 };
 
 function formatCostTags(cost) {
@@ -359,15 +359,15 @@ function formatCostTags(cost) {
 
 function withResIcons(text) {
   if (!text) return '';
-  return String(text).replace(/([+\-]?\d+(?:[.,]\d+)?)\s*(guld|träkol|trä|sten|vete|bröd|järn|verktyg|vapen|rustning)/g, (_, n, word) => {
+  return String(text).replace(/([+\-]?\d+(?:[.,]\d+)?)\s*(gold|charcoal|wood|stone|wheat|bread|iron|tools|weapons|armor)/g, (_, n, word) => {
     const key = RES_KEYS[word];
     return `<span class="cost-tag" title="${word}">${svgIcon(key, 12)} ${n}</span>`;
   });
 }
 
 const IS_TOUCH = window.matchMedia ? window.matchMedia('(pointer: coarse)').matches : false;
-const TAP = IS_TOUCH ? 'Tryck' : 'Klicka';
-const tapLower = IS_TOUCH ? 'tryck' : 'klicka';
+const TAP = IS_TOUCH ? 'Tap' : 'Click';
+const tapLower = IS_TOUCH ? 'tap' : 'click';
 
 function renderPlacePanel() {
   const panel = document.getElementById('placePanel');
@@ -380,19 +380,19 @@ function renderPlacePanel() {
   document.getElementById('placeIcon').innerHTML = svgIcon(def.id, 24);
   document.getElementById('placeTitle').firstChild.textContent = def.name;
   const isCastle = def.id === 'castle';
-  document.getElementById('placeTitle').firstChild.textContent = isCastle ? 'Placera din borg' : def.name;
+  document.getElementById('placeTitle').firstChild.textContent = isCastle ? 'Place your keep' : def.name;
   document.getElementById('placeCosts').innerHTML = formatCostTags(def.cost);
   document.getElementById('cancelBuildBtn').style.display = isCastle ? 'none' : '';
   document.getElementById('rotateBuildBtn').classList.toggle('show', canRotateType(def.id));
 
   const confirmBtn = document.getElementById('confirmBuildBtn');
   if (!pendingBuildTile) {
-    confirmBtn.textContent = isCastle ? 'Placera här' : 'Bygg här';
+    confirmBtn.textContent = isCastle ? 'Place here' : 'Build here';
     document.getElementById('placeCoords').textContent = '';
     document.getElementById('placeBonus').innerHTML = isCastle
-      ? (IS_TOUCH ? 'Tryck där riket ska börja. Dra för att flytta kartan. Fiender landstiger vid kusten.'
-                  : 'Klicka där riket ska börja. R vrider borgen. Fiender landstiger vid kusten.')
-      : (IS_TOUCH ? 'Tryck på en grön ruta för att välja plats' : 'Rör musen och klicka för att placera · R vrider · Esc avslutar');
+      ? (IS_TOUCH ? 'Tap where your realm begins. Drag to pan the map. Raiders land on the coast.'
+                  : 'Click where your realm begins. R rotates the keep. Raiders land on the coast.')
+      : (IS_TOUCH ? 'Tap a green tile to choose a spot' : 'Move mouse and click to place · R rotates · Esc cancels');
     document.getElementById('placeBonus').className = 'place-bonus hint';
     confirmBtn.disabled = true;
     return;
@@ -403,13 +403,13 @@ function renderPlacePanel() {
   const valid = canBuildOn(def, tile);
   const affordable = canAfford(def.cost);
 
-  document.getElementById('placeCoords').textContent = `Ruta (${x + 1}, ${y + 1})`;
+  document.getElementById('placeCoords').textContent = `Tile (${x + 1}, ${y + 1})`;
   const bonusEl = document.getElementById('placeBonus');
-  bonusEl.innerHTML = isCastle ? 'Här byggs borgen. Förlorar du den förlorar du spelet.' : withResIcons(getAdjacencyBonusText(def.id, x, y));
+  bonusEl.innerHTML = isCastle ? 'Your keep will be built here. If you lose it, you lose the game.' : withResIcons(getAdjacencyBonusText(def.id, x, y));
   bonusEl.className = 'place-bonus';
 
   confirmBtn.disabled = !(valid && affordable);
-  const label = isCastle ? 'Placera här' : 'Bygg här';
+  const label = isCastle ? 'Place here' : 'Build here';
   if (!confirmBtn.querySelector('svg') || confirmBtn.textContent.trim() !== label) {
     confirmBtn.innerHTML = `${svgIcon('check', 16)} <span>${label}</span>`;
   }
@@ -464,7 +464,7 @@ function renderBuildList() {
         closeAllDrawers();
         renderBuildList();
         renderPlacePanel();
-        showToast(`${TAP} på kartan för att placera ${def.name}`);
+        showToast(`${TAP} the map to place ${def.name}`);
       }
     });
     list.appendChild(btn);
@@ -491,24 +491,24 @@ function repairBuilding(x, y) {
   const b = state.tiles[y][x].building;
   if (!b || b.hp >= b.maxHp || b.build) return;
   if (isBurning(b)) {
-    showToast('Elden måste släckas först');
+    showToast('Put out the fire first');
     return;
   }
   const cost = { wood: 2, stone: 1 };
   if (!canAfford(cost)) {
-    showToast('För lite resurser för reparation');
+    showToast('Not enough resources to repair');
     return;
   }
   payCost(cost);
   delete b.fire; // sot och hål i taket lagas
   b.hp = b.maxHp;
   spawnBurst(x, y, '#38bdf8', 12);
-  spawnFloatingText(x, y, 'Reparerad!', '#7dd3fc');
+  spawnFloatingText(x, y, 'Repaired!', '#7dd3fc');
   sound.build();
   saveGame(true);
   updateUI();
   openTileSheet(x, y);
-  showToast('Byggnad reparerad');
+  showToast('Building repaired');
 }
 
 function demolishBuilding(x, y) {
@@ -525,12 +525,12 @@ function demolishBuilding(x, y) {
   recalcPop(state);
   rebuildVillagers(state);
   spawnBurst(x, y, '#94a3b8', 14);
-  spawnFloatingText(x, y, 'Riven', '#cbd5e1');
+  spawnFloatingText(x, y, 'Demolished', '#cbd5e1');
   sound.click();
   saveGame(true);
   closeAllDrawers();
   updateUI();
-  showToast(`${def.name} riven`);
+  showToast(`${def.name} demolished`);
 }
 
 function resourceRate(econ, key) {
@@ -561,14 +561,14 @@ function resourceSheetHtml(key, econ) {
         <button type="button" class="close-x" id="sheetCloseBtn">&times;</button>
       </div>
       <div class="stat-grid">
-        <div class="stat-box"><div class="stat-label">I alla lager</div><div class="stat-num">${have}</div></div>
-        <div class="stat-box"><div class="stat-label">Lagertak</div><div class="stat-num">${cap == null ? '–' : cap}</div></div>
-        <div class="stat-box"><div class="stat-label">Förändring/årstid</div><div class="stat-num ${net >= 0 ? 'pos' : 'neg'}">${sign(net)}</div></div>
-        ${inc != null ? `<div class="stat-box"><div class="stat-label">Kommer in/årstid</div><div class="stat-num pos">${sign(inc)}</div></div>` : ''}
-        ${used != null ? `<div class="stat-box"><div class="stat-label">Går åt/årstid</div><div class="stat-num neg">-${perSeason(used)}</div></div>` : ''}
-        ${awayBox('Hos producenter och verkstäder', away.piles)}
-        ${awayBox('I husens skafferier', away.homes)}
-        ${awayBox('På marknaden', away.markets)}
+        <div class="stat-box"><div class="stat-label">In all stores</div><div class="stat-num">${have}</div></div>
+        <div class="stat-box"><div class="stat-label">Storage cap</div><div class="stat-num">${cap == null ? '–' : cap}</div></div>
+        <div class="stat-box"><div class="stat-label">Change/season</div><div class="stat-num ${net >= 0 ? 'pos' : 'neg'}">${sign(net)}</div></div>
+        ${inc != null ? `<div class="stat-box"><div class="stat-label">Income/season</div><div class="stat-num pos">${sign(inc)}</div></div>` : ''}
+        ${used != null ? `<div class="stat-box"><div class="stat-label">Used/season</div><div class="stat-num neg">-${perSeason(used)}</div></div>` : ''}
+        ${awayBox('At producers & workshops', away.piles)}
+        ${awayBox('In household pantries', away.homes)}
+        ${awayBox('At the market', away.markets)}
       </div>
       ${fullNote([key])}
       ${TRADE_GOODS[key] ? tradeSection([key]) : ''}
@@ -600,7 +600,7 @@ function groupSheetHtml(gkey, econ) {
           <div class="b-icon-box">${svgIcon(g.icon, 24)}</div>
           <div>
             <div class="sheet-title">${g.name}</div>
-            <div class="sheet-sub">Totalt ${total}. Förändring per årstid till höger.</div>
+            <div class="sheet-sub">Total ${total}. Change per season on the right.</div>
           </div>
         </div>
         <button type="button" class="close-x" id="sheetCloseBtn">&times;</button>
@@ -633,13 +633,13 @@ function renderJoyPanel() {
   const st = joyStats();
   const stops = [0, 25, 50, 75, 100].map(v => `${joyCss(v)} ${v}%`).join(', ');
   el.innerHTML = `
-    <div class="joy-title"><span>Glädje per bostad</span><button type="button" class="joy-close" id="joyCloseBtn" aria-label="Stäng glädjevyn">&times;</button></div>
+    <div class="joy-title"><span>Happiness by home</span><button type="button" class="joy-close" id="joyCloseBtn" aria-label="Close happiness view">&times;</button></div>
     <div class="joy-scale" style="background: linear-gradient(90deg, ${stops})"></div>
-    <div class="joy-ends"><span>0</span><span>${CONFIG.balance.leaveBelow} flyttar ut</span><span>100</span></div>
-    <div class="joy-row"><span>Snitt</span><b>${Math.round(st.joy)}</b></div>
-    <div class="joy-row"><span>Missnöjda invånare</span><b class="${st.unhappy ? 'neg' : ''}">${st.unhappy}</b></div>
-    <div class="joy-row"><span>Bostäder under ${CONFIG.balance.leaveBelow}</span><b class="${st.homesLow ? 'neg' : ''}">${st.homesLow} av ${st.homes}</b></div>
-    <div class="joy-row"><span>Sjuka (hälsa under ${CONFIG.balance.dieBelow})</span><b class="${st.sick ? 'neg' : ''}">${st.sick}</b></div>`;
+    <div class="joy-ends"><span>0</span><span>${CONFIG.balance.leaveBelow} leave</span><span>100</span></div>
+    <div class="joy-row"><span>Average</span><b>${Math.round(st.joy)}</b></div>
+    <div class="joy-row"><span>Unhappy villagers</span><b class="${st.unhappy ? 'neg' : ''}">${st.unhappy}</b></div>
+    <div class="joy-row"><span>Homes below ${CONFIG.balance.leaveBelow}</span><b class="${st.homesLow ? 'neg' : ''}">${st.homesLow} of ${st.homes}</b></div>
+    <div class="joy-row"><span>Sick (health below ${CONFIG.balance.dieBelow})</span><b class="${st.sick ? 'neg' : ''}">${st.sick}</b></div>`;
   el.classList.add('show');
   document.getElementById('joyCloseBtn')?.addEventListener('click', () => setJoyView(false));
 }
@@ -657,7 +657,7 @@ function joyColorRgb(v) {
 function joyCss(v) {
   return 'rgb(' + joyColorRgb(v).map(c => Math.round(c * 255)).join(',') + ')';
 }
-const SERVICE_NAMES = { church: 'Kyrka', tavern: 'Värdshus', bathhouse: 'Badhus', food: 'Maten i skafferiet', fuel: 'Värmen i huset', beer: 'Öl i skafferiet', bakery: 'Bageri', bigbakery: 'Stort bageri', tannery: 'Lukt från garveriet', manor: 'Herrgård', cathedral: 'Domkyrka', park: 'Park', square: 'Torg', rider: 'Ryttarkungen', guardian: 'Väktaren' };
+const SERVICE_NAMES = { church: 'Church', tavern: 'Tavern', bathhouse: 'Bathhouse', food: 'Food in pantry', fuel: 'Warmth in home', beer: 'Beer in pantry', bakery: 'Bakery', bigbakery: 'Great Bakery', tannery: 'Tannery smell', manor: 'Merchant Manor', cathedral: 'Cathedral', park: 'Park', square: 'Town Square', rider: 'Equestrian King', guardian: 'The Guardian' };
 // Husrutan: husets glädje, vad som höjer och sänker den, samt de boende och deras hälsa
 function houseFolkHtml(b) {
   const B = CONFIG.balance;
@@ -672,26 +672,26 @@ function houseFolkHtml(b) {
     const S = B.happyScale;
     const tax = taxInfo(state.taxRate);
     const other = S * econ.rawHappy - S * tax.happyDelta;
-    why += `<div class="why-line"><span>Grundglädje för ${BUILD_DEFS[b.type].name.toLowerCase()}</span><b>${baseJoyOf(b.type)}</b></div>`;
+    why += `<div class="why-line"><span>Base happiness for ${BUILD_DEFS[b.type].name.toLowerCase()}</span><b>${baseJoyOf(b.type)}</b></div>`;
     for (const [type, v] of Object.entries(t.parts || {})) if (v) why += line(SERVICE_NAMES[type] || type, S * v);
-    why += line('Skatt', S * tax.happyDelta);
-    why += line('Årstid, löner och övrigt', other);
+    why += line('Tax', S * tax.happyDelta);
+    why += line('Season, wages & other', other);
     const linearSum = S * (econ.rawHappy + (t.localHappy || 0));
     const damp = joyGain(econ.rawHappy + (t.localHappy || 0)) - linearSum;
-    if (damp < -0.05) why += line('Mycket glädje ger allt mindre', damp);
-    why += `<div class="why-line"><span>Målet för huset</span><b>${Math.round(t.joyTarget)}</b></div>`;
+    if (damp < -0.05) why += line('Diminishing returns at high happiness', damp);
+    why += `<div class="why-line"><span>Target for this home</span><b>${Math.round(t.joyTarget)}</b></div>`;
   }
   const risk = riskCurve(joy, B.leaveBelow, B.leaveMax);
-  const people = folk.map((r, i) => `<div class="why-line"><span>Invånare ${i + 1}</span><b class="${r.hp < B.dieBelow ? 'neg' : ''}">hälsa ${Math.round(r.hp)}</b></div>`).join('');
+  const people = folk.map((r, i) => `<div class="why-line"><span>Villager ${i + 1}</span><b class="${r.hp < B.dieBelow ? 'neg' : ''}">health ${Math.round(r.hp)}</b></div>`).join('');
   const avgHp = folk.length ? folk.reduce((n, r) => n + r.hp, 0) / folk.length : 0;
   return `<div class="house-folk">
-    <div class="effect-head">Glädje i huset: ${Math.round(joy)}</div>
+    <div class="effect-head">Home happiness: ${Math.round(joy)}</div>
     ${why}
     <div class="sheet-sub">${joy < B.leaveBelow
-      ? `Under ${B.leaveBelow} glädje: varje boende flyttar ut med ca ${(risk * 100).toFixed(1)} % chans per dag.`
-      : `Över ${B.leaveBelow} glädje: ingen flyttar ut härifrån.`}</div>
-    <div class="effect-head" style="margin-top:8px">Boende ${folk.length}/${(BUILD_DEFS[b.type].popCap || 0) * b.level}${folk.length ? ` · snitthälsa ${Math.round(avgHp)}` : ''}</div>
-    ${people || '<div class="sheet-sub">Tomt</div>'}
+      ? `Below ${B.leaveBelow} happiness: each resident has about a ${(risk * 100).toFixed(1)}% chance per day to leave.`
+      : `Above ${B.leaveBelow} happiness: no one is leaving this home.`}</div>
+    <div class="effect-head" style="margin-top:8px">Residents ${folk.length}/${(BUILD_DEFS[b.type].popCap || 0) * b.level}${folk.length ? ` · avg health ${Math.round(avgHp)}` : ''}</div>
+    ${people || '<div class="sheet-sub">Empty</div>'}
   </div>`;
 }
 // === BOENDE END: JOY_VIEW ===
@@ -717,28 +717,28 @@ function openHudSheet(key) {
         <div class="sheet-title-wrap">
           <div class="b-icon-box">${svgIcon('gold', 24)}</div>
           <div>
-            <div class="sheet-title">Statskassa och skatt</div>
-            <div class="sheet-sub">${tax.label} (${econ.goldNet >= 0 ? '+' : ''}${perSeason(econ.goldNet)}/årstid)</div>
+            <div class="sheet-title">Treasury & tax</div>
+            <div class="sheet-sub">${tax.label} (${econ.goldNet >= 0 ? '+' : ''}${perSeason(econ.goldNet)}/season)</div>
           </div>
         </div>
         <button type="button" class="close-x" id="sheetCloseBtn">&times;</button>
       </div>
       <div class="stat-grid">
-        <div class="stat-box"><div class="stat-label">I kassan</div><div class="stat-num">${Math.floor(state.gold || 0)}</div></div>
-        <div class="stat-box"><div class="stat-label">Lagertak</div><div class="stat-num">${state.castle ? storeCap('gold') : '–'}</div></div>
-        <div class="stat-box"><div class="stat-label">Skatter (${state.pop} folk)</div><div class="stat-num pos">+${perSeason(econ.goldInc)}</div></div>
-        <div class="stat-box"><div class="stat-label">Underhåll (soldater, torn, hus)</div><div class="stat-num neg">-${perSeason(econ.goldExp - econ.wageExp)}</div></div>
-        <div class="stat-box"><div class="stat-label">Löner</div><div class="stat-num neg">-${perSeason(econ.wageExp)}</div></div>
-        <div class="stat-box"><div class="stat-label">Glädje från skatt</div><div class="stat-num ${happyTax >= 0 ? 'pos' : 'neg'}">${happyTax >= 0 ? '+' : ''}${happyTax}/årstid</div></div>
+        <div class="stat-box"><div class="stat-label">In treasury</div><div class="stat-num">${Math.floor(state.gold || 0)}</div></div>
+        <div class="stat-box"><div class="stat-label">Storage cap</div><div class="stat-num">${state.castle ? storeCap('gold') : '–'}</div></div>
+        <div class="stat-box"><div class="stat-label">Taxes (${state.pop} people)</div><div class="stat-num pos">+${perSeason(econ.goldInc)}</div></div>
+        <div class="stat-box"><div class="stat-label">Upkeep (soldiers, towers, buildings)</div><div class="stat-num neg">-${perSeason(econ.goldExp - econ.wageExp)}</div></div>
+        <div class="stat-box"><div class="stat-label">Wages</div><div class="stat-num neg">-${perSeason(econ.wageExp)}</div></div>
+        <div class="stat-box"><div class="stat-label">Happiness from tax</div><div class="stat-num ${happyTax >= 0 ? 'pos' : 'neg'}">${happyTax >= 0 ? '+' : ''}${happyTax}/season</div></div>
       </div>
-      ${state.tiles.flat().some(t => t.building?.type === 'treasury' && !t.building.build) ? fullNote(['gold']) : '<div class="sheet-sub neg">Ingen skatt kommer in. Bygg en skattkammare.</div>'}
+      ${state.tiles.flat().some(t => t.building?.type === 'treasury' && !t.building.build) ? fullNote(['gold']) : '<div class="sheet-sub neg">No tax is being collected. Build a treasury.</div>'}
       <div class="staff-box">
         <div class="tax-row">
-          <button type="button" class="act-btn staff-btn" id="taxDownBtn" ${tax.pct <= 0 ? 'disabled' : ''} aria-label="Sänk skatten" title="Sänk skatten">${svgIcon('minus', 18)}</button>
-          <div class="tax-mid">${tax.pct} %</div>
-          <button type="button" class="act-btn staff-btn" id="taxUpBtn" ${tax.pct >= 50 ? 'disabled' : ''} aria-label="Höj skatten" title="Höj skatten">${svgIcon('plus', 18)}</button>
+          <button type="button" class="act-btn staff-btn" id="taxDownBtn" ${tax.pct <= 0 ? 'disabled' : ''} aria-label="Lower tax" title="Lower tax">${svgIcon('minus', 18)}</button>
+          <div class="tax-mid">${tax.pct}%</div>
+          <button type="button" class="act-btn staff-btn" id="taxUpBtn" ${tax.pct >= 50 ? 'disabled' : ''} aria-label="Raise tax" title="Raise tax">${svgIcon('plus', 18)}</button>
         </div>
-        <div class="sheet-sub">0–50 %, i steg om 5. Högre skatt ger mer guld och sänker glädjen.</div>
+        <div class="sheet-sub">0–50%, in steps of 5. Higher tax earns more gold and lowers happiness.</div>
       </div>
     `;
   } else if (key === 'pop') {
@@ -748,31 +748,31 @@ function openHudSheet(key) {
         <div class="sheet-title-wrap">
           <div class="b-icon-box">${svgIcon('pop', 24)}</div>
           <div>
-            <div class="sheet-title">Invånare och soldater</div>
-            <div class="sheet-sub">Bostäder: ${state.pop}/${cap} · Glädje: ${Math.round(state.happiness)} · Hälsa: ${Math.round(state.health == null ? 80 : state.health)}</div>
+            <div class="sheet-title">Villagers & soldiers</div>
+            <div class="sheet-sub">Housing: ${state.pop}/${cap} · Happiness: ${Math.round(state.happiness)} · Health: ${Math.round(state.health == null ? 80 : state.health)}</div>
           </div>
         </div>
         <button type="button" class="close-x" id="sheetCloseBtn">&times;</button>
       </div>
       <div class="stat-grid">
-        <div class="stat-box"><div class="stat-label">Arbetar i byggnader</div><div class="stat-num">${getWorkforce().working}</div></div>
-        <div class="stat-box"><div class="stat-label">Soldater</div><div class="stat-num">${soldierCount()}</div></div>
-        <div class="stat-box"><div class="stat-label">Sköter hushåll</div><div class="stat-num">${getWorkforce().keepers.length}</div></div>
-        <div class="stat-box"><div class="stat-label">Lediga</div><div class="stat-num">${getWorkforce().free}</div></div>
-        <div class="stat-box"><div class="stat-label">Byggnader utan arbetare</div><div class="stat-num ${econ.idle.size ? 'neg' : ''}">${econ.idle.size}</div></div>
-        <div class="stat-box"><div class="stat-label">Glädjeförändring/årstid</div><div class="stat-num ${econ.happyDelta >= 0 ? 'pos' : 'neg'}">${econ.happyDelta >= 0 ? '+' : ''}${perSeason(econ.happyDelta)}</div></div>
+        <div class="stat-box"><div class="stat-label">Working in buildings</div><div class="stat-num">${getWorkforce().working}</div></div>
+        <div class="stat-box"><div class="stat-label">Soldiers</div><div class="stat-num">${soldierCount()}</div></div>
+        <div class="stat-box"><div class="stat-label">Tending households</div><div class="stat-num">${getWorkforce().keepers.length}</div></div>
+        <div class="stat-box"><div class="stat-label">Idle</div><div class="stat-num">${getWorkforce().free}</div></div>
+        <div class="stat-box"><div class="stat-label">Unstaffed buildings</div><div class="stat-num ${econ.idle.size ? 'neg' : ''}">${econ.idle.size}</div></div>
+        <div class="stat-box"><div class="stat-label">Happiness/season</div><div class="stat-num ${econ.happyDelta >= 0 ? 'pos' : 'neg'}">${econ.happyDelta >= 0 ? '+' : ''}${perSeason(econ.happyDelta)}</div></div>
         <!-- === KRONA-MAT START: POP_HEALTH === -->
-        <div class="stat-box"><div class="stat-label">Hälsa</div><div class="stat-num ${(state.health == null ? 80 : state.health) < 40 ? 'neg' : ''}">${Math.round(state.health == null ? 80 : state.health)}</div></div>
+        <div class="stat-box"><div class="stat-label">Health</div><div class="stat-num ${(state.health == null ? 80 : state.health) < 40 ? 'neg' : ''}">${Math.round(state.health == null ? 80 : state.health)}</div></div>
         <!-- === KRONA-MAT END: POP_HEALTH === -->
         ${(() => { const js = joyStats(); return `
-        <div class="stat-box"><div class="stat-label">Missnöjda (glädje under ${CONFIG.balance.leaveBelow})</div><div class="stat-num ${js.unhappy ? 'neg' : ''}">${js.unhappy}</div></div>
-        <div class="stat-box"><div class="stat-label">Sjuka (hälsa under ${CONFIG.balance.dieBelow})</div><div class="stat-num ${js.sick ? 'neg' : ''}">${js.sick}</div></div>`; })()}
+        <div class="stat-box"><div class="stat-label">Unhappy (happiness below ${CONFIG.balance.leaveBelow})</div><div class="stat-num ${js.unhappy ? 'neg' : ''}">${js.unhappy}</div></div>
+        <div class="stat-box"><div class="stat-label">Sick (health below ${CONFIG.balance.dieBelow})</div><div class="stat-num ${js.sick ? 'neg' : ''}">${js.sick}</div></div>`; })()}
       </div>
       ${jobOverview()}
       <div class="sheet-sub">${migrationText()}</div>
-      <div class="sheet-sub">Glädjen strävar mot ${Math.round(econ.happyTarget)} och hälsan mot ${Math.round(econ.healthTarget)}. Fler invånare kräver fler kyrkor, värdshus och sjukstugor.${econ.heatShort ? ' <b class="neg">Det finns hus utan ved och träkol, där folk fryser.</b>' : ''}</div>
+      <div class="sheet-sub">Happiness moves toward ${Math.round(econ.happyTarget)} and health toward ${Math.round(econ.healthTarget)}. More villagers require more churches, taverns and infirmaries.${econ.heatShort ? ' <b class="neg">Some homes lack wood and charcoal, and people are freezing.</b>' : ''}</div>
       ${personButton()}
-      <div class="sheet-sub">Folket arbetar i byggnaderna och betalar skatt. ${finishedBarracks().length ? 'Soldater värvar du i kasernen.' : 'Bygg en kasern för att värva soldater.'}</div>
+      <div class="sheet-sub">Villagers work in buildings and pay taxes. ${finishedBarracks().length ? 'Recruit soldiers at the barracks.' : 'Build a barracks to recruit soldiers.'}</div>
     `;
   } else if (HUD_GROUPS.some(g => g.key === key)) {
     html = groupSheetHtml(key, econ);
@@ -824,40 +824,40 @@ function openTileSheet(x, y) {
   if (!b) {
     const terrainNames = {
       grass: soilName(tile),
-      forest: 'Skog',
-      mountain: 'Berg',
-      sand: 'Strand',
-      water: 'Vatten',
-      bridge: 'Bro',
-      ironhill: 'Järnberg'
+      forest: 'Forest',
+      mountain: 'Mountain',
+      sand: 'Beach',
+      water: 'Water',
+      bridge: 'Bridge',
+      ironhill: 'Iron Hill'
     };
     const clearing = CLEARING[tile.terrain];
     const tooPoor = isRock(tile) && state.gold < CONFIG.mountainCost;
     const chopping = tile.chop;
     const sub = chopping
-      ? `${chopStatus(tile)} · ${Math.floor(chopProgress(tile.chop) * 100)} %`
-      : tile.moat && tile.terrain === 'water' ? 'Den som vadar här går långsamt. Lägg en väg här för att bygga en bro.'
-      : tile.terrain === 'water' ? (isDeep(tile) ? 'Djupt vatten. Här går det inte att bygga.' : 'Grunt vatten. Här går det att vada, men långsamt. Lägg en väg här för att bygga en bro.')
-      : tile.terrain === 'bridge' ? 'Här går man över vattnet'
+      ? `${chopStatus(tile)} · ${Math.floor(chopProgress(tile.chop) * 100)}%`
+      : tile.moat && tile.terrain === 'water' ? 'Anyone wading here moves slowly. Lay a road across to build a bridge.'
+      : tile.terrain === 'water' ? (isDeep(tile) ? 'Deep water. Cannot build here.' : 'Shallow water. Units can wade slowly. Lay a road across to build a bridge.')
+      : tile.terrain === 'bridge' ? 'Crossing over water'
       : clearing ? withResIcons(clearing.note)
-      : tile.terrain === 'grass' ? `${soilName(tile)} · Åker ger +${goods(soilBonus(tile))} vete per årstid`
-      : 'Ledig mark att bygga på';
+      : tile.terrain === 'grass' ? `${soilName(tile)} · Wheat field yields +${goods(soilBonus(tile))} wheat per season`
+      : 'Open ground ready for building';
     modal.innerHTML = `
       <div class="sheet-header">
         <div class="sheet-title-wrap">
           <div class="b-icon-box">${svgIcon(chopping || tile.terrain === 'forest' ? 'wood' : tile.terrain === 'ironhill' ? 'iron' : tile.terrain === 'mountain' ? 'stone' : 'road', 22)}</div>
           <div>
-            <div class="sheet-title">${chopping ? 'Skog' : tile.moat && tile.terrain === 'water' ? 'Vallgrav' : (terrainNames[tile.terrain] || 'Mark')} · ruta (${x + 1}, ${y + 1})</div>
+            <div class="sheet-title">${chopping ? 'Forest' : tile.moat && tile.terrain === 'water' ? 'Moat' : (terrainNames[tile.terrain] || 'Land')} · tile (${x + 1}, ${y + 1})</div>
             <div class="sheet-sub">${sub}</div>
           </div>
         </div>
         <button type="button" class="close-x" id="sheetCloseBtn">&times;</button>
       </div>
-      ${tile.moat && tile.terrain === 'water' ? `<div class="action-row"><button type="button" class="act-btn warn" id="sheetFill" ${canAfford(MOAT_FILL_COST) ? '' : 'disabled'}>${withResIcons(`Fyll igen (${MOAT_FILL_COST.gold} guld)`)}</button></div>` : ''}
+      ${tile.moat && tile.terrain === 'water' ? `<div class="action-row"><button type="button" class="act-btn warn" id="sheetFill" ${canAfford(MOAT_FILL_COST) ? '' : 'disabled'}>${withResIcons(`Fill in (${MOAT_FILL_COST.gold} gold)`)}</button></div>` : ''}
       ${tile.terrain === 'water' || tile.terrain === 'bridge' || chopping ? '' : `<div class="action-row">
         ${clearing
           ? `<button type="button" class="act-btn primary" id="sheetClear" ${tooPoor ? 'disabled' : ''}>${withResIcons(clearing.button)}</button>`
-          : `<button type="button" class="act-btn primary" id="sheetOpenBuild">${svgIcon('build', 16)} Öppna Byggmeny</button>`}
+          : `<button type="button" class="act-btn primary" id="sheetOpenBuild">${svgIcon('build', 16)} Open Build menu</button>`}
       </div>`}
     `;
     modal.classList.add('open');
@@ -885,15 +885,15 @@ function openTileSheet(x, y) {
         <div class="sheet-title-wrap">
           <div class="b-icon-box">${svgIcon(b.type, 24)}</div>
           <div>
-            <div class="sheet-title">${def.name} har brunnit ner</div>
-            <div class="sheet-sub">Bygg upp för halva priset, eller riv.</div>
+            <div class="sheet-title">${def.name} burned down</div>
+            <div class="sheet-sub">Rebuild for half price, or demolish.</div>
           </div>
         </div>
         <button type="button" class="close-x" id="sheetCloseBtn">&times;</button>
       </div>
       <div class="action-row">
-        <button type="button" class="act-btn primary" id="rebuildBtn">${svgIcon('wrench', 15)} Bygg upp · ${withResIcons(Object.entries(cost).map(([key, n]) => `${n} ${STORE_NAMES[key] || 'guld'}`).join(' · '))}</button>
-        <button type="button" class="act-btn danger" id="demBtn">${svgIcon('trash', 15)} Riv</button>
+        <button type="button" class="act-btn primary" id="rebuildBtn">${svgIcon('wrench', 15)} Rebuild · ${withResIcons(Object.entries(cost).map(([key, n]) => `${n} ${STORE_NAMES[key] || 'gold'}`).join(' · '))}</button>
+        <button type="button" class="act-btn danger" id="demBtn">${svgIcon('trash', 15)} Demolish</button>
       </div>
     `;
     modal.classList.add('open');
@@ -908,13 +908,13 @@ function openTileSheet(x, y) {
         <div class="sheet-title-wrap">
           <div class="b-icon-box">${svgIcon(b.type, 24)}</div>
           <div>
-            <div class="sheet-title">${tile.terrain === 'water' ? 'Bro' : def.name} byggs</div>
-            <div class="sheet-sub">${buildStatus(tile)} · ${Math.floor(buildProgress(b.build) * 100)} %</div>
+            <div class="sheet-title">${tile.terrain === 'water' ? 'Bridge' : def.name} under construction</div>
+            <div class="sheet-sub">${buildStatus(tile)} · ${Math.floor(buildProgress(b.build) * 100)}%</div>
           </div>
         </div>
         <button type="button" class="close-x" id="sheetCloseBtn">&times;</button>
       </div>
-      <div class="action-row"><button type="button" class="act-btn warn" id="cancelSiteBtn">${svgIcon('trash', 15)} Avbryt bygget</button></div>
+      <div class="action-row"><button type="button" class="act-btn warn" id="cancelSiteBtn">${svgIcon('trash', 15)} Cancel build</button></div>
     `;
     modal.classList.add('open');
     document.getElementById('sheetCloseBtn').addEventListener('click', closeAllDrawers);
@@ -929,8 +929,8 @@ function openTileSheet(x, y) {
       <div class="sheet-title-wrap">
         <div class="b-icon-box">${svgIcon(b.type, 24)}</div>
         <div>
-          <div class="sheet-title">${tile.terrain === 'bridge' ? (b.level > 1 ? 'Stenbro' : 'Träbro') : isRoad && b.level > 1 ? 'Stenväg' : def.name}</div>
-          <div class="sheet-sub">Ruta (${x + 1}, ${y + 1}) · HP ${Math.ceil(b.hp)}/${b.maxHp}</div>
+          <div class="sheet-title">${tile.terrain === 'bridge' ? (b.level > 1 ? 'Stone Bridge' : 'Wood Bridge') : isRoad && b.level > 1 ? 'Stone Road' : def.name}</div>
+          <div class="sheet-sub">Tile (${x + 1}, ${y + 1}) · HP ${Math.ceil(b.hp)}/${b.maxHp}</div>
         </div>
       </div>
       <button type="button" class="close-x" id="sheetCloseBtn">&times;</button>
@@ -943,7 +943,7 @@ function openTileSheet(x, y) {
 
     <div class="effect-compare">
       <div class="effect-card">
-        <div class="effect-head">Nuvarande effekt</div>
+        <div class="effect-head">Current effect</div>
         <div class="effect-main pos">${withResIcons(curEff.summary)}</div>
         <div class="effect-sub">${withResIcons(curEff.synergyText)}</div>
       </div>
@@ -954,22 +954,22 @@ function openTileSheet(x, y) {
     ${b.type === 'castle' ? personButton() : ''}
     ${b.type === 'barracks' ? `<div class="sheet-sub">${withResIcons(recruitHelp())}</div><div class="action-row">${recruitButtons()}</div>` : ''}
     ${b.type === 'teamster' ? gearHtml(x, y) : ''}
-    ${b.type === 'smithy' ? `<div class="sheet-sub">Smeden gör ${({ tools: 'verktyg', weapons: 'vapen', armor: 'rustning' }[b.craft || 'tools'])}. Kräver järn och träkol.</div>
+    ${b.type === 'smithy' ? `<div class="sheet-sub">The smith makes ${({ tools: 'tools', weapons: 'weapons', armor: 'armor' }[b.craft || 'tools'])}. Requires iron and charcoal.</div>
       <div class="action-row">
-        <button type="button" class="act-btn ${(b.craft || 'tools') === 'tools' ? 'primary' : ''}" data-craft="${x},${y},tools">${svgIcon('tools', 15)} Verktyg</button>
-        <button type="button" class="act-btn ${(b.craft || 'tools') === 'weapons' ? 'primary' : ''}" data-craft="${x},${y},weapons">${svgIcon('weapons', 15)} Vapen</button>
-        <button type="button" class="act-btn ${(b.craft || 'tools') === 'armor' ? 'primary' : ''}" data-craft="${x},${y},armor">${svgIcon('armor', 15)} Rustning</button>
+        <button type="button" class="act-btn ${(b.craft || 'tools') === 'tools' ? 'primary' : ''}" data-craft="${x},${y},tools">${svgIcon('tools', 15)} Tools</button>
+        <button type="button" class="act-btn ${(b.craft || 'tools') === 'weapons' ? 'primary' : ''}" data-craft="${x},${y},weapons">${svgIcon('weapons', 15)} Weapons</button>
+        <button type="button" class="act-btn ${(b.craft || 'tools') === 'armor' ? 'primary' : ''}" data-craft="${x},${y},armor">${svgIcon('armor', 15)} Armor</button>
       </div>` : ''}
-    ${b.type === 'lumber' ? `<div class="sheet-sub">${lumberModeOf(b) === 'clear' ? 'Bara fäller, mer trä. Skogen kommer inte tillbaka.' : 'Fäller och planterar i närheten, så skogen hålls gles men vid liv.'}</div>
+    ${b.type === 'lumber' ? `<div class="sheet-sub">${lumberModeOf(b) === 'clear' ? 'Clear-cutting only, more wood. The forest will not grow back.' : 'Fells and replants nearby, keeping the forest thin but alive.'}</div>
       <div class="action-row">
-        <button type="button" class="act-btn ${lumberModeOf(b) === 'cycle' ? 'primary' : ''}" data-lumber="${x},${y},cycle">${svgIcon('lumber', 15)} Fäll och plantera</button>
-        <button type="button" class="act-btn ${lumberModeOf(b) === 'clear' ? 'primary' : ''}" data-lumber="${x},${y},clear">${svgIcon('wood', 15)} Bara fäll</button>
+        <button type="button" class="act-btn ${lumberModeOf(b) === 'cycle' ? 'primary' : ''}" data-lumber="${x},${y},cycle">${svgIcon('lumber', 15)} Fell & replant</button>
+        <button type="button" class="act-btn ${lumberModeOf(b) === 'clear' ? 'primary' : ''}" data-lumber="${x},${y},clear">${svgIcon('wood', 15)} Clear-cut only</button>
       </div>` : ''}
 
 
     <div class="action-row">
-      ${b.hp < b.maxHp && !isBurning(b) ? `<button type="button" class="act-btn warn" id="repBtn">${svgIcon('wrench', 15)} Reparera</button>` : ''}
-      ${b.type !== 'castle' ? `<button type="button" class="act-btn danger" id="demBtn">${svgIcon('trash', 15)} Riv</button>` : ''}
+      ${b.hp < b.maxHp && !isBurning(b) ? `<button type="button" class="act-btn warn" id="repBtn">${svgIcon('wrench', 15)} Repair</button>` : ''}
+      ${b.type !== 'castle' ? `<button type="button" class="act-btn danger" id="demBtn">${svgIcon('trash', 15)} Demolish</button>` : ''}
     </div>
   `;
   bindRecruitButtons(modal);
@@ -997,27 +997,27 @@ function updateWarnBanner(econ) {
   const nEnemies = state.enemies.length;
   const rival = (state.rivalRaids || []).find(r => r.phase !== 'waiting');
   if (rival) {
-    lines.push(rival.phase === 'ashore' ? `Soldater från ${rival.name} anfaller` : `Skepp från ${rival.name} i sikte`);
+    lines.push(rival.phase === 'ashore' ? `Soldiers from ${rival.name} attacking` : `Ships from ${rival.name} sighted`);
   } else if (nEnemies > 0) {
-    lines.push(nEnemies === 1 ? 'En vitaliebroder anfaller' : 'Vitaliebröderna anfaller');
+    lines.push(nEnemies === 1 ? 'A Victual Brother is attacking' : 'The Victual Brothers are attacking');
   } else if (raidInfo.turnsLeft <= CONFIG.raids.sightTurns) {
-    lines.push(`${incomingShips().length ? 'Koggar i sikte, Vitaliebröderna' : 'Vitaliebröderna'} landstiger om ${raidDaysText(raidInfo.turnsLeft)}`);
+    lines.push(`${incomingShips().length ? 'Cogs sighted, Victual Brothers' : 'Victual Brothers'} landing in ${raidDaysText(raidInfo.turnsLeft)}`);
   }
   const stock = (state.bread || 0) + (state.fish || 0) + (state.apples || 0) + (state.meat || 0);
   const extra = (state.fish || 0) + (state.apples || 0) + (state.meat || 0);
   const left = foodSeasonsLeft(state, econ);
   const homes = homeListOf(state);
   const hungry = homes.filter(h => h.b.hungry > 10).length, cold = homes.filter(h => h.b.cold && h.b.folk?.length).length;
-  if (stock <= 0 && (econ.dishes || 0) < 0.05) lines.push('Maten är slut, folket svälter');
-  else if (hungry) lines.push(hungry === 1 ? 'Ett hus har ingen mat i skafferiet' : `${hungry} hus har ingen mat i skafferiet`);
+  if (stock <= 0 && (econ.dishes || 0) < 0.05) lines.push('Out of food, villagers are starving');
+  else if (hungry) lines.push(hungry === 1 ? 'A house has no food in its pantry' : `${hungry} houses have no food in their pantries`);
   else if (Number.isFinite(left) && left <= 2) {
     const n = Math.max(1, Math.round(left));
-    const word = n === 1 ? '1 årstid' : `${n} årstider`;
-    lines.push(extra > 0 ? `Maten räcker ${word}` : `Bröd räcker ${word}`);
+    const word = n === 1 ? '1 season' : `${n} seasons`;
+    lines.push(extra > 0 ? `Food lasts ${word}` : `Bread lasts ${word}`);
   } else if (cold) {
-    lines.push(cold === 1 ? 'Ett hus fryser' : `${cold} hus fryser`);
+    lines.push(cold === 1 ? 'A house is freezing' : `${cold} houses are freezing`);
   } else if ((state.health == null ? 80 : state.health) < 20) {
-    lines.push('Hälsan är låg, någon dör eller flyttar vid nästa årstid');
+    lines.push('Health is low, someone may die or leave next season');
   }
   el.replaceChildren(...lines.map(text => {
     const line = document.createElement('div');
@@ -1038,7 +1038,7 @@ function updateHud() {
   const HUD_NAMES = Object.fromEntries([
     ...HUD_RES.map(r => [r.id, r.name]),
     ...HUD_GROUPS.map(g => [g.id, g.name]),
-    ['Pop', 'Folk'], ['Happy', 'Glädje'], ['Health', 'Hälsa'], ['Season', 'Tid']
+    ['Pop', 'Pop'], ['Happy', 'Happiness'], ['Health', 'Health'], ['Season', 'Season']
   ]);
   const show = (key, value, text, change) => {
     const val = document.getElementById(`val${key}`);
@@ -1058,7 +1058,7 @@ function updateHud() {
     if (!chip) continue;
     chip.classList.toggle('full', full);
     chip.classList.remove('lost');
-    if (state.castle) chip.title += ` ${Math.floor(state[r.key] || 0)} av ${storeCap(r.key)}`;
+    if (state.castle) chip.title += ` ${Math.floor(state[r.key] || 0)} of ${storeCap(r.key)}`;
   }
   for (const g of HUD_GROUPS) {
     const total = g.members.reduce((n, k) => n + Math.floor(state[k] || 0), 0);
@@ -1069,7 +1069,7 @@ function updateHud() {
     chip.classList.toggle('full', anyFull);
     chip.title += ': ' + g.members.map(k => `${HUD_NAMES[HUD_RES.find(r => r.key === k).id]} ${Math.floor(state[k] || 0)}`).join(', ');
   }
-  show('Pop', `${state.pop}/${cap}`, `${getWorkforce().free} lediga`, 0);
+  show('Pop', `${state.pop}/${cap}`, `${getWorkforce().free} idle`, 0);
   show('Happy', `${Math.round(state.happiness)}`, '', 0);
   // === KRONA-MAT START: HUD_HEALTH_VAL ===
   show('Health', `${Math.round(state.health == null ? 80 : state.health)}`, '', 0);
@@ -1077,11 +1077,11 @@ function updateHud() {
   if (healthChip) healthChip.classList.toggle('alert', (state.health == null ? 80 : state.health) < 20);
   // === KRONA-MAT END: HUD_HEALTH_VAL ===
   updateWarnBanner(econ);
-  show('Season', `${econ.season.name} år ${yearOf(state.turn)}`, '', 0);
+  show('Season', `${econ.season.name} Y${yearOf(state.turn)}`, '', 0);
   const seasonChip = document.getElementById('chipSeason');
   seasonChip.title = state.enemies.length > 0
-    ? `${econ.season.name} · ${state.enemies.length} ${state.enemies.length === 1 ? 'fiende' : 'fiender'}`
-    : `${econ.season.name} · räd om ${raidDaysText(raidInfo.turnsLeft)}`;
+    ? `${econ.season.name} · ${state.enemies.length} ${state.enemies.length === 1 ? 'enemy' : 'enemies'}`
+    : `${econ.season.name} · raid in ${raidDaysText(raidInfo.turnsLeft)}`;
   if (state.enemies.length > 0 || raidInfo.imminent) seasonChip.classList.add('alert');
   else seasonChip.classList.remove('alert');
 
@@ -1343,22 +1343,22 @@ function handleTap(pt) {
           renderPlacePanel();
         }
       } else {
-        showToast(def.id === 'castle' ? 'Borgen måste stå på land, inte på vatten eller berg'
-          : tile.building ? 'Här står det redan en byggnad'
-          : tile.terrain === 'forest' ? 'Skövla skogen först: avbryt bygget och tryck på den'
-          : tile.terrain === 'mountain' ? 'Spräng berget först: avbryt bygget och tryck på det'
-          : tile.terrain === 'ironhill' ? 'Spräng järnberget först: avbryt bygget och tryck på det'
-          : isRoadBuild(def.id) && isDeep(tile) ? 'Vattnet är för djupt för en bro'
-          : isRoadBuild(def.id) && tile.terrain === 'water' ? 'Börja bron vid land'
-          : tile.terrain === 'water' || tile.terrain === 'bridge' ? 'Det går inte att bygga på vatten'
-          : MINE_TYPES.includes(def.id) && hillFull(tile.x, tile.y) ? `Berget har redan ${MINES_PER_HILL} gruvor runt sig`
-          : def.id === 'moat' ? 'Vallgraven grävs på gräs'
-          : def.id === 'quarry' ? 'Stenbrottet måste stå intill ett berg'
-          : def.id === 'ironmine' ? 'Järngruvan måste stå intill ett järnberg'
-          : def.id === 'lumber' ? `Skogshuggaren måste stå inom ${CONFIG.lumberRange} rutor från en skog`
-          : def.id === 'fishery' ? 'Fiskeläget måste stå intill vatten'
-          : def.id === 'harbor' ? 'Hamnen måste stå intill vatten'
-          : 'Det går inte att bygga här');
+        showToast(def.id === 'castle' ? 'The keep must be placed on land, not water or mountains'
+          : tile.building ? 'There is already a building here'
+          : tile.terrain === 'forest' ? 'Clear the forest first: cancel build and tap it'
+          : tile.terrain === 'mountain' ? 'Blast the mountain first: cancel build and tap it'
+          : tile.terrain === 'ironhill' ? 'Blast the iron hill first: cancel build and tap it'
+          : isRoadBuild(def.id) && isDeep(tile) ? 'Water is too deep for a bridge'
+          : isRoadBuild(def.id) && tile.terrain === 'water' ? 'Start the bridge from land'
+          : tile.terrain === 'water' || tile.terrain === 'bridge' ? 'Cannot build on water'
+          : MINE_TYPES.includes(def.id) && hillFull(tile.x, tile.y) ? `This mountain already has ${MINES_PER_HILL} mines around it`
+          : def.id === 'moat' ? 'Moats must be dug on grass'
+          : def.id === 'quarry' ? 'Stone quarry must be next to a mountain'
+          : def.id === 'ironmine' ? 'Iron mine must be next to an iron hill'
+          : def.id === 'lumber' ? `Woodcutter must be within ${CONFIG.lumberRange} tiles of a forest`
+          : def.id === 'fishery' ? 'Fishing hut must be next to water'
+          : def.id === 'harbor' ? 'Harbor must be next to water'
+          : 'Cannot build here');
       }
     } else if (pt.shiftKey && !unitAt(cell.gx, cell.gy) && selectTile(cell.gx, cell.gy, true)) {
       sound.click();

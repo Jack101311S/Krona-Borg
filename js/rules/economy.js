@@ -39,46 +39,46 @@ function getBuildingTileEffect(x, y, overrideLevel = null, s = state) {
   const lines = [];
   const synergi = [];
   // === KRONA-JARN START: TOOL_SYNERGY ===
-  if (jarnToolMult(s, b.type) > 1) synergi.push('Verktyg ger +25 %');
+  if (jarnToolMult(s, b.type) > 1) synergi.push('Tools give +25%');
   // === KRONA-JARN END: TOOL_SYNERGY ===
 
   if (b.type === 'castle') {
     const popC = (def.popCap || 6) * lvl;
     const range = towerRange('castle', lvl).toFixed(1);
-    lines.push(`+${popC} folkplats`);
-    lines.push(`Tornen skjuter ${towerDmg('castle', lvl)} pilskada · Räckvidd ${range} rutor`);
-    lines.push(`Litet lager: ${STORE_CAP.castle.wood * lvl} av varje resurs`);
+    lines.push(`+${popC} housing`);
+    lines.push(`Towers deal ${towerDmg('castle', lvl)} arrow damage · Range ${range} tiles`);
+    lines.push(`Small store: ${STORE_CAP.castle.wood * lvl} of each resource`);
   } else if (b.type === 'treasury') {
     const tax = taxInfo(s.taxRate);
-    lines.push(`Skatt: +${goods(s.pop * tax.goldPerPop)} guld/årstid · Förvarar ${STORE_CAP.treasury.gold * lvl} guld`);
+    lines.push(`Tax: +${goods(s.pop * tax.goldPerPop)} gold/season · Stores ${STORE_CAP.treasury.gold * lvl} gold`);
   } else if (b.type === 'lodge') {
     const n = jobCap({ type: 'lodge', level: lvl });
-    lines.push(`${n} yrkesbyggare · bär dubbelt och bygger tre gånger så fort`);
+    lines.push(`${n} skilled builders · carry double and build 3× faster`);
   } else if (b.type === 'warehouse') {
-    lines.push(`Plats för ${STORE_CAP.warehouse.wood * lvl} trä och ${STORE_CAP.warehouse.stone * lvl} sten, plus järn, träkol och smide`);
+    lines.push(`Stores ${STORE_CAP.warehouse.wood * lvl} wood and ${STORE_CAP.warehouse.stone * lvl} stone, plus iron, charcoal and forged goods`);
   // === NYA-BYGGNADER START: TILE_EFFECT_STORES ===
   } else if (b.type === 'bigwarehouse') {
-    lines.push(`Plats för ${STORE_CAP.bigwarehouse.wood * lvl} trä och ${STORE_CAP.bigwarehouse.stone * lvl} sten, plus järn, träkol och smide`);
+    lines.push(`Stores ${STORE_CAP.bigwarehouse.wood * lvl} wood and ${STORE_CAP.bigwarehouse.stone * lvl} stone, plus iron, charcoal and forged goods`);
   } else if (b.type === 'biggranary') {
-    lines.push(`Plats för ${STORE_CAP.biggranary.wheat * lvl} vete, ${STORE_CAP.biggranary.bread * lvl} bröd, ${STORE_CAP.biggranary.beer * lvl} öl och ${STORE_CAP.biggranary.fish * lvl} fisk, äpplen och kött (färskt surnar)`);
+    lines.push(`Stores ${STORE_CAP.biggranary.wheat * lvl} wheat, ${STORE_CAP.biggranary.bread * lvl} bread, ${STORE_CAP.biggranary.beer * lvl} beer and ${STORE_CAP.biggranary.fish * lvl} fish, apples and meat (fresh spoils)`);
   } else if (b.type === 'smokehouse' || b.type === 'saltcellar') {
-    lines.push(`Bevarar ${STORE_CAP[b.type].fish * lvl} fisk, ${STORE_CAP[b.type].apples * lvl} äpplen och ${STORE_CAP[b.type].meat * lvl} kött. Det som ligger här surnar inte`);
+    lines.push(`Preserves ${STORE_CAP[b.type].fish * lvl} fish, ${STORE_CAP[b.type].apples * lvl} apples and ${STORE_CAP[b.type].meat * lvl} meat. Goods here do not spoil`);
   // === NYA-BYGGNADER END: TILE_EFFECT_STORES ===
   } else if (b.type === 'granary') {
     // === KRONA-MAT START: GRANARY_TEXT ===
-    lines.push(`Plats för ${STORE_CAP.granary.wheat * lvl} vete, ${STORE_CAP.granary.bread * lvl} bröd, ${STORE_CAP.granary.fish * lvl} fisk, ${STORE_CAP.granary.apples * lvl} äpplen, ${STORE_CAP.granary.meat * lvl} kött och ${STORE_CAP.granary.beer * lvl} öl`);
+    lines.push(`Stores ${STORE_CAP.granary.wheat * lvl} wheat, ${STORE_CAP.granary.bread * lvl} bread, ${STORE_CAP.granary.fish * lvl} fish, ${STORE_CAP.granary.apples * lvl} apples, ${STORE_CAP.granary.meat * lvl} meat and ${STORE_CAP.granary.beer * lvl} beer`);
     // === KRONA-MAT END: GRANARY_TEXT ===
   } else if (b.type === 'barracks') {
-    lines.push('Här värvar du soldater');
+    lines.push('Recruit soldiers here');
   } else if (b.type === 'house' || b.type === 'townhouse') {
     const popC = (def.popCap || 4) * lvl;
-    lines.push(`+${popC} invånarplats`);
+    lines.push(`+${popC} housing`);
   } else if (b.type === 'manor') {
     const homes = auraHomeStats(s, x, y, { type: 'manor', level: lvl, rot: b.rot });
-    lines.push(`+${def.popCap * lvl} invånarplats · +${goods(Math.round(PROD.manor.gold * (1 + (lvl - 1) * 0.45) * scaleMult))} guld/årstid · +${perSeason(HAPPY_AURA.manor)} glädje inom ${auraRangeOf({ type: 'manor', level: lvl }).toFixed(1)} rutor (${homes.reached} bostäder)`);
+    lines.push(`+${def.popCap * lvl} housing · +${goods(Math.round(PROD.manor.gold * (1 + (lvl - 1) * 0.45) * scaleMult))} gold/season · +${perSeason(HAPPY_AURA.manor)} happiness within ${auraRangeOf({ type: 'manor', level: lvl }).toFixed(1)} tiles (${homes.reached} homes)`);
   } else if (b.type === 'farm') {
     let bonus = soilBonus(tile);
-    if (bonus) synergi.push(`+${goods(bonus)} vete från ${soilName(tile).toLowerCase()}`);
+    if (bonus) synergi.push(`+${goods(bonus)} wheat from ${soilName(tile).toLowerCase()}`);
     let mills = 0, water = 0;
     for (const nb of adj) {
       if (nb.terrain === 'water' && !nb.moat) { bonus += PROD.farm.waterBonus; water++; }
@@ -87,142 +87,142 @@ function getBuildingTileEffect(x, y, overrideLevel = null, s = state) {
     const wellN = wellsCovering(listWells(s), x, y);
     bonus += wellN * PROD.farm.wellBonus;
     const w = Math.round((PROD.farm.wheat + bonus) * lvlMult * harvestOf('wheat', season) * scaleMult * jarnToolMult(s, 'farm'));
-    lines.push(`+${goods(w)} vete/årstid (${season.name})`);
-    if (mills > 0) synergi.push(`+${goods(mills * PROD.farm.millBonus)} vete från ${mills} väderkvarn`);
-    if (water > 0) synergi.push(`+${goods(water * PROD.farm.waterBonus)} vete från ${water} vattenruta`);
-    if (wellN > 0) synergi.push(`+${goods(wellN * PROD.farm.wellBonus)} vete från ${wellN} brunn`);
+    lines.push(`+${goods(w)} wheat/season (${season.name})`);
+    if (mills > 0) synergi.push(`+${goods(mills * PROD.farm.millBonus)} wheat from ${mills} ${mills === 1 ? 'windmill' : 'windmills'}`);
+    if (water > 0) synergi.push(`+${goods(water * PROD.farm.waterBonus)} wheat from ${water} water ${water === 1 ? 'tile' : 'tiles'}`);
+    if (wellN > 0) synergi.push(`+${goods(wellN * PROD.farm.wellBonus)} wheat from ${wellN} ${wellN === 1 ? 'well' : 'wells'}`);
   } else if (b.type === 'mill') {
     const nearFarms = millReach(x, y, s).filter(nb => builtNear(nb, 'farm')).length;
     const w = Math.round((PROD.mill.wheat + nearFarms * PROD.mill.perFarm) * lvlMult * harvestOf('wheat', season) * scaleMult);
-    lines.push(`+${goods(w)} vete/årstid · Höjer skörden hos åkrar inom ${CONFIG.millRange} ruta, även snett`);
-    if (nearFarms > 0) synergi.push(`Stärker ${nearFarms} veteåker`);
+    lines.push(`+${goods(w)} wheat/season · Boosts harvest of fields within ${CONFIG.millRange} ${CONFIG.millRange === 1 ? 'tile' : 'tiles'}, including diagonally`);
+    if (nearFarms > 0) synergi.push(`Boosts ${nearFarms} nearby ${nearFarms === 1 ? 'wheat field' : 'wheat fields'}`);
   } else if (BAKERY_SIZE[b.type]) {
     const reqWheat = Math.max(1, Math.round(PROD.bakery.wheat * BAKERY_SIZE[b.type] * lvlMult * scale));
     const outBread = Math.round(PROD.bakery.bread * BAKERY_SIZE[b.type] * lvlMult * scaleMult);
     const homes = auraHomeStats(s, x, y, b);
-    lines.push(`-${goods(reqWheat)} vete → +${goods(outBread)} bröd/årstid · +${perSeason(HAPPY_AURA[b.type] * scale)} glädje inom ${auraRangeOf(b).toFixed(1)} rutor (${homes.reached} bostäder)`);
+    lines.push(`-${goods(reqWheat)} wheat → +${goods(outBread)} bread/season · +${perSeason(HAPPY_AURA[b.type] * scale)} happiness within ${auraRangeOf(b).toFixed(1)} tiles (${homes.reached} homes)`);
   // === KRONA-MAT START: TILE_EFFECT ===
   } else if (b.type === 'fishery') {
     const fish = Math.round(PROD.fishery.fish * lvlMult * harvestOf('fish', season) * scaleMult);
-    lines.push(`+${goods(fish)} fisk/årstid (${season.name})`);
+    lines.push(`+${goods(fish)} fish/season (${season.name})`);
   } else if (b.type === 'orchard') {
     const apples = Math.round(PROD.orchard.apples * lvlMult * harvestOf('apples', season) * scaleMult);
-    lines.push(`+${goods(apples)} äpplen/årstid (${season.name})`);
+    lines.push(`+${goods(apples)} apples/season (${season.name})`);
   } else if (b.type === 'pasture') {
     const meat = Math.round(PROD.pasture.meat * lvlMult * harvestOf('meat', season) * scaleMult);
     const feed = PROD.pasture.wheat * lvlMult * scale;
-    lines.push(`Fåren äter ${goods(feed)} vete/årstid · +${goods(meat)} kött/årstid (${season.name}) · +${perSeason(PROD.pasture.happy * scale)} glädje`);
+    lines.push(`Sheep eat ${goods(feed)} wheat/season · +${goods(meat)} meat/season (${season.name}) · +${perSeason(PROD.pasture.happy * scale)} happiness`);
   } else if (b.type === 'cowpasture') {
     const meat = Math.round(PROD.cowpasture.meat * lvlMult * harvestOf('meat', season) * scaleMult);
-    lines.push(`Korna äter ${goods(PROD.cowpasture.wheat * lvlMult * scale)} vete/årstid · +${goods(PROD.cowpasture.hides * lvlMult * scaleMult)} hudar och +${goods(meat)} kött/årstid (${season.name})`);
+    lines.push(`Cattle eat ${goods(PROD.cowpasture.wheat * lvlMult * scale)} wheat/season · +${goods(PROD.cowpasture.hides * lvlMult * scaleMult)} hides and +${goods(meat)} meat/season (${season.name})`);
   } else if (b.type === 'tannery') {
     const homes = auraHomeStats(s, x, y, b);
-    lines.push(`-${goods(PROD.tannery.hides * lvlMult * scale)} hudar −${goods(PROD.tannery.wood * lvlMult * scale)} trä → +${goods(PROD.tannery.leather * lvlMult * scaleMult)} läder/årstid`);
-    lines.push(`Lukten ger ${perSeason(HAPPY_AURA.tannery * lvlMult * scale)} glädje inom ${auraRangeOf(b).toFixed(1)} rutor (${homes.reached} bostäder)`);
+    lines.push(`-${goods(PROD.tannery.hides * lvlMult * scale)} hides −${goods(PROD.tannery.wood * lvlMult * scale)} wood → +${goods(PROD.tannery.leather * lvlMult * scaleMult)} leather/season`);
+    lines.push(`Smell gives ${perSeason(HAPPY_AURA.tannery * lvlMult * scale)} happiness within ${auraRangeOf(b).toFixed(1)} tiles (${homes.reached} homes)`);
   } else if (b.type === 'well') {
     const homes = auraHomeStats(s, x, y, b);
     const farms = auraFarmCount(s, x, y, b);
-    lines.push(`Rent vatten inom ${auraRangeOf(b).toFixed(1)} rutor · ${homes.reached} bostäder hälsa · ${farms} åkrar +${goods(PROD.farm.wellBonus)} vete var`);
+    lines.push(`Clean water within ${auraRangeOf(b).toFixed(1)} tiles · ${homes.reached} homes health · ${farms} fields +${goods(PROD.farm.wellBonus)} wheat each`);
   // === KRONA-MAT END: TILE_EFFECT ===
   } else if (b.type === 'lumber') {
     const wood = lumberSeasonWood(s, b, lvlMult, season, scaleMult);
     const mode = lumberModeOf(b);
     lines.push(mode === 'clear'
-      ? `+${goods(wood)} trä/årstid · bara fäller inom ${CONFIG.lumberRange} rutor`
-      : `+${goods(wood)} trä/årstid · fäller och planterar inom ${CONFIG.lumberRange} rutor`);
+      ? `+${goods(wood)} wood/season · clear-cutting within ${CONFIG.lumberRange} tiles`
+      : `+${goods(wood)} wood/season · felling & replanting within ${CONFIG.lumberRange} tiles`);
   } else if (b.type === 'quarry') {
     const stone = Math.round(PROD.quarry.stone * lvlMult * scaleMult * jarnToolMult(s, b.type));
-    lines.push(`+${goods(stone)} sten/årstid`);
+    lines.push(`+${goods(stone)} stone/season`);
   // === KRONA-JARN START: TILE_EFFECT ===
   } else if (b.type === 'charcoal') {
     const reqWood = Math.max(1, Math.round(PROD.charcoal.wood * lvlMult * scale));
     const out = Math.round(PROD.charcoal.charcoal * lvlMult * scaleMult * jarnToolMult(s, 'charcoal'));
-    lines.push(`-${goods(reqWood)} trä → +${goods(out)} träkol/årstid`);
+    lines.push(`-${goods(reqWood)} wood → +${goods(out)} charcoal/season`);
   } else if (b.type === 'ironmine') {
     const iron = Math.round(PROD.ironmine.iron * lvlMult * scaleMult * jarnToolMult(s, 'ironmine'));
-    lines.push(`+${goods(iron)} järn/årstid`);
+    lines.push(`+${goods(iron)} iron/season`);
   } else if (b.type === 'smithy') {
     const craft = b.craft || 'tools';
     const reqIron = Math.max(1, Math.round(PROD.smithy.iron * lvlMult * scale));
     const reqCoal = Math.max(1, Math.round(PROD.smithy.charcoal * lvlMult * scale));
     const out = Math.round(PROD.smithy.out * lvlMult * scaleMult);
-    const names = { tools: 'verktyg', weapons: 'vapen', armor: 'rustning' };
-    lines.push(`-${goods(reqIron)} järn −${goods(reqCoal)} träkol → +${goods(out)} ${names[craft] || 'verktyg'}/årstid`);
+    const names = { tools: 'tools', weapons: 'weapons', armor: 'armor' };
+    lines.push(`-${goods(reqIron)} iron −${goods(reqCoal)} charcoal → +${goods(out)} ${names[craft] || 'tools'}/season`);
   // === KRONA-JARN END: TILE_EFFECT ===
   } else if (b.type === 'tavern') {
     const g = Math.round(PROD.tavern.gold * lvlMult * scaleMult);
     const h = HAPPY_AURA.tavern * lvlMult * scale;
     const homes = auraHomeStats(s, x, y, b);
-    lines.push(`+${goods(g)} guld/årstid · +${perSeason(h)} glädje inom ${auraRangeOf(b).toFixed(1)} rutor (${homes.reached} bostäder)`);
+    lines.push(`+${goods(g)} gold/season · +${perSeason(h)} happiness within ${auraRangeOf(b).toFixed(1)} tiles (${homes.reached} homes)`);
   // === KRONA-STAD START: TILE_EFFECT ===
   } else if (b.type === 'teamster') {
     lines.push(teamsterText(b));
   } else if (b.type === 'stable') {
     lines.push(stableText(b, got));
   } else if (MARKET_SIZE[b.type]) {
-    lines.push(`Varor nära hemmen, gratis för hushållen · Fest för ${FEST_COST.gold} guld`);
+    lines.push(`Goods near homes, free for households · Feast for ${FEST_COST.gold} gold`);
   } else if (b.type === 'brewery') {
     const reqWheat = Math.max(1, Math.round(PROD.brewery.wheat * lvlMult * scale));
     const outBeer = Math.round(PROD.brewery.beer * lvlMult * scaleMult);
-    lines.push(`-${goods(reqWheat)} vete → +${goods(outBeer)} öl/årstid`);
+    lines.push(`-${goods(reqWheat)} wheat → +${goods(outBeer)} beer/season`);
   } else if (b.type === 'church' || b.type === 'bathhouse') {
     const h = HAPPY_AURA[b.type] * lvlMult * scale;
     const homes = auraHomeStats(s, x, y, b);
-    lines.push(`+${perSeason(h)} glädje inom ${auraRangeOf(b).toFixed(1)} rutor (${homes.reached} bostäder)`);
+    lines.push(`+${perSeason(h)} happiness within ${auraRangeOf(b).toFixed(1)} tiles (${homes.reached} homes)`);
   // === NYA-BYGGNADER START: TILE_EFFECT_CULTURE ===
   } else if (b.type === 'cathedral') {
     const h = HAPPY_AURA.cathedral * lvlMult * scale;
     const homes = auraHomeStats(s, x, y, b);
-    lines.push(`+${perSeason(h)} glädje inom ${auraRangeOf(b).toFixed(1)} rutor (${homes.reached} bostäder)`);
+    lines.push(`+${perSeason(h)} happiness within ${auraRangeOf(b).toFixed(1)} tiles (${homes.reached} homes)`);
   } else if (['park', 'square', 'rider', 'guardian'].includes(b.type)) {
     const h = HAPPY_AURA[b.type] * lvlMult;
     const homes = auraHomeStats(s, x, y, b);
-    lines.push(`+${perSeason(h)} glädje inom ${auraRangeOf(b).toFixed(1)} rutor (${homes.reached} bostäder)`);
+    lines.push(`+${perSeason(h)} happiness within ${auraRangeOf(b).toFixed(1)} tiles (${homes.reached} homes)`);
   // === NYA-BYGGNADER END: TILE_EFFECT_CULTURE ===
   } else if (b.type === 'infirmary') {
     const hp = 1.4 * lvlMult * scale;
-    lines.push(`+${perSeason(hp)} hälsa/årstid · färre dödsfall`);
+    lines.push(`+${perSeason(hp)} health/season · fewer deaths`);
   } else if (b.type === 'firehouse') {
-    lines.push(`Rycker ut inom ${FIRE.brigadeRange} rutor · färre bränder inom ${FIRE.guardRange} rutor`);
+    lines.push(`Responds within ${FIRE.brigadeRange} tiles · fewer fires within ${FIRE.guardRange} tiles`);
   } else if (b.type === 'harbor') {
-    lines.push(`Köp och sälj varor · hamnens lager ${harborTotal(s)} av ${harborCap(s)}`);
+    lines.push(`Buy and sell goods · harbor store ${harborTotal(s)} of ${harborCap(s)}`);
     const cells = footprint(x, y, 'harbor', b.rot);
-    if (cells.some(([cx, cy]) => s.tiles[cy]?.[cx]?.terrain === 'sand')) synergi.push('Strandläge: lätt lastning');
+    if (cells.some(([cx, cy]) => s.tiles[cy]?.[cx]?.terrain === 'sand')) synergi.push('Beachfront: easy loading');
   // === KRONA-STAD END: TILE_EFFECT ===
   } else if (b.type === 'tower') {
     const dmg = towerDmg('tower', lvl);
     const range = towerRange('tower', lvl).toFixed(1);
-    lines.push(`${dmg} pilskada · Räckvidd ${range} rutor · Underhåll ${goods(TOWER_STATS.upkeep)} guld/årstid`);
+    lines.push(`${dmg} arrow damage · Range ${range} tiles · Upkeep ${goods(TOWER_STATS.upkeep)} gold/season`);
   } else if (b.type === 'wall') {
-    lines.push(`Skyddsmur med ${maxHp} HP`);
+    lines.push(`Stone wall with ${maxHp} HP`);
   } else if (b.type === 'gate') {
-    lines.push(`Port med ${maxHp} HP`);
-    lines.push(s.enemies?.length ? 'Gallret är nere, bara ditt folk släpps igenom' : 'Öppen, gallret fälls när sjörövare har landstigit');
+    lines.push(`Gate with ${maxHp} HP`);
+    lines.push(s.enemies?.length ? 'Portcullis lowered, only your people can pass' : 'Open, portcullis drops when raiders land');
   } else if (b.type === 'woodwall') {
-    lines.push(`Trämur med ${maxHp} HP · kan byggas om till stenmur`);
+    lines.push(`Wooden wall with ${maxHp} HP · can be upgraded to stone wall`);
   } else if (b.type === 'road') {
     let conn = 0;
     for (const nb of adj) if (nb.building && (isPassage(nb.building.type) || nb.building.type === 'castle')) conn++;
-    lines.push(getRoadLinked(s).has(`${x},${y}`) ? 'Leder till borgen' : 'Leder inte till borgen än');
-    if (lvl > 1) lines.push('Folk går snabbare och vägen tål mer');
+    lines.push(getRoadLinked(s).has(`${x},${y}`) ? 'Connected to the keep' : 'Not yet connected to the keep');
+    if (lvl > 1) lines.push('Villagers walk faster and the road is sturdier');
   }
 
   // === BALANS START: TILE_CAP ===
-  if (b.type === 'infirmary') lines.push(`Räcker till ${Math.round(PROD.infirmary.people * lvlMult * scale)} invånare`);
+  if (b.type === 'infirmary') lines.push(`Covers ${Math.round(PROD.infirmary.people * lvlMult * scale)} villagers`);
   // === BALANS END: TILE_CAP ===
-  if (UPKEEP[b.type]) lines.push(`Underhåll ${goods(UPKEEP[b.type])} guld/årstid`);
+  if (UPKEEP[b.type]) lines.push(`Upkeep ${goods(UPKEEP[b.type])} gold/season`);
   let summary = lines.join(' · ');
-  if (cap && CARRIER_TYPES.includes(b.type)) summary += ` · ${got} bärare av ${cap}`;
+  if (cap && CARRIER_TYPES.includes(b.type)) summary += ` · ${got} of ${cap} carriers`;
   else if (cap) {
-    if (lvl !== b.level) summary = `Med ${cap} arbetare: ${summary}`;
-    else if (!got) summary = `Står still: 0/${cap} arbetare`;
-    else if (got < cap) summary = `${got}/${cap} arbetare · ${summary}`;
+    if (lvl !== b.level) summary = `With ${cap} workers: ${summary}`;
+    else if (!got) summary = `Idle: 0/${cap} workers`;
+    else if (got < cap) summary = `${got}/${cap} workers · ${summary}`;
   }
   return {
     level: lvl,
     maxHp,
     summary,
-    synergyText: synergi.length > 0 ? synergi.join(' · ') : 'Inga extra grannsynergier på denna ruta'
+    synergyText: synergi.length > 0 ? synergi.join(' · ') : 'No extra neighbor bonuses on this tile'
   };
 }
 
@@ -314,7 +314,7 @@ function computeEconomy(s = state) {
       if (b.type === 'manor') {
         const g = collecting ? Math.round(PROD.manor.gold * lvlMult * scaleMult) : 0;
         goldInc += g;
-        addYield(x, y, g, 'guld', '#fbbf24');
+        addYield(x, y, g, 'gold', '#fbbf24');
       } else if (b.type === 'farm') {
         let bonus = soilBonus(t);
         for (const nb of adj) {
@@ -326,31 +326,31 @@ function computeEconomy(s = state) {
         const run = flow(b, {}, { wheat: w });
         wheatInc += w * run;
         if (w * run) toolWork = true;
-        addYield(x, y, w * run, 'vete', '#fde047');
+        addYield(x, y, w * run, 'wheat', '#fde047');
       } else if (b.type === 'mill') {
         const nearFarms = millReach(x, y, s).filter(nb => builtNear(nb, 'farm')).length;
         const w = Math.round((PROD.mill.wheat + nearFarms * PROD.mill.perFarm) * lvlMult * harvestOf('wheat', season) * scaleMult);
         const run = flow(b, {}, { wheat: w });
         wheatInc += w * run;
-        addYield(x, y, w * run, 'vete', '#fde047');
+        addYield(x, y, w * run, 'wheat', '#fde047');
       } else if (BAKERY_SIZE[b.type]) {
         const reqWheat = Math.max(1, Math.round(PROD.bakery.wheat * BAKERY_SIZE[b.type] * lvlMult * scale));
         const bread = PROD.bakery.bread * BAKERY_SIZE[b.type] * lvlMult * scaleMult;
         const run = flow(b, { wheat: reqWheat }, { bread });
         wheatUsed += reqWheat * run;
         breadInc += bread * run;
-        addYield(x, y, bread * run, 'bröd', '#4ade80');
+        addYield(x, y, bread * run, 'bread', '#4ade80');
       // === KRONA-MAT START: ECON_BUILDINGS ===
       } else if (b.type === 'fishery') {
         const fish = Math.round(PROD.fishery.fish * lvlMult * harvestOf('fish', season) * scaleMult);
         const run = flow(b, {}, { fish });
         fishInc += fish * run;
-        addYield(x, y, fish * run, 'fisk', '#7dd3fc');
+        addYield(x, y, fish * run, 'fish', '#7dd3fc');
       } else if (b.type === 'orchard') {
         const apples = Math.round(PROD.orchard.apples * lvlMult * harvestOf('apples', season) * scaleMult);
         const run = flow(b, {}, { apples });
         applesInc += apples * run;
-        addYield(x, y, apples * run, 'äpplen', '#f87171');
+        addYield(x, y, apples * run, 'apples', '#f87171');
       } else if (b.type === 'pasture') {
         // Fåren äter vete ur sin krubba året om, även när köttet inte är hämtat. Hungriga får ger varken kött eller glädje.
         const feed = PROD.pasture.wheat * lvlMult * scale;
@@ -360,7 +360,7 @@ function computeEconomy(s = state) {
         wheatUsed += feed * run;
         meatInc += gives;
         happyDelta += PROD.pasture.happy * scale * run;
-        addYield(x, y, gives, 'kött', '#fda4af');
+        addYield(x, y, gives, 'meat', '#fda4af');
       } else if (b.type === 'cowpasture') {
         // Som fåren: korna äter även när ingen har hämtat det de ger
         const feed = PROD.cowpasture.wheat * lvlMult * scale;
@@ -371,20 +371,20 @@ function computeEconomy(s = state) {
         wheatUsed += feed * run;
         hidesInc += hides * gives;
         meatInc += meat * gives;
-        addYield(x, y, meat * gives, 'kött', '#fda4af');
+        addYield(x, y, meat * gives, 'meat', '#fda4af');
       // === KRONA-MAT END: ECON_BUILDINGS ===
       } else if (b.type === 'lumber') {
         const wood = lumberSeasonWood(s, b, lvlMult, season, scaleMult);
         const run = flow(b, {}, { wood });
         woodInc += wood * run;
         if (wood * run) toolWork = true;
-        addYield(x, y, wood * run, 'trä', '#fdba74');
+        addYield(x, y, wood * run, 'wood', '#fdba74');
       } else if (b.type === 'quarry') {
         const stone = Math.round(PROD.quarry.stone * lvlMult * scaleMult * jarnToolMult(s, 'quarry'));
         const run = flow(b, {}, { stone });
         stoneInc += stone * run;
         if (stone * run) toolWork = true;
-        addYield(x, y, stone * run, 'sten', '#e2e8f0');
+        addYield(x, y, stone * run, 'stone', '#e2e8f0');
       // === KRONA-JARN START: COMPUTE ===
       } else if (b.type === 'charcoal') {
         const reqWood = Math.max(1, Math.round(PROD.charcoal.wood * lvlMult * scale));
@@ -393,7 +393,7 @@ function computeEconomy(s = state) {
         woodUsed += reqWood * run;
         charcoalInc += charcoal * run;
         if (run) toolWork = true;
-        addYield(x, y, charcoal * run, 'träkol', '#a8a29e');
+        addYield(x, y, charcoal * run, 'charcoal', '#a8a29e');
       } else if (b.type === 'tannery') {
         const hides = PROD.tannery.hides * lvlMult * scale, wood = PROD.tannery.wood * lvlMult * scale;
         const leather = PROD.tannery.leather * lvlMult * scaleMult;
@@ -401,13 +401,13 @@ function computeEconomy(s = state) {
         hidesUsed += hides * run;
         woodUsed += wood * run;
         leatherInc += leather * run;
-        addYield(x, y, leather * run, 'läder', '#d6a26a');
+        addYield(x, y, leather * run, 'leather', '#d6a26a');
       } else if (b.type === 'ironmine') {
         const iron = Math.round(PROD.ironmine.iron * lvlMult * scaleMult * jarnToolMult(s, 'ironmine'));
         const run = flow(b, {}, { iron });
         ironInc += iron * run;
         if (iron * run) toolWork = true;
-        addYield(x, y, iron * run, 'järn', '#fb923c');
+        addYield(x, y, iron * run, 'iron', '#fb923c');
       } else if (b.type === 'smithy') {
         const craft = b.craft || 'tools';
         const iron = Math.max(1, Math.round(PROD.smithy.iron * lvlMult * scale));
@@ -424,7 +424,7 @@ function computeEconomy(s = state) {
       } else if (b.type === 'tavern') {
         const g = Math.round(PROD.tavern.gold * lvlMult * scaleMult);
         goldInc += g;
-        addYield(x, y, g, 'guld', '#fbbf24');
+        addYield(x, y, g, 'gold', '#fbbf24');
       // === KRONA-STAD START: COMPUTE ===
       } else if (b.type === 'brewery') {
         const reqWheat = Math.max(1, Math.round(PROD.brewery.wheat * lvlMult * scale));
@@ -432,7 +432,7 @@ function computeEconomy(s = state) {
         const run = flow(b, { wheat: reqWheat }, { beer });
         wheatUsed += reqWheat * run;
         beerInc += beer * run;
-        addYield(x, y, beer * run, 'öl', '#b45309');
+        addYield(x, y, beer * run, 'beer', '#b45309');
       } else if (b.type === 'infirmary') {
         infirmCap += PROD.infirmary.people * lvlMult * scale;
         healMult = 0.25;
@@ -651,9 +651,9 @@ function payCost(cost, at = null) {
   // === KRONA-MAT END: PAY_COST ===
 }
 
-const TERRAIN_NAMES = { grass: 'gräs', forest: 'skog', mountain: 'berg', sand: 'strand', water: 'vatten',
+const TERRAIN_NAMES = { grass: 'grass', forest: 'forest', mountain: 'mountain', sand: 'beach', water: 'water',
   // === KRONA-JARN START: TERRAIN_NAMES ===
-  ironhill: 'järnberg'
+  ironhill: 'iron hill'
   // === KRONA-JARN END: TERRAIN_NAMES ===
 };
 const BLOCKED_TERRAIN = ['water', 'mountain', 'forest', 'bridge',
@@ -662,10 +662,10 @@ const BLOCKED_TERRAIN = ['water', 'mountain', 'forest', 'bridge',
   // === KRONA-JARN END: BLOCKED ===
 ];
 const CLEARING = {
-  forest: { button: 'Skövla skogen', note: `En invånare fäller och bär hem ${CONFIG.forestWood} trä. Skogen växer inte tillbaka.` },
-  mountain: { button: `Spräng berget (${CONFIG.mountainCost} guld)`, note: 'Berget försvinner för gott.' },
+  forest: { button: 'Clear forest', note: `A villager fells and carries home ${CONFIG.forestWood} wood. The forest will not grow back.` },
+  mountain: { button: `Blast mountain (${CONFIG.mountainCost} gold)`, note: 'The mountain is removed permanently.' },
   // === KRONA-JARN START: CLEARING ===
-  ironhill: { button: `Spräng järnberget (${CONFIG.mountainCost} guld)`, note: 'Järnberget försvinner för gott.' }
+  ironhill: { button: `Blast iron hill (${CONFIG.mountainCost} gold)`, note: 'The iron hill is removed permanently.' }
   // === KRONA-JARN END: CLEARING ===
 };
 const isRock = t => t && (t.terrain === 'mountain' || t.terrain === 'ironhill');
@@ -1062,7 +1062,7 @@ function startChop(x, y) {
   tile.chop = { n: state.buildCount, wood: CONFIG.forestWood, work: 8, workLeft: 8 };
   rebuildVillagers(state);
   if (simQuiet) return true;
-  spawnFloatingText(x, y, 'Fällning', '#fdba74');
+  spawnFloatingText(x, y, 'Clearing', '#fdba74');
   sound.click();
   saveGame(true);
   updateUI();
@@ -1086,7 +1086,7 @@ function finishChop(t) {
   rebuildVillagers(state);
   if (simQuiet) return;
   spawnBurst(t.x, t.y, '#d6d3d1', 12);
-  spawnFloatingText(t.x, t.y, got ? `+${got} trä` : 'Fullt', '#fdba74');
+  spawnFloatingText(t.x, t.y, got ? `+${got} wood` : 'Full', '#fdba74');
   saveGame(true);
   updateUI();
   refreshOpenSheet();
@@ -1097,11 +1097,11 @@ function chopProgress(c) {
 }
 function chopStatus(t) {
   const hands = villagers.filter(v => v.job === `chop:${t.x},${t.y}`);
-  if (!hands.length) return 'Väntar på en ledig invånare';
+  if (!hands.length) return 'Waiting for an idle villager';
   const v = hands[0];
-  if (v.carry === 'wood') return 'Bär trä till lagret';
-  if (v.mode === 'atWork') return 'Fäller skogen';
-  return 'Går till skogen';
+  if (v.carry === 'wood') return 'Carrying wood to storage';
+  if (v.mode === 'atWork') return 'Clearing the forest';
+  return 'Walking to the forest';
 }
 function clearTerrain(x, y) {
   const tile = state.tiles[y][x];
@@ -1109,11 +1109,11 @@ function clearTerrain(x, y) {
   if (tile.terrain === 'forest') return startChop(x, y);
   if (!isRock(tile)) return false;
   if (state.gold < CONFIG.mountainCost) {
-    showToast('För lite guld');
+    showToast('Not enough gold');
     return false;
   }
   state.gold -= CONFIG.mountainCost;
-  spawnFloatingText(x, y, `-${CONFIG.mountainCost} guld`, '#fbbf24');
+  spawnFloatingText(x, y, `-${CONFIG.mountainCost} gold`, '#fbbf24');
   tile.terrain = 'grass';
   spawnBurst(x, y, '#d6d3d1', 18);
   sound.build();
@@ -1260,7 +1260,7 @@ function fillMoat(x, y) {
   const t = state.tiles[y]?.[x];
   if (!t?.moat || t.terrain !== 'water' || t.building) return false;
   if (!canAfford(MOAT_FILL_COST)) {
-    showToast('För lite guld');
+    showToast('Not enough gold');
     return false;
   }
   payCost(MOAT_FILL_COST);
@@ -1280,13 +1280,13 @@ function placeBuilding(x, y, buildId) {
   const def = BUILD_DEFS[buildId];
   const tile = state.tiles[y][x];
   if (!canBuildOn(def, tile)) {
-    showToast(tooFarFromRoad(def, tile) ? `För långt från väg eller borg (högst ${BUILD_RANGE} rutor)` : 'Kan inte bygga här');
+    showToast(tooFarFromRoad(def, tile) ? `Too far from a road or the keep (max ${BUILD_RANGE} tiles)` : 'Cannot build here');
     return false;
   }
   if (buildId === 'stoneroad' && isWoodRoad(tile)) {
     const cost = upgradeCost(tile.building);
     if (!canAfford(cost)) {
-      showToast('För lite resurser');
+      showToast('Not enough resources');
       return false;
     }
     payCost(cost);
@@ -1297,7 +1297,7 @@ function placeBuilding(x, y, buildId) {
     bumpRaidWalk();
     if (simQuiet) return true;
     spawnBurst(x, y, '#fbbf24', 14);
-    spawnFloatingText(x, y, 'Stenväg', '#fde047');
+    spawnFloatingText(x, y, 'Stone Road', '#fde047');
     sound.build();
     saveGame(true);
     updateUI();
@@ -1305,7 +1305,7 @@ function placeBuilding(x, y, buildId) {
   }
   const cost = costFor(buildId, tile);
   if (!canAfford(cost)) {
-    showToast('För lite resurser');
+    showToast('Not enough resources');
     return false;
   }
 
@@ -1376,9 +1376,9 @@ function placeBuilding(x, y, buildId) {
   saveGame(true);
   updateUI();
   showToast(buildId === 'castle'
-    ? 'Borgen står. Skövla skog för trä, sedan åker och stuga.'
-    : buildId === 'moat' ? 'Vallgrav påbörjad. Invånare gräver.'
-    : `${def.name} påbörjad. Invånare bär dit material.`);
+    ? 'Keep placed. Clear forest for wood, then build a wheat field and cottage.'
+    : buildId === 'moat' ? 'Moat started. Villagers are digging.'
+    : `${def.name} started. Villagers are carrying materials.`);
   return true;
 }
 // ---------- Tid: år med fyra årstider ----------
@@ -1449,53 +1449,53 @@ function spoilFresh(s = state) {
   }
   return lost;
 }
-const STORE_NAMES = { gold: 'guld', wood: 'trä', stone: 'sten', wheat: 'vete', bread: 'bröd',
-  fish: 'fisk', apples: 'äpplen', meat: 'kött', beer: 'öl',
-  iron: 'järn', charcoal: 'träkol', tools: 'verktyg', weapons: 'vapen', armor: 'rustning', hides: 'hudar', leather: 'läder'
+const STORE_NAMES = { gold: 'gold', wood: 'wood', stone: 'stone', wheat: 'wheat', bread: 'bread',
+  fish: 'fish', apples: 'apples', meat: 'meat', beer: 'beer',
+  iron: 'iron', charcoal: 'charcoal', tools: 'tools', weapons: 'weapons', armor: 'armor', hides: 'hides', leather: 'leather'
 };
 const HUD_RES = [
-  { id: 'Gold', key: 'gold', name: 'Guld', inspect: 'gold', icon: 'gold' },
-  { id: 'Wood', key: 'wood', name: 'Trä', inspect: 'wood', icon: 'wood' },
-  { id: 'Stone', key: 'stone', name: 'Sten', inspect: 'stone', icon: 'stone' },
-  { id: 'Wheat', key: 'wheat', name: 'Vete', inspect: 'wheat', icon: 'wheat' },
-  { id: 'Bread', key: 'bread', name: 'Bröd', inspect: 'bread', icon: 'bread' },
-  { id: 'Fish', key: 'fish', name: 'Fisk', inspect: 'fish', icon: 'fish' },
-  { id: 'Apples', key: 'apples', name: 'Äpplen', inspect: 'apples', icon: 'apples' },
-  { id: 'Meat', key: 'meat', name: 'Kött', inspect: 'meat', icon: 'meat' },
-  { id: 'Beer', key: 'beer', name: 'Öl', inspect: 'beer', icon: 'beer' },
-  { id: 'Iron', key: 'iron', name: 'Järn', inspect: 'iron', icon: 'iron' },
-  { id: 'Charcoal', key: 'charcoal', name: 'Träkol', inspect: 'charcoal', icon: 'charcoal' },
-  { id: 'Tools', key: 'tools', name: 'Verktyg', inspect: 'tools', icon: 'tools' },
-  { id: 'Weapons', key: 'weapons', name: 'Vapen', inspect: 'weapons', icon: 'weapons' },
-  { id: 'Armor', key: 'armor', name: 'Rustning', inspect: 'armor', icon: 'armor' },
-  { id: 'Hides', key: 'hides', name: 'Hudar', inspect: 'hides', icon: 'hides' },
-  { id: 'Leather', key: 'leather', name: 'Läder', inspect: 'leather', icon: 'leather' }
+  { id: 'Gold', key: 'gold', name: 'Gold', inspect: 'gold', icon: 'gold' },
+  { id: 'Wood', key: 'wood', name: 'Wood', inspect: 'wood', icon: 'wood' },
+  { id: 'Stone', key: 'stone', name: 'Stone', inspect: 'stone', icon: 'stone' },
+  { id: 'Wheat', key: 'wheat', name: 'Wheat', inspect: 'wheat', icon: 'wheat' },
+  { id: 'Bread', key: 'bread', name: 'Bread', inspect: 'bread', icon: 'bread' },
+  { id: 'Fish', key: 'fish', name: 'Fish', inspect: 'fish', icon: 'fish' },
+  { id: 'Apples', key: 'apples', name: 'Apples', inspect: 'apples', icon: 'apples' },
+  { id: 'Meat', key: 'meat', name: 'Meat', inspect: 'meat', icon: 'meat' },
+  { id: 'Beer', key: 'beer', name: 'Beer', inspect: 'beer', icon: 'beer' },
+  { id: 'Iron', key: 'iron', name: 'Iron', inspect: 'iron', icon: 'iron' },
+  { id: 'Charcoal', key: 'charcoal', name: 'Charcoal', inspect: 'charcoal', icon: 'charcoal' },
+  { id: 'Tools', key: 'tools', name: 'Tools', inspect: 'tools', icon: 'tools' },
+  { id: 'Weapons', key: 'weapons', name: 'Weapons', inspect: 'weapons', icon: 'weapons' },
+  { id: 'Armor', key: 'armor', name: 'Armor', inspect: 'armor', icon: 'armor' },
+  { id: 'Hides', key: 'hides', name: 'Hides', inspect: 'hides', icon: 'hides' },
+  { id: 'Leather', key: 'leather', name: 'Leather', inspect: 'leather', icon: 'leather' }
 ];
 // Samlingsrutor i toppraden: en ruta för all mat och en för utrustning
 const HUD_GROUPS = [
-  { id: 'Food', key: 'food', name: 'Mat', icon: 'bread', members: ['bread', 'fish', 'apples', 'meat', 'beer'] },
-  { id: 'Gear', key: 'gear', name: 'Utrustning', icon: 'tools', members: ['tools', 'armor', 'weapons', 'leather', 'hides'] }
+  { id: 'Food', key: 'food', name: 'Food', icon: 'bread', members: ['bread', 'fish', 'apples', 'meat', 'beer'] },
+  { id: 'Gear', key: 'gear', name: 'Gear', icon: 'tools', members: ['tools', 'armor', 'weapons', 'leather', 'hides'] }
 ];
 const hudGroupOf = key => HUD_GROUPS.find(g => g.members.includes(key));
 // Ordningen i toppraden: en vanlig resurs eller en samlingsruta
 const HUD_LAYOUT = ['gold', 'wood', 'stone', 'wheat', 'food', 'iron', 'charcoal', 'gear'];
 const RES_BLURB = {
-  gold: 'Skatt ger guld. Soldater tar guld.',
-  wheat: 'Åkrar ger vete. Bageri och bryggeri tar vete.',
-  bread: 'Bagerier bakar bröd. Folket äter.',
-  fish: 'Fiskelägen ger fisk. Folket äter. Obevarad fisk surnar: rökbod och saltkällare bevarar.',
-  apples: 'Äppelgårdar ger äpplen. Folket äter. Obevarade äpplen surnar: rökbod och saltkällare bevarar.',
-  meat: 'Fårhagar ger kött. Folket äter. Obevarat kött surnar: rökbod och saltkällare bevarar.',
-  beer: 'Bryggeri gör öl av vete. Öl höjer glädjen.',
-  wood: 'Skogshuggare och skövling ger trä. Bygget, kolmilan och husens eldstäder tar trä.',
-  stone: 'Stenbrott ger sten.',
-  iron: 'Järngruvor ger järn. Smedjan tar järn.',
-  charcoal: 'Kolmilor gör träkol av trä. Smedjan tar träkol, och husen eldar med det.',
-  tools: 'Smedjan gör verktyg. De ger mer produktion.',
-  weapons: 'Smedjan gör vapen. Soldater blir starkare.',
-  armor: 'Smedjan gör rustning. Soldater tål mer.',
-  hides: 'Kohagar ger hudar. Garveriet gör läder av dem.',
-  leather: 'Garveriet gör läder. Det blir skor åt invånarna, rustning och skor åt nya soldater och seldon åt Teamsterns hästar.'
+  gold: 'Taxes earn gold. Soldiers cost gold.',
+  wheat: 'Fields grow wheat. Bakeries and breweries use wheat.',
+  bread: 'Bakeries bake bread. Villagers eat it.',
+  fish: 'Fishing huts catch fish. Villagers eat it. Unpreserved fish spoils: smokehouses and salt cellars preserve it.',
+  apples: 'Orchards grow apples. Villagers eat them. Unpreserved apples spoil: smokehouses and salt cellars preserve them.',
+  meat: 'Pastures yield meat. Villagers eat it. Unpreserved meat spoils: smokehouses and salt cellars preserve it.',
+  beer: 'Breweries brew beer from wheat. Beer raises happiness.',
+  wood: 'Woodcutters and clearing yield wood. Building, charcoal kilns and hearths use wood.',
+  stone: 'Stone quarries mine stone.',
+  iron: 'Iron mines extract iron. The smithy uses iron.',
+  charcoal: 'Charcoal kilns burn wood into charcoal. The smithy and home hearths use charcoal.',
+  tools: 'The smithy forges tools. Tools boost production.',
+  weapons: 'The smithy forges weapons. Soldiers hit harder.',
+  armor: 'The smithy forges armor. Soldiers take less damage.',
+  hides: 'Cattle pastures yield hides. The tannery turns them into leather.',
+  leather: 'The tannery makes leather. Used for villagers\' shoes, soldier armor and boots, and Teamster harnesses.'
 };
 function storeCap(key, s = state) {
   if (!s.castle) return Infinity;
@@ -1523,8 +1523,8 @@ const isFull = key => state[key] >= storeCap(key);
 function fullNote(keys) {
   const full = keys.filter(isFull).map(k => STORE_NAMES[k]);
   if (!full.length) return '';
-  const where = keys.includes('gold') ? 'en skattkammare till' : keys.includes('wood') ? 'ett materiallager' : 'ett matlager';
-  return `<div class="sheet-sub neg">Fullt med ${full.join(' och ')}. Bärarna får inte in mer, så det nya blir liggande hos producenterna. Bygg ${where}.</div>`;
+  const where = keys.includes('gold') ? 'another treasury' : keys.includes('wood') ? 'a warehouse' : 'a granary';
+  return `<div class="sheet-sub neg">Full of ${full.join(' and ')}. Carriers cannot fit more, so new goods pile up at producers. Build ${where}.</div>`;
 }
 // Närmaste ställe att hämta byggmaterial: ett materiallager eller borgen
 function nearestStore(x, y) {
@@ -1585,34 +1585,34 @@ function finishBuilding(t) {
   rebuildVillagers(state);
   if (simQuiet) return;
   spawnBurst(t.x, t.y, '#4ade80', 16);
-  const doneName = type === 'road' && t.building.level > 1 ? 'Stenväg' : BUILD_DEFS[type].name;
-  spawnFloatingText(t.x, t.y, `${doneName} klar`, '#86efac');
+  const doneName = type === 'road' && t.building.level > 1 ? 'Stone Road' : BUILD_DEFS[type].name;
+  spawnFloatingText(t.x, t.y, `${doneName} done`, '#86efac');
   sound.build();
   saveGame(true);
   updateUI();
   refreshOpenSheet();
 }
 function buildStatus(t) {
-  if (isRuin(t.building)) return 'Nedbrunnet';
+  if (isRuin(t.building)) return 'Burned down';
   const c = ensureBuild(t.building.build);
   const spot = `build:${t.x},${t.y}`;
   const hands = villagers.filter(v => v.job === spot || v.job === `${spot},pro`);
   if (!hands.length) {
     const g = JOB_GROUP_DEFS.find(x => x.id === 'build');
-    if (g && groupMaxWorkers(state, g) <= 0) return 'Bygge väntar: taket för Bygge är 0';
-    return 'Bygge väntar: ingen ledig byggare';
+    if (g && groupMaxWorkers(state, g) <= 0) return 'Build waiting: Build cap is 0';
+    return 'Build waiting: no idle builder';
   }
   const pros = hands.filter(isPro).length;
   if (c.delivered >= c.trips) {
-    const who = hands.length > 1 ? `${hands.length} bygger` : pros ? 'Yrkesbyggaren bygger' : 'Invånaren bygger';
-    return pros && hands.length > 1 ? `${who}, varav ${pros} yrkesbyggare` : who;
+    const who = hands.length > 1 ? `${hands.length} building` : pros ? 'Skilled builder working' : 'Villager building';
+    return pros && hands.length > 1 ? `${who}, including ${pros} skilled` : who;
   }
   const carrying = hands.find(v => v.carry);
   if (carrying) {
-    const what = carrying.carry === 'stone' ? 'sten' : 'trä';
-    return `Bär ${what} från ${{ castle: 'borgen', lumber: 'skogshuggaren', quarry: 'stenbrottet' }[c.from] || 'materiallagret'}`;
+    const what = carrying.carry === 'stone' ? 'stone' : 'wood';
+    return `Carrying ${what} from ${{ castle: 'the keep', lumber: 'the woodcutter', quarry: 'the quarry' }[c.from] || 'the warehouse'}`;
   }
-  return 'Går efter material';
+  return 'Fetching materials';
 }
 
 // ---------- Folk: varje yrke är en rad, inte varje hus ----------
@@ -1626,40 +1626,40 @@ const JOBS = { castle: 2, warehouse: 2, bigwarehouse: 4, granary: 2, biggranary:
   tower: 1 };
 const CARRIER_TYPES = ['castle', 'warehouse', 'bigwarehouse', 'granary', 'biggranary'];
 const JOB_GROUP_DEFS = [
-  { id: 'carry', name: 'Bärare', icon: 'warehouse', types: CARRIER_TYPES, extra: 'carry' },
+  { id: 'carry', name: 'Carriers', icon: 'warehouse', types: CARRIER_TYPES, extra: 'carry' },
   { id: 'team', name: 'Teamster', icon: 'teamster', types: ['teamster'] },
-  { id: 'build', name: 'Bygge', icon: 'lodge', types: ['lodge'], extra: 'sites' },
-  { id: 'farm', name: 'Åker', icon: 'farm', types: ['farm'] },
-  { id: 'mill', name: 'Kvarn', icon: 'mill', types: ['mill'] },
-  { id: 'bakery', name: 'Bageri', icon: 'bakery', types: ['bakery', 'bigbakery'] },
-  { id: 'fishery', name: 'Fiske', icon: 'fishery', types: ['fishery'] },
-  { id: 'orchard', name: 'Äpplen', icon: 'orchard', types: ['orchard'] },
-  { id: 'pasture', name: 'Får', icon: 'pasture', types: ['pasture'] },
-  { id: 'cowpasture', name: 'Kor', icon: 'cowpasture', types: ['cowpasture'] },
-  { id: 'stable', name: 'Stall', icon: 'stable', types: ['stable'] },
-  { id: 'wood', name: 'Virke', icon: 'lumber', types: ['lumber'], extra: 'chop' },
-  { id: 'quarry', name: 'Sten', icon: 'quarry', types: ['quarry'] },
-  { id: 'charcoal', name: 'Kolmila', icon: 'charcoal', types: ['charcoal'] },
-  { id: 'ironmine', name: 'Järn', icon: 'ironmine', types: ['ironmine'] },
-  { id: 'smithy', name: 'Smedja', icon: 'smithy', types: ['smithy'] },
-  { id: 'tannery', name: 'Garveri', icon: 'tannery', types: ['tannery'] },
-  { id: 'treasury', name: 'Skatt', icon: 'treasury', types: ['treasury'] },
-  { id: 'market', name: 'Marknad', icon: 'market', types: ['market', 'bigmarket'] },
-  { id: 'tavern', name: 'Värdshus', icon: 'tavern', types: ['tavern'] },
-  { id: 'brewery', name: 'Öl', icon: 'brewery', types: ['brewery'] },
-  { id: 'church', name: 'Kyrka', icon: 'church', types: ['church', 'cathedral'] },
-  { id: 'infirmary', name: 'Sjukstuga', icon: 'infirmary', types: ['infirmary'] },
-  { id: 'firehouse', name: 'Brandkår', icon: 'firehouse', types: ['firehouse'] },
-  { id: 'bathhouse', name: 'Badhus', icon: 'bathhouse', types: ['bathhouse'] },
-  { id: 'harbor', name: 'Hamn', icon: 'harbor', types: ['harbor'] },
-  { id: 'tower', name: 'Vakt', icon: 'tower', types: ['tower'] }
+  { id: 'build', name: 'Build', icon: 'lodge', types: ['lodge'], extra: 'sites' },
+  { id: 'farm', name: 'Fields', icon: 'farm', types: ['farm'] },
+  { id: 'mill', name: 'Mill', icon: 'mill', types: ['mill'] },
+  { id: 'bakery', name: 'Bakery', icon: 'bakery', types: ['bakery', 'bigbakery'] },
+  { id: 'fishery', name: 'Fishing', icon: 'fishery', types: ['fishery'] },
+  { id: 'orchard', name: 'Apples', icon: 'orchard', types: ['orchard'] },
+  { id: 'pasture', name: 'Sheep', icon: 'pasture', types: ['pasture'] },
+  { id: 'cowpasture', name: 'Cattle', icon: 'cowpasture', types: ['cowpasture'] },
+  { id: 'stable', name: 'Stable', icon: 'stable', types: ['stable'] },
+  { id: 'wood', name: 'Timber', icon: 'lumber', types: ['lumber'], extra: 'chop' },
+  { id: 'quarry', name: 'Stone', icon: 'quarry', types: ['quarry'] },
+  { id: 'charcoal', name: 'Charcoal', icon: 'charcoal', types: ['charcoal'] },
+  { id: 'ironmine', name: 'Iron', icon: 'ironmine', types: ['ironmine'] },
+  { id: 'smithy', name: 'Smithy', icon: 'smithy', types: ['smithy'] },
+  { id: 'tannery', name: 'Tannery', icon: 'tannery', types: ['tannery'] },
+  { id: 'treasury', name: 'Tax', icon: 'treasury', types: ['treasury'] },
+  { id: 'market', name: 'Market', icon: 'market', types: ['market', 'bigmarket'] },
+  { id: 'tavern', name: 'Tavern', icon: 'tavern', types: ['tavern'] },
+  { id: 'brewery', name: 'Beer', icon: 'brewery', types: ['brewery'] },
+  { id: 'church', name: 'Church', icon: 'church', types: ['church', 'cathedral'] },
+  { id: 'infirmary', name: 'Infirmary', icon: 'infirmary', types: ['infirmary'] },
+  { id: 'firehouse', name: 'Firehouse', icon: 'firehouse', types: ['firehouse'] },
+  { id: 'bathhouse', name: 'Bathhouse', icon: 'bathhouse', types: ['bathhouse'] },
+  { id: 'harbor', name: 'Harbor', icon: 'harbor', types: ['harbor'] },
+  { id: 'tower', name: 'Watch', icon: 'tower', types: ['tower'] }
 ];
 // ---------- Lön: ändrar bara hur effektiv byggnaden är, och gör folket gladare ----------
 // BALANS: cost är guld per arbetare och dag före OUTPUT, happy är glädje (som andra poster i happyDelta) när alla arbetar
 const WAGE_LEVELS = [
-  { name: 'Ingen', eff: 1, cost: 0, happy: 0 },
+  { name: 'None', eff: 1, cost: 0, happy: 0 },
   { name: 'Normal', eff: 1.15, cost: 0.18, happy: 0.3 },
-  { name: 'Hög', eff: 1.3, cost: 0.54, happy: 0.8 }
+  { name: 'High', eff: 1.3, cost: 0.54, happy: 0.8 }
 ];
 const SOLDIER_WAGE_MULT = 3; // soldater är yrkesmän och kostar mer
 const WAGE_GROUPS = new Set(['farm', 'mill', 'bakery', 'fishery', 'orchard', 'pasture', 'wood', 'quarry', 'ironmine', 'smithy', 'cowpasture', 'tannery', 'tower']);
@@ -1884,9 +1884,9 @@ function workerRow(x, y, b, wf) {
   const want = wantedWorkers(b);
   const got = wf.staffed.get(`${x},${y}`) || 0;
   return `<div class="staff-row">
-    <button type="button" class="act-btn staff-btn" data-wanted="${x},${y},-1" ${want <= 0 ? 'disabled' : ''} aria-label="Färre arbetare" title="Färre arbetare">${svgIcon('minus', 18)}</button>
-    <div class="staff-mid${got < want ? ' short' : ''}" title="${got} arbetar här. Plats för ${cap}.">${svgIcon('pop', 18)} ${got}/${cap}</div>
-    <button type="button" class="act-btn staff-btn" data-wanted="${x},${y},1" ${want >= cap ? 'disabled' : ''} aria-label="Fler arbetare" title="Fler arbetare">${svgIcon('plus', 18)}</button>
+    <button type="button" class="act-btn staff-btn" data-wanted="${x},${y},-1" ${want <= 0 ? 'disabled' : ''} aria-label="Fewer workers" title="Fewer workers">${svgIcon('minus', 18)}</button>
+    <div class="staff-mid${got < want ? ' short' : ''}" title="${got} working here. Capacity ${cap}.">${svgIcon('pop', 18)} ${got}/${cap}</div>
+    <button type="button" class="act-btn staff-btn" data-wanted="${x},${y},1" ${want >= cap ? 'disabled' : ''} aria-label="More workers" title="More workers">${svgIcon('plus', 18)}</button>
   </div>`;
 }
 function staffControls(x, y) {
@@ -1906,16 +1906,16 @@ function wageButton(id) {
   const L = WAGE_LEVELS[lvl];
   const mult = id === 'soldier' ? SOLDIER_WAGE_MULT : 1;
   const per = Math.round(L.cost * mult * OUTPUT * CONFIG.seasonDays * 10) / 10;
-  const tip = `Lön: ${L.name}. ` + (lvl
-    ? `+${Math.round((L.eff - 1) * 100)} % ${id === 'soldier' || id === 'tower' ? 'anfallstakt' : 'effektivitet'}, gladare folk. Kostar ${per} guld per arbetare och årstid.`
-    : 'Ingen lön och ingen bonus. Tryck för att höja.');
-  return `<button type="button" class="act-btn staff-btn wage-btn${lvl ? ' paid' : ''}" data-wage="${id}" aria-label="Lön ${L.name}" title="${tip}">${svgIcon('gold', 16)} ${L.name}</button>`;
+  const tip = `Wage: ${L.name}. ` + (lvl
+    ? `+${Math.round((L.eff - 1) * 100)}% ${id === 'soldier' || id === 'tower' ? 'attack rate' : 'efficiency'}, happier people. Costs ${per} gold per worker per season.`
+    : 'No wage and no bonus. Tap to raise.');
+  return `<button type="button" class="act-btn staff-btn wage-btn${lvl ? ' paid' : ''}" data-wage="${id}" aria-label="Wage ${L.name}" title="${tip}">${svgIcon('gold', 16)} ${L.name}</button>`;
 }
 function soldierWageRow() {
   if (!soldierCount() && !finishedBarracks().length) return '';
   return `<div class="staff-box wage-row">
       <span></span>
-      <div class="job-name">${svgIcon('tower', 18)} Soldater</div>
+      <div class="job-name">${svgIcon('tower', 18)} Soldiers</div>
       <span></span>
       <div class="staff-mid">${soldierCount()}</div>
       <span></span>
@@ -1924,11 +1924,11 @@ function soldierWageRow() {
 }
 function jobOverview() {
   const groups = visibleJobGroups();
-  if (!groups.length) return '<div class="sheet-sub">Inga arbetsplatser än. Bygg till exempel en veteåker.</div>';
+  if (!groups.length) return '<div class="sheet-sub">No workplaces yet. Build a wheat field, for example.</div>';
   const wf = getWorkforce();
   return `<div class="job-list">
-    <div class="job-head">Arbeten</div>
-    <div class="sheet-sub">Dra i strecken för ordning. Plus och minus sätter taket för yrket.</div>
+    <div class="job-head">Jobs</div>
+    <div class="sheet-sub">Drag the handles to reorder. Plus and minus set the worker cap for each job.</div>
     ${groups.map((g, i) => {
       const cap = groupSpotCap(state, g);
       const max = groupMaxWorkers(state, g);
@@ -1937,11 +1937,11 @@ function jobOverview() {
       const open = first ? `data-open="${first.x},${first.y}"` : '';
       const wageBtn = WAGE_GROUPS.has(g.id) ? wageButton(g.id) : '<span></span>';
       return `<div class="staff-box job-row" data-job="${g.id}">
-          <button type="button" class="act-btn staff-btn job-drag" data-job-drag="${g.id}" aria-label="Dra ${g.name}" title="Dra för att ändra ordning">${svgIcon('grip', 18)}</button>
+          <button type="button" class="act-btn staff-btn job-drag" data-job-drag="${g.id}" aria-label="Drag ${g.name}" title="Drag to reorder">${svgIcon('grip', 18)}</button>
           <button type="button" class="job-name" ${open} title="${g.name}">${i + 1}. ${svgIcon(g.icon, 18)} ${g.name}</button>
-          <button type="button" class="act-btn staff-btn" data-job-max="${g.id},-1" ${max <= 0 ? 'disabled' : ''} aria-label="Färre ${g.name}" title="Färre arbetare">${svgIcon('minus', 18)}</button>
-          <div class="staff-mid${got < max ? ' short' : ''}" title="${got} arbetar. Tak ${max} av ${cap} platser.">${got}/${cap}</div>
-          <button type="button" class="act-btn staff-btn" data-job-max="${g.id},1" ${max >= cap ? 'disabled' : ''} aria-label="Fler ${g.name}" title="Fler arbetare">${svgIcon('plus', 18)}</button>
+          <button type="button" class="act-btn staff-btn" data-job-max="${g.id},-1" ${max <= 0 ? 'disabled' : ''} aria-label="Fewer ${g.name}" title="Fewer workers">${svgIcon('minus', 18)}</button>
+          <div class="staff-mid${got < max ? ' short' : ''}" title="${got} working. Cap ${max} of ${cap} spots.">${got}/${cap}</div>
+          <button type="button" class="act-btn staff-btn" data-job-max="${g.id},1" ${max >= cap ? 'disabled' : ''} aria-label="More ${g.name}" title="More workers">${svgIcon('plus', 18)}</button>
           ${wageBtn}
       </div>`;
     }).join('')}
@@ -1971,15 +1971,15 @@ function getRoadLinked(s = state) {
 // Varor säljs billigare än de köps in. Priserna följer årstiden.
 const TRADE_LOT = 5;
 const TRADE_GOODS = {
-  wheat: { name: 'Vete', buy: 3, sell: 1 },
-  bread: { name: 'Bröd', buy: 5, sell: 2 },
-  wood:  { name: 'Trä',  buy: 4, sell: 2 },
-  stone: { name: 'Sten', buy: 5, sell: 3 },
+  wheat: { name: 'Wheat', buy: 3, sell: 1 },
+  bread: { name: 'Bread', buy: 5, sell: 2 },
+  wood:  { name: 'Wood',  buy: 4, sell: 2 },
+  stone: { name: 'Stone', buy: 5, sell: 3 },
   // === KRONA-STAD START: TRADE_GOODS ===
-  fish: { name: 'Fisk', buy: 4, sell: 2 },
-  apples: { name: 'Äpplen', buy: 4, sell: 2 },
-  meat: { name: 'Kött', buy: 5, sell: 3 },
-  beer: { name: 'Öl', buy: 5, sell: 2 }
+  fish: { name: 'Fish', buy: 4, sell: 2 },
+  apples: { name: 'Apples', buy: 4, sell: 2 },
+  meat: { name: 'Meat', buy: 5, sell: 3 },
+  beer: { name: 'Beer', buy: 5, sell: 2 }
   // === KRONA-STAD END: TRADE_GOODS ===
 };
 const PERSON_COST = { gold: 10, bread: 3 };
@@ -2006,9 +2006,9 @@ function currentTrade(good) {
 function tradeProblem() {
   // === KRONA-STAD START: TRADE_PROBLEM ===
   const harbors = state.tiles.flat().filter(t => t.building && !t.building.build && t.building.type === 'harbor');
-  if (!harbors.length) return 'Bygg en hamn för att köpa och sälja.';
+  if (!harbors.length) return 'Build a harbor to buy and sell.';
   const wf = getWorkforce();
-  if (harbors.every(t => (wf.staffed.get(`${t.x},${t.y}`) || 0) < 1)) return 'Hamnen saknar arbetare.';
+  if (harbors.every(t => (wf.staffed.get(`${t.x},${t.y}`) || 0) < 1)) return 'The harbor has no workers.';
   return null;
   // === KRONA-STAD END: TRADE_PROBLEM ===
 }
@@ -2060,12 +2060,12 @@ function tradeSection(goods) {
   if (problem) return `<div class="trade-box"><div class="sheet-sub">${problem}</div></div>`;
   const rows = (goods || tradeGoodIds()).map(id => {
     const g = currentTrade(id);
-    const buyLabel = `Köp ${TRADE_LOT} ${g.name} för ${g.buy} guld`;
-    const sellLabel = `Sälj ${TRADE_LOT} ${g.name} ur hamnens lager för ${g.sell} guld`;
-    const loadLabel = `Beställ ${TRADE_LOT} ${g.name} till hamnens lager`;
+    const buyLabel = `Buy ${TRADE_LOT} ${g.name} for ${g.buy} gold`;
+    const sellLabel = `Sell ${TRADE_LOT} ${g.name} from harbor store for ${g.sell} gold`;
+    const loadLabel = `Order ${TRADE_LOT} ${g.name} to harbor store`;
     const inPort = Math.floor(harborStock()[id] || 0), ordered = Math.round(harborOrder()[id] || 0);
     return `<div class="trade-row">
-      <div class="trade-good" title="${g.name}: ${Math.floor(state[id])} i lagren, ${inPort} i hamnen, ${ordered} på väg dit">
+      <div class="trade-good" title="${g.name}: ${Math.floor(state[id])} in stores, ${inPort} at harbor, ${ordered} on the way">
         <span class="trade-icon">${svgIcon(id, 22)}</span>
         <span class="trade-have">${Math.floor(state[id])}<span class="trade-port">${inPort}${ordered ? `+${ordered}` : ''}</span></span>
       </div>
@@ -2074,12 +2074,12 @@ function tradeSection(goods) {
       <button type="button" class="act-btn trade-btn" data-trade="${id}:sell" ${canTrade(id, 'sell') ? '' : 'disabled'} aria-label="${sellLabel}" title="${sellLabel}">${svgIcon('minus', 14)}${svgIcon('gold', 14)}${g.sell}</button>
     </div>`;
   }).join('');
-  return `<div class="trade-box"><div class="sheet-sub">Hamnens lager: ${harborTotal()} av ${harborCap()}. Beställ dit varor med båtknappen, så bär hamnens folk och Teamstern dem. Bara det som har kommit fram kan säljas. Köpta varor bärs hem från bryggan.</div><div class="trade-list">${rows}</div></div>`;
+  return `<div class="trade-box"><div class="sheet-sub">Harbor store: ${harborTotal()} of ${harborCap()}. Order goods there with the boat button and harbor workers and Teamsters will haul them. Only goods that have arrived can be sold. Bought goods are carried home from the dock.</div><div class="trade-list">${rows}</div></div>`;
 }
 
 function personProblem() {
-  if (state.pop >= getPopCapacity(state)) return 'Bygg fler bostadshus först';
-  if (!canAfford(PERSON_COST)) return 'Du har inte råd';
+  if (state.pop >= getPopCapacity(state)) return 'Build more housing first';
+  if (!canAfford(PERSON_COST)) return 'Not enough resources';
   return null;
 }
 function buyPerson() {
@@ -2104,8 +2104,8 @@ const FEST_COST = { gold: 15 };
 let armedFest = null;
 function festProblem(x, y) {
   const b = state.tiles[y]?.[x]?.building;
-  if (!b || b.build || !MARKET_SIZE[b.type]) return 'Fest hålls på marknaden.';
-  if (state.gold < FEST_COST.gold) return 'Du har inte råd med fest.';
+  if (!b || b.build || !MARKET_SIZE[b.type]) return 'Feasts are held at the market.';
+  if (state.gold < FEST_COST.gold) return 'You cannot afford a feast.';
   return null;
 }
 function holdFest(x, y) {
@@ -2123,7 +2123,7 @@ function holdFest(x, y) {
   armedFest = null;
   rebuildVillagers(state);
   spawnBurst(x, y, '#fbbf24', 14);
-  spawnFloatingText(x, y, n ? `Fest +${n} folk` : 'Fest', '#fde047');
+  spawnFloatingText(x, y, n ? `Feast +${n} pop` : 'Feast', '#fde047');
   sound.build();
   saveGame(true);
   updateUI();
@@ -2137,14 +2137,14 @@ function disarmFest() {
   if (btn) {
     btn.innerHTML = svgIcon('happy', 20);
     btn.classList.remove('primary');
-    btn.setAttribute('aria-label', 'Håll fest');
-    btn.title = 'Håll fest';
+    btn.setAttribute('aria-label', 'Hold feast');
+    btn.title = 'Hold feast';
   }
 }
 function festButton(x, y) {
   const armed = armedFest === `${x},${y}`;
   const poor = state.gold < FEST_COST.gold;
-  return `<div class="action-row"><button type="button" class="act-btn staff-btn${armed ? ' primary' : ''}" id="festBtn" ${poor ? 'disabled' : ''} aria-label="${armed ? 'Bekräfta fest' : 'Håll fest'}" title="${armed ? 'Bekräfta fest' : 'Håll fest'}">${svgIcon(armed ? 'check' : 'happy', 20)}</button></div>`;
+  return `<div class="action-row"><button type="button" class="act-btn staff-btn${armed ? ' primary' : ''}" id="festBtn" ${poor ? 'disabled' : ''} aria-label="${armed ? 'Confirm feast' : 'Hold feast'}" title="${armed ? 'Confirm feast' : 'Hold feast'}">${svgIcon(armed ? 'check' : 'happy', 20)}</button></div>`;
 }
 function bindFestButton(x, y) {
   document.getElementById('festBtn')?.addEventListener('click', e => {
@@ -2154,8 +2154,8 @@ function bindFestButton(x, y) {
       const btn = e.currentTarget;
       btn.innerHTML = svgIcon('check', 20);
       btn.classList.add('primary');
-      btn.setAttribute('aria-label', 'Bekräfta fest');
-      btn.title = 'Bekräfta fest';
+      btn.setAttribute('aria-label', 'Confirm feast');
+      btn.title = 'Confirm feast';
       return;
     }
     holdFest(x, y);
@@ -2171,7 +2171,7 @@ document.addEventListener('pointerdown', e => {
 function personButton() {
   const full = state.pop >= getPopCapacity(state);
   return `<div class="action-row"><button type="button" class="act-btn primary" data-buy-person ${personProblem() ? 'disabled' : ''}>
-    ${full ? 'Inga lediga bostäder' : `Bjud in en nybyggare ${formatCostTags(PERSON_COST)}`}</button></div>`;
+    ${full ? 'No vacant housing' : `Invite a settler ${formatCostTags(PERSON_COST)}`}</button></div>`;
 }
 
 // Sekunder mellan flyttar. Positivt = in, negativt = ut, 0 = ingen flyttar.
@@ -2189,14 +2189,14 @@ function migrationSeconds() {
 function migrationText() {
   const s = migrationSeconds();
   const low = homeListOf(state).filter(h => (h.b.folk || []).length && joyOf(state, h.b) < CONFIG.balance.leaveBelow).length;
-  if (s > 0) return `Folk flyttar in, ${CONFIG.balance.joinBatch} åt gången ungefär var ${s * CONFIG.balance.joinBatch}:e sekund.${low ? ` ${low} bostäder har missnöjda som flyttar ut.` : ''}`;
-  if (low) return `Folk flyttar ut ur ${low} bostäder med under ${CONFIG.balance.leaveBelow} glädje. Öppna glädjevyn och se var.`;
-  if (state.happiness < CONFIG.balance.joinFrom) return `Ingen flyttar in. Snittglädjen måste upp till ${CONFIG.balance.joinFrom}, och bostäder under ${CONFIG.balance.leaveBelow} tappar folk.`;
+  if (s > 0) return `Villagers are moving in, ${CONFIG.balance.joinBatch} at a time about every ${s * CONFIG.balance.joinBatch} seconds.${low ? ` ${low} homes have unhappy residents leaving.` : ''}`;
+  if (low) return `Villagers are leaving ${low} homes with happiness below ${CONFIG.balance.leaveBelow}. Open the happiness view to see where.`;
+  if (state.happiness < CONFIG.balance.joinFrom) return `No one is moving in. Average happiness must reach ${CONFIG.balance.joinFrom}, and homes below ${CONFIG.balance.leaveBelow} lose villagers.`;
   // === KRONA-MAT START: MIGRATION_TEXT ===
   const hasMeal = (state.bread || 0) > 0 || (state.fish || 0) > 0 || (state.apples || 0) > 0 || (state.meat || 0) > 0;
-  if (!hasMeal) return 'Ingen flyttar in utan mat (bröd, fisk, äpplen eller kött).';
+  if (!hasMeal) return 'No one moves in without food (bread, fish, apples or meat).';
   // === KRONA-MAT END: MIGRATION_TEXT ===
-  return 'Fullt i husen. Bygg bostäder så att fler kan flytta in.';
+  return 'Housing is full. Build more homes so more villagers can move in.';
 }
 function updateMigration(dt) {
   const s = migrationSeconds();
@@ -2215,7 +2215,7 @@ function updateMigration(dt) {
     n++;
   }
   if (!first) return;
-  spawnFloatingText(first.x, first.y, `+${n} invånare`, '#4ade80');
+  spawnFloatingText(first.x, first.y, `+${n} villagers`, '#4ade80');
   rebuildVillagers(state);
   refreshOpenSheet();
 }

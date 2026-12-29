@@ -97,10 +97,10 @@ const admin = (sub, method = 'GET', body) => fetch(`${DB}/${sub}.json?ns=${NS}`,
     // 1. Kö
     await a.click('#startMatchBtn');
     await photo(a, 'start.png');
-    await press(a, 'Hitta en motståndare');
+    await press(a, 'Find an opponent');
     await a.waitForFunction(() => Boolean(net), null, { timeout: 20000 });
     await b.click('#startMatchBtn');
-    await press(b, 'Hitta en motståndare');
+    await press(b, 'Find an opponent');
     await Promise.all([inMatch(a), inMatch(b)]);
     const info = page => page.evaluate(() => ({ room: state.match.room, seed: state.seed, start: state.match.start, foe: state.match.foe, me: matchLink.name, wood: state.wood }));
     const [ia, ib] = [await info(a), await info(b)];
@@ -156,7 +156,7 @@ const admin = (sub, method = 'GET', body) => fetch(`${DB}/${sub}.json?ns=${NS}`,
     await b.evaluate(() => { for (let i = 0; i < 900 && !state.enemies.some(e => e.raid); i++) simulate(0.1); });
     await a.waitForFunction(() => visit.tick.ph === 'ashore', null, { timeout: 15000 });
     await photo(a, 'i-land.png');
-    await a.click('#multiTileActions button:has-text("Storma")');
+    await a.click('#multiTileActions button:has-text("Storm")');
     await a.evaluate(() => {
       // Borgen ligger i dimman. Här visas den, så att det går att trycka på den.
       const castle = [...visit.truth.houses.values()].find(h => h.split(',')[2] === 'castle');
@@ -170,8 +170,8 @@ const admin = (sub, method = 'GET', body) => fetch(`${DB}/${sub}.json?ns=${NS}`,
     check('ordern når den som anfalls', await b.waitForFunction(() => state.enemies.some(e => e.order?.k === 'storm'), null, { timeout: 15000 }).then(() => true, () => false));
     await b.evaluate(() => { while (!state.defeat && state.rivalRaids.length) simulate(0.1); });
     const [ea, eb] = await Promise.all([ended(a), ended(b)]);
-    check('den som fäller borgen vinner', ea.won === true && ea.reason === 'castle' && ea.title === 'Du vann' && ea.shown === 'flex', ea.text);
-    check('den andra förlorar', eb.won === false && eb.title === 'Du förlorade', eb.text);
+    check('den som fäller borgen vinner', ea.won === true && ea.reason === 'castle' && ea.title === 'You won' && ea.shown === 'flex', ea.text);
+    check('den andra förlorar', eb.won === false && eb.title === 'You lost', eb.text);
     check('man är hemma igen när matchen är slut', await a.evaluate(() => !visit && !document.body.classList.contains('visiting')));
     await photo(a, 'vinst.png');
     const kept = await a.evaluate(() => ({ own: localStorage.getItem(CONFIG.saveKey), match: localStorage.getItem(CONFIG.matchSaveKey) }));
@@ -183,7 +183,7 @@ const admin = (sub, method = 'GET', body) => fetch(`${DB}/${sub}.json?ns=${NS}`,
 
     // 3. Inbjudan, och en motståndare som försvinner
     await a.click('#startMatchBtn');
-    await press(a, 'Bjud in en vän');
+    await press(a, 'Invite a friend');
     await a.waitForFunction(() => document.getElementById('lobbyLink').textContent.includes('#match='), null, { timeout: 20000 });
     await photo(a, 'inbjudan.png');
     const link = await a.textContent('#lobbyLink');
@@ -191,21 +191,21 @@ const admin = (sub, method = 'GET', body) => fetch(`${DB}/${sub}.json?ns=${NS}`,
     await Promise.all([inMatch(a), inMatch(d)]);
     check('en länk för ihop två vänner', (await info(a)).room === (await info(d)).room);
     const third = await phone('E', link);
-    await third.waitForFunction(() => document.getElementById('lobbyTitle').textContent === 'Länken gäller inte', null, { timeout: 20000 });
+    await third.waitForFunction(() => document.getElementById('lobbyTitle').textContent === 'Link no longer valid', null, { timeout: 20000 });
     check('en tredje får veta att länken är upptagen', true);
     const { room: rid } = await info(a);
     const foeUid = await a.evaluate(() => room.foe);
     await d.context().close();
     await a.waitForFunction(() => typeof room.foeOnline === 'number', null, { timeout: 20000 });
     await a.waitForTimeout(400);
-    check('raden visar att motståndaren är borta', (await a.textContent('#matchNote')).startsWith('Borta'), await a.textContent('#matchNote'));
+    check('raden visar att motståndaren är borta', (await a.textContent('#matchNote')).startsWith('Away'), await a.textContent('#matchNote'));
     await admin(`rooms/${rid}/online/${foeUid}`, 'PUT', Date.now() - 125000);
     const gone = await ended(a);
     check('den som är borta i två minuter förlorar', gone.won === true && gone.reason === 'away', gone.text);
 
     // 4. Ingen tidsgräns
     await Promise.all([a, b].map(async p => { await p.click('#endNewBtn'); await p.waitForFunction(() => window.View3D && !state?.match, null, { timeout: 60000 }); await loaded(p); await p.click('#startMatchBtn'); }));
-    await Promise.all([press(a, 'Hitta en motståndare'), press(b, 'Hitta en motståndare')]);
+    await Promise.all([press(a, 'Find an opponent'), press(b, 'Find an opponent')]);
     await Promise.all([inMatch(a), inMatch(b)]);
     check('två som trycker i samma ögonblick hittar varandra', (await info(a)).room === (await info(b)).room);
     await Promise.all([setUp(a, 12), setUp(b, 3)]);

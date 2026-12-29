@@ -21,7 +21,7 @@ function loadScript(src) {
     const el = document.createElement('script');
     el.src = src;
     el.onload = done;
-    el.onerror = () => { el.remove(); fail(new Error('kunde inte hämta ' + src)); };
+    el.onerror = () => { el.remove(); fail(new Error('could not load ' + src)); };
     document.head.append(el);
   });
 }
@@ -245,7 +245,7 @@ function postLive(kind, data) {
   roomRef(room.id, `live/${net.uid}/${kind}`).set(JSON.stringify(data)).catch(e => {
     if (!room || room.liveFailed) return;
     room.liveFailed = true;
-    console.warn('bilden av striden kom inte fram', e?.message || e);
+    console.warn('battle view did not arrive', e?.message || e);
   });
 }
 function postFrame({ map, tick }) {
@@ -270,9 +270,9 @@ async function postResult(loser, reason) {
 
 // Det raden med motståndaren visar om kontakten, eller null
 function netNote() {
-  if (!room.linked) return 'Du har tappat kontakten';
+  if (!room.linked) return 'You lost connection';
   if (typeof room.foeOnline !== 'number') return null;
-  return `Borta, förlorar om ${clockText(Math.max(0, MATCH.awaySeconds - (matchNow() - room.foeOnline) / 1000))}`;
+  return `Away, forfeits in ${clockText(Math.max(0, MATCH.awaySeconds - (matchNow() - room.foeOnline) / 1000))}`;
 }
 
 // Anropas flera gånger i sekunden medan matchen pågår

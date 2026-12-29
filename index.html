@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="sv">
+<html lang="en">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-<title>Krona &amp; Borg</title>
+<title>Crown &amp; Keep</title>
 <link rel="stylesheet" href="style.css">
 <!-- Datorns rike (js/bot/bot-match.js). Står här så att filerna finns med i kontrollen av gamla filer nedan. -->
 <link rel="prefetch" href="bot.html">
@@ -47,7 +47,7 @@
 <!-- Resursrutor längst upp: guld, mat och material -->
 <header class="top-hud" id="topHud"></header>
 <!-- Syns bara i en match mot en annan spelare -->
-<button type="button" class="match-bar" id="matchBar" title="Skicka soldater">
+<button type="button" class="match-bar" id="matchBar" title="Send soldiers">
   <span class="match-foe" id="matchFoe"></span>
   <span class="match-time" id="matchTime"></span>
   <span class="match-note" id="matchNote"></span>
@@ -81,17 +81,17 @@
       <span class="hud-sub" id="subSeason"></span>
     </button>
   </div>
-  <button type="button" class="bar-btn build-btn" id="openBuildBtn" aria-label="Bygg" title="Bygg">
+  <button type="button" class="bar-btn build-btn" id="openBuildBtn" aria-label="Build" title="Build">
     <span id="buildBtnIcon"></span>
-    <span>Bygg</span>
+    <span>Build</span>
   </button>
 </div>
 <nav class="clock-bar" id="clockBar">
-  <button type="button" class="bar-btn clock-btn" id="pauseBtn" aria-label="Pausa" title="Pausa"></button>
+  <button type="button" class="bar-btn clock-btn" id="pauseBtn" aria-label="Pause" title="Pause"></button>
   <div class="clock-speeds">
-    <button type="button" class="bar-btn clock-btn" data-speed="0.5" aria-label="Halv fart" title="Halv fart (1)"></button>
-    <button type="button" class="bar-btn clock-btn" data-speed="1" aria-label="Normal fart" title="Normal fart (2)"></button>
-    <button type="button" class="bar-btn clock-btn" data-speed="2" aria-label="Dubbel fart" title="Dubbel fart (3)"></button>
+    <button type="button" class="bar-btn clock-btn" data-speed="0.5" aria-label="Half speed" title="Half speed (1)"></button>
+    <button type="button" class="bar-btn clock-btn" data-speed="1" aria-label="Normal speed" title="Normal speed (2)"></button>
+    <button type="button" class="bar-btn clock-btn" data-speed="2" aria-label="Double speed" title="Double speed (3)"></button>
   </div>
 </nav>
 </div>
@@ -104,17 +104,17 @@
     <div class="place-icon" id="placeIcon"></div>
     <div class="place-meta">
       <div class="place-title">
-        <span id="placeTitle">Välj ruta</span>
+        <span id="placeTitle">Choose tile</span>
         <span class="place-coords" id="placeCoords"></span>
       </div>
-      <div class="place-bonus" id="placeBonus">Tryck på en grönmarkerad ruta på ön</div>
+      <div class="place-bonus" id="placeBonus">Tap a green tile on the island</div>
       <div class="place-costs" id="placeCosts"></div>
     </div>
   </div>
   <div class="place-actions">
-    <button type="button" class="place-btn rotate" id="rotateBuildBtn" aria-label="Vrid byggnaden">&#8635; Vrid</button>
-    <button type="button" class="place-btn confirm" id="confirmBuildBtn" disabled>Bygg här</button>
-    <button type="button" class="place-btn cancel" id="cancelBuildBtn">Avbryt</button>
+    <button type="button" class="place-btn rotate" id="rotateBuildBtn" aria-label="Rotate building">&#8635; Rotate</button>
+    <button type="button" class="place-btn confirm" id="confirmBuildBtn" disabled>Build here</button>
+    <button type="button" class="place-btn cancel" id="cancelBuildBtn">Cancel</button>
   </div>
 </section>
 
@@ -130,7 +130,7 @@
       <div class="place-bonus hint" id="unitStats"></div>
       <div class="place-bonus" id="unitHint"></div>
     </div>
-    <button type="button" class="close-x" id="unitCloseBtn" aria-label="Stäng">&times;</button>
+    <button type="button" class="close-x" id="unitCloseBtn" aria-label="Close">&times;</button>
   </div>
   <div class="place-actions" id="multiTileActions" style="display:none;margin-top:8px"></div>
 </section>
@@ -139,14 +139,14 @@
 <section class="build-drawer" id="buildDrawer">
   <div class="drawer-head">
     <div class="cat-tabs" id="catTabs">
-      <button type="button" class="cat-tab active" data-cat="town">Stad</button>
-      <button type="button" class="cat-tab" data-cat="food">Mat</button>
-      <button type="button" class="cat-tab" data-cat="industry">Industri</button>
-      <button type="button" class="cat-tab" data-cat="storage">Lager</button>
-      <button type="button" class="cat-tab" data-cat="society">Samhälle</button>
-      <button type="button" class="cat-tab" data-cat="defense">Försvar</button>
+      <button type="button" class="cat-tab active" data-cat="town">Town</button>
+      <button type="button" class="cat-tab" data-cat="food">Food</button>
+      <button type="button" class="cat-tab" data-cat="industry">Industry</button>
+      <button type="button" class="cat-tab" data-cat="storage">Storage</button>
+      <button type="button" class="cat-tab" data-cat="society">Society</button>
+      <button type="button" class="cat-tab" data-cat="defense">Defense</button>
     </div>
-    <button type="button" class="close-x" id="closeDrawerBtn" aria-label="Stäng">&times;</button>
+    <button type="button" class="close-x" id="closeDrawerBtn" aria-label="Close">&times;</button>
   </div>
   <div class="build-list" id="buildList"></div>
 </section>
@@ -158,15 +158,15 @@
 <div class="start-overlay" id="startOverlay">
   <div class="start-card">
     <div class="start-badge" id="startBadge"></div>
-    <h1 class="start-title">Krona &amp; Borg</h1>
+    <h1 class="start-title">Crown &amp; Keep</h1>
     <p class="start-sub">
-      Placera din borg, bygg upp byn och slå tillbaka Vitaliebröderna. De är sjörövare som kommer för att råna, kidnappa eller storma borgen. Faller borgen eller flyttar alla invånare har du förlorat.
+      Place your keep, build up your village and repel the Victual Brothers. They are pirates who come to plunder, kidnap or storm your keep. If your keep falls or every villager leaves, you lose.
     </p>
-    <button type="button" class="start-btn main" id="startNewBtn">Nytt rike</button>
-    <button type="button" class="start-btn sec" id="startLoadBtn" style="display:none;">Fortsätt sparat rike</button>
-    <button type="button" class="start-btn sec" id="startBotBtn">Spela mot datorn</button>
-    <button type="button" class="start-btn sec" id="startMatchBtn" style="display:none;">Spela mot någon</button>
-    <button type="button" class="start-btn sec" id="startDevBtn">Developer mode (oändliga resurser)</button>
+    <button type="button" class="start-btn main" id="startNewBtn">New realm</button>
+    <button type="button" class="start-btn sec" id="startLoadBtn" style="display:none;">Continue saved realm</button>
+    <button type="button" class="start-btn sec" id="startBotBtn">Play against computer</button>
+    <button type="button" class="start-btn sec" id="startMatchBtn" style="display:none;">Play against someone</button>
+    <button type="button" class="start-btn sec" id="startDevBtn">Developer mode (infinite resources)</button>
   </div>
 </div>
 
@@ -187,7 +187,7 @@
     <div class="start-badge" id="endBadge"></div>
     <h1 class="start-title" id="endTitle"></h1>
     <p class="start-sub" id="endText"></p>
-    <button type="button" class="start-btn main" id="endNewBtn">Nytt rike</button>
+    <button type="button" class="start-btn main" id="endNewBtn">New realm</button>
   </div>
 </div>
 
@@ -224,7 +224,7 @@
 <script>
   // Säg till om 3D-biblioteket inte går att hämta
   setTimeout(() => {
-    if (!window.View3D) showToast('3D kunde inte laddas. Kontrollera internet och ladda om sidan.');
+    if (!window.View3D) showToast('Could not load 3D. Check your internet connection and reload the page.');
   }, 8000);
 </script>
 <!-- three.js finns bara som modul. Den här lilla modulen lägger det på window åt skripten i js/view3d/.

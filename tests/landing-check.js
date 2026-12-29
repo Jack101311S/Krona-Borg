@@ -294,7 +294,7 @@ const shots = shotIdx >= 0 ? process.argv[shotIdx + 1] : null;
       const at = (x, y) => { drawOnce(); const p = View3D.project(T.C + x + 0.5, T.C + y + 0.5, 0.05); return { x: p.x, y: p.y }; };
       const own = state;
       const res = { on: visit.on, picked: selectedUnitIds.size, panel: document.getElementById('unitPanel').classList.contains('visible') };
-      [...document.querySelectorAll('#multiTileActions button')].find(x => x.textContent === 'Bränn').click();
+      [...document.querySelectorAll('#multiTileActions button')].find(x => x.textContent === 'Burn').click();
       View3D.focusOn(T.C - 5, T.C - 5);
       drawOnce();
       handleTap(at(-5, -7));

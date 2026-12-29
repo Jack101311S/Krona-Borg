@@ -161,7 +161,7 @@ function drawOverlay(dt, econ) {
         if (at) {
           bar(at, clamp(at.unit * 0.6, 20, 60), buildProgress(b.build), '#d8a638');
           const wait = state.visit ? '' : buildStatus(t);
-          if (wait.startsWith('Bygge väntar')) {
+          if (wait.startsWith('Build waiting')) {
             ctx.font = '800 11px -apple-system, BlinkMacSystemFont, sans-serif';
             ctx.textAlign = 'center';
             ctx.lineWidth = 3;
@@ -179,7 +179,7 @@ function drawOverlay(dt, econ) {
       const isIdle = idle.has(`${t.x},${t.y}`);
       const shortStaff = cap > 0 && got < cap && !CARRIER_TYPES.includes(b.type);
       // Full trave, tomt skafferi och kallt hus syns ovanför taket
-      const note = isBurning(b) ? 'Brinner!' : pileFull(b) ? 'Fullt' : b.hungry > 10 ? 'Ingen mat' : b.cold && b.folk?.length ? 'Fryser' : '';
+      const note = isBurning(b) ? 'Burning!' : pileFull(b) ? 'Full' : b.hungry > 10 ? 'No food' : b.cold && b.folk?.length ? 'Freezing' : '';
       if (!isIdle && !shortStaff && !note && b.hp >= b.maxHp) continue;
       const p = project(t.x + fw / 2, t.y + fh / 2, HEIGHT[b.type]);
       if (!p) continue;
@@ -192,7 +192,7 @@ function drawOverlay(dt, econ) {
         ctx.lineWidth = 3;
         ctx.strokeStyle = 'rgba(15, 23, 42, 0.9)';
         ctx.strokeText(label, p.x, p.y - 12);
-        ctx.fillStyle = note && note !== 'Fullt' ? '#fecaca' : '#fef3c7';
+        ctx.fillStyle = note && note !== 'Full' ? '#fecaca' : '#fef3c7';
         ctx.fillText(label, p.x, p.y - 12);
       }
     }

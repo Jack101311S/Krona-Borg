@@ -166,7 +166,7 @@ const THREE_DIR = process.env.THREE_DIR || '';
       View3D.render(0.016);
       check('allt ritas med eld, ruin och brandspruta', renderer.info.render.calls > 0);
       openTileSheet(C + 6, C);
-      check('rutan säger att det brinner', document.body.textContent.includes('Det brinner'));
+      check('rutan säger att det brinner', document.body.textContent.includes('Fire!'));
       closeAllDrawers();
       check('brandkåren har ikon och text', svgIcon('firehouse', 20) !== svgIcon('finns-inte', 20) && !/undefined|NaN/.test(BUILD_DEFS.firehouse.shortDesc));
       return out;

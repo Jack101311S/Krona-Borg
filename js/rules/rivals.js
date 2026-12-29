@@ -20,7 +20,7 @@ const soldierCount = (s = state) => (s.units || []).length + awaySoldiers(s);
 
 const newRaidId = () => `r${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
 const cleanId = id => (typeof id === 'string' && /^[a-z0-9]{4,40}$/i.test(id) ? id : null);
-const cleanName = name => String(name || '').replace(/[^\p{L}\p{N} \-]/gu, '').trim().slice(0, RIVAL.nameLength) || 'Okänd';
+const cleanName = name => String(name || '').replace(/[^\p{L}\p{N} \-]/gu, '').trim().slice(0, RIVAL.nameLength) || 'Unknown';
 
 // Brev kommer från en annan spelares telefon. Bara kända fält släpps in, och ingen soldat är starkare än reglerna tillåter.
 function cleanSoldier(u) {
@@ -38,15 +38,15 @@ const finishedHarbors = () => state.tiles.flat().filter(t => t.building?.type ==
 
 /* --- Den som anfaller --- */
 function rivalRaidProblem(units, mission, boats = boatsFor(units.length)) {
-  if (!state.castle) return 'Placera borgen först';
+  if (!state.castle) return 'Place your keep first';
   const wait = matchRaidProblem();
   if (wait) return wait;
-  if (!RIVAL.missions.includes(mission)) return 'Välj vad soldaterna ska göra';
-  if (!units.length) return 'Välj soldater att skicka';
-  if (!finishedHarbors().length) return 'Bygg en hamn för att skicka soldater';
-  if (!boatSeats()) return boatCount('troop') ? 'Truppskeppet är inte klart, eller ute' : 'Bygg ett truppskepp i hamnen';
-  if (units.length > boatSeats()) return `Truppskeppen rymmer högst ${boatSeats()} soldater`;
-  if (boats.cargo > freeBoats('cargo').length) return 'Så många varubåtar är inte hemma';
+  if (!RIVAL.missions.includes(mission)) return 'Choose what the soldiers should do';
+  if (!units.length) return 'Choose soldiers to send';
+  if (!finishedHarbors().length) return 'Build a harbor to send soldiers';
+  if (!boatSeats()) return boatCount('troop') ? 'Troop ship is not ready, or away' : 'Build a troop ship at the harbor';
+  if (units.length > boatSeats()) return `Troop ships hold at most ${boatSeats()} soldiers`;
+  if (boats.cargo > freeBoats('cargo').length) return 'Not enough cargo boats at home';
   return null;
 }
 
@@ -64,7 +64,7 @@ function sendRivalRaid(ids, mission, name, cargo = 0) {
   for (const u of units) selectedUnitIds.delete(u.id);
   awayRaids().push({ id, mission, turn: state.turn, units: crew, boats });
   sendBoats(boats, id);
-  showToast(crew.length === 1 ? 'En soldat seglar i väg' : `${crew.length} soldater seglar i väg`);
+  showToast(crew.length === 1 ? 'A soldier sets sail' : `${crew.length} soldiers set sail`);
   saveGame(true);
   return { v: RIVAL.version, kind: 'raid', id, name: cleanName(name), mission, boats, units: crew.map(u => ({ ...u })) };
 }
@@ -109,9 +109,9 @@ function receiveRivalReport(letter) {
   rebuildVillagers(state);
   if (state.pop === 0) state.defeat = 'deserted';
   const result = { id: raid.id, mission: raid.mission, home: home.length, dead, loot, captives, castle: letter.castle === true, turnedBack: letter.turnedBack === true };
-  showToast(result.castle ? 'Motståndarens borg har fallit'
-    : result.turnedBack ? 'Skeppen hittade ingen strand och vände hem'
-    : home.length ? `${home.length} av ${raid.units.length} soldater kom hem` : 'Ingen kom hem från räden');
+  showToast(result.castle ? 'The opponent\'s keep has fallen'
+    : result.turnedBack ? 'The ships found no beach and turned back'
+    : home.length ? `${home.length} of ${raid.units.length} soldiers returned home` : 'No one returned from the raid');
   saveGame(true);
   return result;
 }
@@ -156,7 +156,7 @@ function updateRivalRaids() {
     return;
   }
   raid.phase = 'sailing';
-  showToast(`Skepp från ${raid.name} närmar sig`);
+  showToast(`Ships from ${raid.name} are approaching`);
   sound.alert();
 }
 
@@ -198,7 +198,7 @@ function landRivalRaid(raid) {
     });
   });
   raid.phase = 'ashore';
-  showToast(`${raid.units.length === 1 ? 'En soldat' : `${raid.units.length} soldater`} från ${raid.name} har landstigit`);
+  showToast(`${raid.units.length === 1 ? 'A soldier' : `${raid.units.length} soldiers`} from ${raid.name} have landed`);
   sound.alert();
 }
 

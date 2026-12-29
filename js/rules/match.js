@@ -29,7 +29,7 @@ function matchLog(text) {
 
 // null = soldater får skickas
 function matchRaidProblem() {
-  return state.match?.over ? 'Matchen är slut' : null;
+  return state.match?.over ? 'The match is over' : null;
 }
 
 function placeMatchCastle() {
@@ -40,7 +40,7 @@ function placeMatchCastle() {
   selectedBuildId = null;
   renderPlacePanel();
   focusCastle();
-  showToast('Tiden gick ut. Borgen sattes ut åt dig.');
+  showToast('Time ran out. Your keep was placed for you.');
 }
 
 // Båda rikena följer serverns klocka. En telefon som är långsam, eller har varit låst, räknar ikapp.
@@ -98,7 +98,7 @@ function sendMatchRaid(ids, mission = 'led', cargo = 0) {
   const letter = sendRivalRaid(ids, mission, matchLink?.name, cargo);
   if (!letter) return false;
   matchLink.send(letter);
-  matchLog(`Du skickade ${letter.units.length} ${letter.units.length === 1 ? 'soldat' : 'soldater'}`);
+  matchLog(`You sent ${letter.units.length} ${letter.units.length === 1 ? 'soldier' : 'soldiers'}`);
   saveGame(true);
   return true;
 }
@@ -106,7 +106,7 @@ function sendMatchRaid(ids, mission = 'led', cargo = 0) {
 function receiveMatchLetter(letter) {
   if (!state?.match || state.match.over) return;
   if (letter?.kind === 'raid') {
-    if (receiveRivalRaid({ ...letter, name: state.match.foe })) matchLog(`${state.match.foe} har skickat soldater mot dig`);
+    if (receiveRivalRaid({ ...letter, name: state.match.foe })) matchLog(`${state.match.foe} sent soldiers against you`);
     return;
   }
   const res = receiveRivalReport(letter);
@@ -118,10 +118,10 @@ function receiveMatchLetter(letter) {
 
 function raidResultText(r) {
   const loot = Object.entries(r.loot).filter(([, n]) => n > 0).map(([key, n]) => `${n} ${STORE_NAMES[key]}`);
-  if (r.captives) loot.push(`${r.captives} ${r.captives === 1 ? 'invånare' : 'nya invånare'}`);
-  if (r.turnedBack) return 'Skeppen hittade ingen strand och vände hem';
-  if (!r.home) return `Räden misslyckades, alla ${r.dead} soldater stupade`;
-  return `Räden är hemma: ${r.home} överlevde, ${r.dead} stupade${loot.length ? `. Byte: ${loot.join(', ')}` : ''}`;
+  if (r.captives) loot.push(`${r.captives} ${r.captives === 1 ? 'villager' : 'new villagers'}`);
+  if (r.turnedBack) return 'The ships found no beach and turned back';
+  if (!r.home) return `Raid failed, all ${r.dead} soldiers fell`;
+  return `Raid returned: ${r.home} survived, ${r.dead} fell${loot.length ? `. Loot: ${loot.join(', ')}` : ''}`;
 }
 
 function forgetMatch() {

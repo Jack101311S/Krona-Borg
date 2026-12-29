@@ -76,12 +76,12 @@ const shots = shotIdx >= 0 ? process.argv[shotIdx + 1] : null;
       updateBoats(BOATS.cargo.secs + 1);
       return out;
     });
-    check('utan hamn byggs ingen båt', rules.noHarbor === 'Bygg en hamn först');
-    check('utan truppskepp seglar ingen', rules.noBoat === 'Bygg ett truppskepp i hamnen');
+    check('utan hamn byggs ingen båt', rules.noHarbor === 'Build a harbor first');
+    check('utan truppskepp seglar ingen', rules.noBoat === 'Build a troop ship at the harbor');
     check('båten kostar virke och guld', rules.built && rules.cost[0] === 30 && rules.cost[1] === 15, rules.cost.join());
-    check('hamnen bygger en båt i taget', rules.busy === 'Hamnen bygger redan en båt');
+    check('hamnen bygger en båt i taget', rules.busy === 'The harbor is already building a boat');
     check('båten är klar först när tiden gått', rules.early === 0 && rules.done === 1);
-    check('ett truppskepp tar sju soldater', rules.tooMany === 'Truppskeppen rymmer högst 7 soldater', rules.tooMany);
+    check('ett truppskepp tar sju soldater', rules.tooMany === 'Troop ships hold at most 7 soldiers', rules.tooMany);
 
     await page.evaluate(() => { openTileSheet(C + 2, C + 12); });
     await photo('hamnen.png');
@@ -96,7 +96,7 @@ const shots = shotIdx >= 0 ? process.argv[shotIdx + 1] : null;
       for (const b of state.boats) b.left = 0;
       return [before, look()];
     });
-    check('knappen låses upp när båten är klar, även med rutan öppen', unlock[0] === 'true Truppskeppet är inte klart' && unlock[1] === 'false Skicka 1 soldat', unlock.join(' → '));
+    check('knappen låses upp när båten är klar, även med rutan öppen', unlock[0] === 'true Troop ship is not ready' && unlock[1] === 'false Send 1 soldier', unlock.join(' → '));
     await page.evaluate(() => { closeAllDrawers(); View3D.focusOn(C + 3, C + 14); });
     await photo('vid-hamnen.png');
 

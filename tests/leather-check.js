@@ -122,7 +122,7 @@ const THREE_DIR = process.env.THREE_DIR || '';
       check('Teamstern hämtar läder till seldon och vagnen går fortare', hasHarness(team) && fast);
       run(120);
       check('seldonen slits inte, och hästarna äter dem inte', team.in.leather === HARNESS_LEATHER && Math.abs(total('leather') - before) < 0.01, total('leather'));
-      check('seldonen räknas inte som foder', !goodsHtml(team).includes('läder</') && goodsHtml(team).includes('Seldon'));
+      check('seldonen räknas inte som foder', !goodsHtml(team).includes('leather</') && goodsHtml(team).includes('Harness'));
 
       // Lukten
       fresh({ hides: 20, wood: 40, bread: 100 });

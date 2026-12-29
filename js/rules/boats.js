@@ -2,8 +2,8 @@
 // state.boats = [{ id, type, left, away }]. left är sekunder kvar av bygget, away är räden båten är ute på.
 
 const BOATS = {
-  troop: { name: 'Truppskepp', plural: 'truppskepp', crew: CONFIG.raids.shipCrew, hold: 50, max: CONFIG.raids.maxShips, secs: 60, cost: { wood: 30, gold: 15 } },
-  cargo: { name: 'Varubåt', plural: 'varubåtar', crew: 0, hold: 150, max: 2, secs: 60, cost: { wood: 25, gold: 15 } }
+  troop: { name: 'Troop ship', plural: 'troop ships', crew: CONFIG.raids.shipCrew, hold: 50, max: CONFIG.raids.maxShips, secs: 60, cost: { wood: 30, gold: 15 } },
+  cargo: { name: 'Cargo boat', plural: 'cargo boats', crew: 0, hold: 150, max: 2, secs: 60, cost: { wood: 25, gold: 15 } }
 };
 const BOAT_TYPES = Object.keys(BOATS);
 const boatsOf = (s = state) => (s.boats = s.boats || []);
@@ -23,10 +23,10 @@ function cleanBoats(boats, soldiers) {
 
 // null = båten går att bygga
 function boatProblem(type) {
-  if (!finishedHarbors().length) return 'Bygg en hamn först';
-  if (boatCount(type) >= BOATS[type].max) return `Högst ${BOATS[type].max} ${BOATS[type].plural}`;
-  if (boatsOf().filter(b => b.left).length >= finishedHarbors().length) return 'Hamnen bygger redan en båt';
-  return canAfford(BOATS[type].cost) ? null : 'För lite resurser';
+  if (!finishedHarbors().length) return 'Build a harbor first';
+  if (boatCount(type) >= BOATS[type].max) return `At most ${BOATS[type].max} ${BOATS[type].plural}`;
+  if (boatsOf().filter(b => b.left).length >= finishedHarbors().length) return 'The harbor is already building a boat';
+  return canAfford(BOATS[type].cost) ? null : 'Not enough resources';
 }
 function buildBoat(type) {
   if (!Object.hasOwn(BOATS, type)) return false;
@@ -47,7 +47,7 @@ function updateBoats(dt) {
     if (!b.left) continue;
     b.left = Math.max(0, b.left - dt);
     if (b.left) continue;
-    showToast(b.type === 'troop' ? 'Truppskeppet är klart' : 'Varubåten är klar');
+    showToast(b.type === 'troop' ? 'Troop ship ready' : 'Cargo boat ready');
     refreshOpenSheet();
   }
 }
@@ -62,18 +62,18 @@ function returnBoats(raidId, home) {
   else state.boats = boatsOf().filter(b => b.away !== raidId);
 }
 
-const boatAbout = type => type === 'troop' ? `tar ${BOATS.troop.crew} soldater och ${BOATS.troop.hold} varor` : `tar hem ${BOATS.cargo.hold} varor till`;
+const boatAbout = type => type === 'troop' ? `carries ${BOATS.troop.crew} soldiers and ${BOATS.troop.hold} goods` : `brings home ${BOATS.cargo.hold} more goods`;
 function boatSection() {
   if (!state.match) return '';
   const rows = BOAT_TYPES.map(type => {
     const d = BOATS[type], all = boatsOf().filter(b => b.type === type);
     const building = all.find(b => b.left), away = all.filter(b => b.away).length;
-    const have = [`${all.filter(b => !b.left).length} av ${d.max}`, away && `${away} ute`, building && `en klar om ${clockText(building.left)}`].filter(Boolean).join(', ');
+    const have = [`${all.filter(b => !b.left).length} of ${d.max}`, away && `${away} away`, building && `one ready in ${clockText(building.left)}`].filter(Boolean).join(', ');
     const problem = boatProblem(type);
     return `<div class="boat-row">
       <div><b>${d.name}</b><div class="sheet-sub">${have} · ${boatAbout(type)}</div></div>
-      <button type="button" class="act-btn primary" data-boat="${type}" ${problem ? 'disabled' : ''} aria-label="Bygg ${d.name.toLowerCase()}" title="${problem || `Bygg ${d.name.toLowerCase()}`}">Bygg ${formatCostTags(d.cost)}</button>
+      <button type="button" class="act-btn primary" data-boat="${type}" ${problem ? 'disabled' : ''} aria-label="Build ${d.name.toLowerCase()}" title="${problem || `Build ${d.name.toLowerCase()}`}">Build ${formatCostTags(d.cost)}</button>
     </div>`;
   }).join('');
-  return `<div class="trade-box">${rows}<div class="sheet-sub">Stupar alla soldater går båtarna förlorade.</div></div>`;
+  return `<div class="trade-box">${rows}<div class="sheet-sub">If all soldiers fall, the boats are lost.</div></div>`;
 }

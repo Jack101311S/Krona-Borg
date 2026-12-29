@@ -10,9 +10,9 @@
    ============================================================================ */
 // BALANS: vad varje steg kostar, hur mycket det tar per tur och hur fort det går
 const GEAR = [
-  { name: 'Till fots', load: CARRY_LOAD },
-  { name: 'Släpkärror', load: 30, cost: { gold: 10, wood: 15 } },
-  { name: 'Hästar och vagnar', load: 60, cost: { gold: 25, wood: 20, iron: 5 } }
+  { name: 'On foot', load: CARRY_LOAD },
+  { name: 'Handcarts', load: 30, cost: { gold: 10, wood: 15 } },
+  { name: 'Horses & wagons', load: 60, cost: { gold: 25, wood: 20, iron: 5 } }
 ];
 const WAGON_SPEED = 1.6;
 const HERD_CAP = { stable: 4, teamster: 2 };   // så många hästar ryms per byggnad
@@ -56,7 +56,7 @@ function feedHerds(dt) {
       if (b.foal >= 1) {
         b.foal = 0;
         herd.horse++;
-        if (!simQuiet) spawnFloatingText(t.x, t.y, 'En ny häst', '#fde68a');
+        if (!simQuiet) spawnFloatingText(t.x, t.y, 'A new horse', '#fde68a');
       }
     }
     for (const key of Object.keys(eats)) box[key] = Math.max(0, (box[key] || 0) - eats[key] * OUTPUT * days);
@@ -232,7 +232,7 @@ function buyGear(x, y) {
   const next = b?.type === 'teamster' && !b.build && GEAR[(b.gear || 0) + 1];
   if (!next) return false;
   if (!canAfford(next.cost)) {
-    if (!simQuiet) showToast('För lite resurser');
+    if (!simQuiet) showToast('Not enough resources');
     return false;
   }
   payCost(next.cost, { x, y });
@@ -250,31 +250,31 @@ function buyGear(x, y) {
 // ---------- Texter ----------
 function teamsterText(b) {
   const gear = GEAR[b.gear || 0];
-  return `Flyttar varor mellan lager, marknader och hamn · ${gear.name}, ${gear.load} varor per tur`;
+  return `Moves goods between stores, markets and harbor · ${gear.name}, ${gear.load} goods per trip`;
 }
 function stableText(b, staff) {
   const n = b.herd ? horsesIn(b) : HORSE_PAIR;
-  const next = n >= HERD_CAP.stable ? 'Fullt i stallet' : !staff ? 'Inga föl utan stallknekt' : `Nästa häst: ${Math.floor((b.foal || 0) * 100)} %`;
-  return `${n} av ${HERD_CAP.stable} hästar · ${next}`;
+  const next = n >= HERD_CAP.stable ? 'Stable full' : !staff ? 'No foals without a stablehand' : `Next horse: ${Math.floor((b.foal || 0) * 100)}%`;
+  return `${n} of ${HERD_CAP.stable} horses · ${next}`;
 }
 function herdRows(b, row, list) {
   if (b.type === 'teamster') {
     if ((b.gear || 0) < 2) return;
     const n = horsesIn(b);
-    row(`Hästar: ${n} av ${HERD_CAP.teamster}`, n ? '' : 'Väntar på en häst från stallet. Tills dess används släpkärrorna.', n && !hasFeed(b) ? 'Hästarna är hungriga och orkar inte dra.' : '');
+    row(`Horses: ${n} of ${HERD_CAP.teamster}`, n ? '' : 'Waiting for a horse from the stable. Using handcarts until then.', n && !hasFeed(b) ? 'The horses are hungry and too weak to pull.' : '');
     const { leather, ...feed } = b.in || {};
-    if (n) row('Foder', list(feed) || 'Slut');
-    if (n) row('Seldon', hasHarness(b) ? 'Seldon av läder. Vagnarna går fortare.' : 'Inga än. Med läder från ett garveri går vagnarna fortare.');
+    if (n) row('Feed', list(feed) || 'Empty');
+    if (n) row('Harness', hasHarness(b) ? 'Leather harnesses. Wagons move faster.' : 'None yet. Leather from a tannery makes wagons move faster.');
     return;
   }
   const missing = Object.keys(HORSE_FEED).filter(key => (b.in?.[key] || 0) < 0.01).map(key => STORE_NAMES[key]);
-  row('Foder', list(b.in) || 'Slut', missing.length ? `Det saknas ${missing.join(' och ')}. Utan båda sorterna blir det inga föl.` : '');
+  row('Feed', list(b.in) || 'Empty', missing.length ? `Missing ${missing.join(' and ')}. Without both, no foals are born.` : '');
 }
 function gearHtml(x, y) {
   const b = state.tiles[y][x].building;
   const next = GEAR[(b.gear || 0) + 1];
   if (!next) return '';
-  const what = b.gear ? `Hästen drar ${next.load} varor per tur och går fortare. Kräver ett stall som kan föda upp hästar.` : `En släpkärra tar ${next.load} varor per tur i stället för ${GEAR[0].load}.`;
+  const what = b.gear ? `A horse pulls ${next.load} goods per trip and moves faster. Requires a stable to breed horses.` : `A handcart carries ${next.load} goods per trip instead of ${GEAR[0].load}.`;
   return `<div class="sheet-sub">${what}</div>
     <div class="action-row"><button type="button" class="act-btn primary" data-gear="${x},${y}" ${canAfford(next.cost) ? '' : 'disabled'}>${next.name} ${formatCostTags(next.cost)}</button></div>`;
 }
