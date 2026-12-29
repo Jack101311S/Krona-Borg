@@ -935,11 +935,11 @@ function getAdjacencyBonusText(buildId, x, y) {
   const adj = neighbors(x, y);
   const notes = [];
   if (buildId === 'farm') {
-    let mills = 0, water = 0;
+    let water = 0;
     for (const nb of adj) {
-      if (nb.building && !nb.building.build && nb.building.type === 'mill') mills++;
       if (nb.terrain === 'water' && !nb.moat) water++;
     }
+    const mills = millReach(x, y).filter(nb => builtNear(nb, 'mill')).length;
     if (mills > 0) notes.push(`+${mills * PROD.farm.millBonus} vete intill väderkvarn`);
     if (water > 0) notes.push(`+${water * PROD.farm.waterBonus} vete intill vatten`);
     const wellN = state ? wellsCovering(listWells(state), x, y) : 0;
@@ -948,10 +948,7 @@ function getAdjacencyBonusText(buildId, x, y) {
     if (soil > 0) notes.push(`+${soil} vete på ${soilName(state.tiles[y][x]).toLowerCase()}`);
     else notes.push(soilName(state.tiles[y][x]));
   } else if (buildId === 'mill') {
-    let farms = 0;
-    for (const nb of adj) {
-      if (nb.building && !nb.building.build && nb.building.type === 'farm') farms++;
-    }
+    const farms = millReach(x, y).filter(nb => builtNear(nb, 'farm')).length;
     if (farms > 0) notes.push(`Stärker ${farms} veteåker`);
   // === KRONA-STAD START: ADJACENCY ===
   } else if (buildId === 'harbor') {
