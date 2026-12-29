@@ -1135,22 +1135,21 @@ function spawnBurst(gx, gy, color, count = 10) {
   }
 }
 
+// Räckvidden för den byggnad som är vald eller ska byggas. tiles() ger alla rutor den når, även byggnadens egna.
 function getActiveTowerRangeInfo() {
-  const info = (type, level, x, y, rot) => {
-    // Väderkvarnen hjälper bara åkrar kant i kant, skogshuggaren arbetar i en fyrkant runt sig
-    if (type === 'mill') {
-      return { x, y, tiles: neighbors(x, y), color: '#f5d76e' };
-    }
-    if (type === 'lumber') {
-      return { x, y, tiles: tilesInChebyshev(x, y, CONFIG.lumberRange).filter(t => t.x !== x || t.y !== y), color: '#86efac' };
-    }
+  const info = (type, level, x, y, rot = 0) => {
     const tower = type === 'tower' || type === 'castle';
-    const range = tower ? towerRange(type, level) : auraRangeOf({ type, level });
+    // Väderkvarnen och skogshuggaren når en kvadrat, de andra en cirkel
+    const square = type === 'mill' ? CONFIG.millRange : type === 'lumber' ? CONFIG.lumberRange : 0;
+    const range = square || (tower ? towerRange(type, level) : auraRangeOf({ type, level }));
     if (!range) return null;
+    const cells = footprint(x, y, type, rot);
     return {
-      x, y, range,
-      cells: footprint(x, y, type, rot || 0),
-      color: tower ? '#38bdf8' : '#f5d76e'
+      key: [type, level, x, y, rot, state.tiles.length].join(),
+      color: tower ? '#38bdf8' : type === 'lumber' ? '#86efac' : '#f5d76e',
+      tiles: () => square
+        ? tilesInChebyshev(x, y, square)
+        : state.tiles.flat().filter(t => cells.some(([cx, cy]) => Math.hypot(t.x - cx, t.y - cy) <= range))
     };
   };
   if (pendingBuildTile && selectedBuildId) {
