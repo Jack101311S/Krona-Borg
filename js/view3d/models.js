@@ -17,6 +17,10 @@ function soilTurfHex(grass, grade) {
   return '#' + _soilC.getHexString();
 }
 
+// Gräs på tomten: inget ritas, så att markens eget gräs syns och följer jordmån och årstid utan skarv.
+// lift är höjden modellens gräs har i måtten. buildingTemplate sänker modellen lika mycket ner till marken.
+const turf = (g, lift) => { g.userData.turf = lift; };
+
 function group3(p, x = 0, y = 0, z = 0, ry = 0) {
   const g = new THREE.Group();
   g.position.set(x, y, z);
@@ -771,7 +775,19 @@ const HEIGHT = { castle: 2.7, road: 0.15, stoneroad: 0.15,
 };
 // Hur många utseenden en byggnadstyp har. Vilket det blir beror på rutan.
 const VARIANTS = { market: 2 };
-const variantFor = (type, gx, gy) => VARIANTS[type] ? (gx * 7 + gy * 13 + ((gx * gy) % 5)) % VARIANTS[type] : 0;
+// Byggnader som ser olika ut under året. Utseendet får då numret variant + årstid × antal utseenden,
+// där hösten är 0, vintern 1, våren 2 och sommaren 3.
+const SEASONAL = new Set();
+// Rutorna byter en i taget under första halva dagen av årstiden, så att inte alla åkrar slår om i samma ögonblick
+function seasonLook(gx, gy) {
+  const late = ((gx * 5 + gy * 11) % 16) / 32, n = CONFIG.seasons.length;
+  const day = Math.max(0, (state?.turn || 1) - 1 + Math.min(0.999, (state?.dayTime || 0) / (CONFIG.daySeconds || 15)) - late);
+  return (Math.floor(day / CONFIG.seasonDays) + 2) % n;
+}
+function variantFor(type, gx, gy) {
+  const kinds = VARIANTS[type] || 1, own = kinds > 1 ? (gx * 7 + gy * 13 + ((gx * gy) % 5)) % kinds : 0;
+  return SEASONAL.has(type) ? own + kinds * seasonLook(gx, gy) : own;
+}
 
 const templates = new Map(); // "typ.mask.variant" → bakade former
 function buildingTemplate(type, mask, variant) {
@@ -780,11 +796,13 @@ function buildingTemplate(type, mask, variant) {
     const draft = new THREE.Group();
     const anim = { smoke: [], flames: [] };
     MODELS[type](draft, anim, mask, variant);
+    const lift = draft.userData.turf || 0;
+    for (const part of [...draft.children.map(o => o.position), ...anim.smoke, ...anim.flames]) part.y -= lift;
     const baked = bake(draft, type !== 'road', type !== 'road');
     const fit = fitToTile(type, baked.still);
     const pad = groundPad(type, fit);
     if (pad) baked.still = joinGeometry(baked.still, pad);
-    templates.set(key, Object.assign(baked, anim, { fit, doors: collectDoors(type, draft) }));
+    templates.set(key, Object.assign(baked, anim, { fit, turf: lift > 0, doors: collectDoors(type, draft) }));
   }
   return templates.get(key);
 }
@@ -918,7 +936,7 @@ function fillBuilding(group, type, mask, variant) {
     m.scale.copy(mover.scale);
     return { kind: mover.kind, mesh: m, x: mover.position.x, y: mover.position.y, z: mover.position.z };
   });
-  Object.assign(group.userData, { type, mask, variant, fit: made.fit, anim: { movers, smoke: made.smoke, flames: made.flames } });
+  Object.assign(group.userData, { type, mask, variant, fit: made.fit, turf: made.turf, anim: { movers, smoke: made.smoke, flames: made.flames } });
   applyBuildingScale(group);
 }
 function makeBuilding(type, mask = 0, variant = 0) {

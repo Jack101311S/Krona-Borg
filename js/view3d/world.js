@@ -57,7 +57,7 @@ function animateBuildings(group, t, dt) {
       u.placed = true;
       const { gx, gy } = u.cell;
       variant = variantFor(u.type, gx, gy);
-    }
+    } else if (SEASONAL.has(u.type) && !state?.tiles[u.cell.gy]?.[u.cell.gx]?.building?.fire) variant = variantFor(u.type, u.cell.gx, u.cell.gy);
     // Tornet växer ihop med murar som byggs intill. Masken vrids tillbaka så att
     // armarna pekar rätt även när spelaren har roterat tornet.
     if (u.type === 'tower') mask = turnedMask(linkMask('wall', u.cell.gx, u.cell.gy), group.rotation.y);
@@ -370,8 +370,9 @@ function buildTerrain() {
   }
   for (const grade of [0, 1, 2]) {
     const tiles = land.filter(t => (t.soil ?? 1) === grade);
-    const turf = instances(geo('turf', () => new THREE.BoxGeometry(1, 0.1, 1)), soilTurfHex(look.grass, grade), tiles, (t, o) => {
-      at(t, o, TOP - 0.05);
+    // Bara ovansidan, en aning in över grannen. Med sidor syns en tunn streckad linje mellan rutorna.
+    const turf = instances(geo('turf', () => new THREE.PlaneGeometry(1.002, 1.002).rotateX(-Math.PI / 2)), soilTurfHex(look.grass, grade), tiles, (t, o) => {
+      at(t, o, TOP);
     });
     trackClimate(turf, tiles, lookNow => soilTurfHex(lookNow.grass, grade));
   }
@@ -395,8 +396,8 @@ function buildTerrain() {
   const wild = edges.filter(e => !moatEdges.includes(e));
   for (const grade of [0, 1, 2]) {
     const lips = wild.filter(e => (e.t.soil ?? 1) === grade);
-    const lipMesh = instances(geo('lip', () => new THREE.BoxGeometry(1.04, 0.07, 0.075)), soilTurfHex(look.grass, grade), lips, (e, o) => {
-      alongEdge(e, o, 0.485, 0, TOP - 0.025);
+    const lipMesh = instances(geo('lip', () => new THREE.BoxGeometry(1.04, 0.11, 0.075)), soilTurfHex(look.grass, grade), lips, (e, o) => {
+      alongEdge(e, o, 0.485, 0, TOP - 0.045);
       o.rotation.y = e.turn;
     });
     trackClimate(lipMesh, lips, lookNow => soilTurfHex(lookNow.grass, grade));
@@ -1050,6 +1051,40 @@ for (const [dx, dz, w, d] of [[0, -0.47, 1, 0.06], [0, 0.47, 1, 0.06], [-0.47, 0
 scene.add(selectFrame);
 const markColor = new THREE.Color();
 
+/* ---------- Räckvidd: en enda linje runt ytterkanten ---------- */
+const EDGE_W = 0.09;
+const rangeEdge = new THREE.InstancedMesh(
+  new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
+  new THREE.MeshBasicMaterial(),
+  1024
+);
+rangeEdge.frustumCulled = false;
+rangeEdge.visible = false;
+scene.add(rangeEdge);
+let rangeKey = '';
+function syncRangeEdge() {
+  const range = getActiveTowerRangeInfo();
+  rangeEdge.visible = Boolean(range);
+  if (!range || range.key === rangeKey) return;
+  rangeKey = range.key;
+  rangeEdge.material.color.set(range.color);
+  const tiles = range.tiles();
+  const inside = new Set(tiles.map(t => `${t.x},${t.y}`));
+  let n = 0;
+  for (const t of tiles) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    // Bara sidor där nästa ruta ligger utanför räckvidden får en linje
+    if (inside.has(`${t.x + dx},${t.y + dy}`) || n >= rangeEdge.instanceMatrix.count) continue;
+    dummy.position.set(W(t.x + 0.5 + dx / 2), TOP + 0.085, W(t.y + 0.5 + dy / 2));
+    dummy.rotation.set(0, 0, 0);
+    // En linjebredd längre än rutan, så att hörnen blir hela
+    dummy.scale.set(dx ? EDGE_W : 1 + EDGE_W, 1, dy ? EDGE_W : 1 + EDGE_W);
+    dummy.updateMatrix();
+    rangeEdge.setMatrixAt(n++, dummy.matrix);
+  }
+  rangeEdge.count = n;
+  rangeEdge.instanceMatrix.needsUpdate = true;
+}
+
 function syncMarks(threats, t) {
   let n = 0;
   const mark = (x, y, color, lift = 0) => {
@@ -1062,17 +1097,7 @@ function syncMarks(threats, t) {
     n++;
   };
   const selDef = selectedBuildId ? BUILD_DEFS[selectedBuildId] : null;
-  const range = getActiveTowerRangeInfo();
-  if (range?.tiles) {
-    for (const tile of range.tiles) mark(tile.x, tile.y, range.color, 0.005);
-  } else if (range) {
-    const cells = range.cells || [[range.x, range.y]];
-    for (const row of state.tiles) for (const tile of row) {
-      let d = Infinity;
-      for (const [cx, cy] of cells) d = Math.min(d, Math.hypot(tile.x - cx, tile.y - cy));
-      if (d <= range.range) mark(tile.x, tile.y, range.color || '#38bdf8', 0.005);
-    }
-  }
+  syncRangeEdge();
   const selectedUnits = getSelectedUnits();
   for (const sel of selectedUnits) {
     if (sel.dest) mark(sel.dest.x, sel.dest.y, '#2563eb', 0.01);

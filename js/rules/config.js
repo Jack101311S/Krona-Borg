@@ -8,6 +8,7 @@ const CONFIG = {
   newMapSize: 112,
   forestWood: 4,
   lumberRange: 6,
+  millRange: 1,         // väderkvarnen når så många rutor åt varje håll, även snett
   lumberForestCap: 0.5,
   lumberPlantWork: 16,
   lumberDigWork: 4,
@@ -155,7 +156,7 @@ const BUILD_DEFS = {
     id: 'mill',
     cat: 'food',
     name: 'Windmill',
-    get shortDesc() { return `Boosts harvest by +${goods(PROD.farm.millBonus)} wheat/season for each adjacent wheat field.`; },
+    get shortDesc() { return `Boosts harvest by +${goods(PROD.farm.millBonus)} wheat/season for each field within ${CONFIG.millRange} ${CONFIG.millRange === 1 ? 'tile' : 'tiles'} of the mill, including diagonally.`; },
     get yieldText() { return `+${goods(PROD.mill.wheat * CONFIG.harvest.wheat.autumn)} wheat in autumn · bonus`; },
     cost: { wood: 5 },
     maxHp: 110,

@@ -45,6 +45,8 @@ const EPS = 0.02;
         const pos = g.children[0].geometry.attributes.position;
         const s = g.scale;
         let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity, maxY = 0;
+        const col3 = g.children[0].geometry.attributes.color;
+        let green = false;
         let gMinX = Infinity, gMaxX = -Infinity, gMinZ = Infinity, gMaxZ = -Infinity;
         for (let i = 0; i < pos.count; i++) {
           const px = pos.getX(i) * s.x, py = pos.getY(i) * s.y, pz = pos.getZ(i) * s.z;
@@ -52,11 +54,13 @@ const EPS = 0.02;
           minZ = Math.min(minZ, pz); maxZ = Math.max(maxZ, pz);
           maxY = Math.max(maxY, py);
           if (py <= 0.03) {
+            const cr = col3.getX(i), cg = col3.getY(i), cb = col3.getZ(i);
+            if (Math.abs(px) > w / 2 - 0.01 && Math.abs(pz) > h / 2 - 0.01 && cg > cr && cg > cb * 1.5) green = true;
             gMinX = Math.min(gMinX, px); gMaxX = Math.max(gMaxX, px);
             gMinZ = Math.min(gMinZ, pz); gMaxZ = Math.max(gMaxZ, pz);
           }
         }
-        out.push({ type, w, h, minX, maxX, minZ, maxZ, maxY, gMinX, gMaxX, gMinZ, gMaxZ, look: d.BUILD_LOOK ? d.BUILD_LOOK[type] || null : null });
+        out.push({ type, w, h, minX, maxX, minZ, maxZ, maxY, gMinX, gMaxX, gMinZ, gMaxZ, green, turf: g.userData.turf, look: d.BUILD_LOOK ? d.BUILD_LOOK[type] || null : null });
         if (withShot) {
           if (col >= 8) { col = 0; x = 0; z += rowMax + 0.5; rowMax = 0; }
           g.position.set(cx + x + w / 2, d.TOP, cz + z + h / 2);
@@ -83,9 +87,11 @@ const EPS = 0.02;
       // Inget får sticka ut över footprinten
       if (r.minX < -r.w / 2 - EPS || r.maxX > r.w / 2 + EPS) fail(r.type, `sticker ut i x (${r.minX.toFixed(2)}..${r.maxX.toFixed(2)}, ruta ${r.w})`);
       if (r.minZ < -r.h / 2 - EPS || r.maxZ > r.h / 2 + EPS) fail(r.type, `sticker ut i z (${r.minZ.toFixed(2)}..${r.maxZ.toFixed(2)}, ruta ${r.h})`);
-      // Marken ska täcka hela footprinten
-      if (r.gMinX > -r.w / 2 + 0.01 || r.gMaxX < r.w / 2 - 0.01) fail(r.type, `marken täcker inte hela x (${r.gMinX.toFixed(2)}..${r.gMaxX.toFixed(2)}, ruta ${r.w})`);
-      if (r.gMinZ > -r.h / 2 + 0.01 || r.gMaxZ < r.h / 2 - 0.01) fail(r.type, `marken täcker inte hela z (${r.gMinZ.toFixed(2)}..${r.gMaxZ.toFixed(2)}, ruta ${r.h})`);
+      // Gräs ska vara markens eget (turf), annars blir det en kant mot gräset utanför
+      if (r.green) fail(r.type, 'har en egen gräsplatta, använd turf()');
+      // Annan mark ska täcka hela footprinten
+      if (!r.turf && (r.gMinX > -r.w / 2 + 0.01 || r.gMaxX < r.w / 2 - 0.01)) fail(r.type, `marken täcker inte hela x (${r.gMinX.toFixed(2)}..${r.gMaxX.toFixed(2)}, ruta ${r.w})`);
+      if (!r.turf && (r.gMinZ > -r.h / 2 + 0.01 || r.gMaxZ < r.h / 2 - 0.01)) fail(r.type, `marken täcker inte hela z (${r.gMinZ.toFixed(2)}..${r.gMaxZ.toFixed(2)}, ruta ${r.h})`);
       // Höjden ska följa tabellen
       if (r.look.h && Math.abs(r.maxY - r.look.h) > r.look.h * 0.08) fail(r.type, `höjd ${r.maxY.toFixed(2)}, mål ${r.look.h}`);
     }
