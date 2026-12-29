@@ -1,5 +1,5 @@
 'use strict';
-// 3D: brunn, park och trämur. Vippbrunnen känns igen på den långa svängeln, parken på flätstaketet med rosenbågen
+// 3D: brunn, park och trämur. Brunnen känns igen på stenringen med litet spåntak, parken på flätstaketet med rosenbågen
 // och trämuren på de ljusa spetsarna och de knuttimrade hörnen. Måtten är i rutor och brunnen och parken ritar sin egen mark.
 {
   const { cos, sin, PI } = Math;
@@ -9,15 +9,6 @@
     LEAF = '#4f9a35',
     EARTH = '#5a3d24',
     WICKER = '#a07a48';
-  // Laggkärl med järnband och handtag. full visar vattnet
-  const bucket = (g, x, y, z, s = 1, full = true) => {
-    const b = group3(g, x, y, z);
-    b.scale.setScalar(s);
-    cyl(b, 0.042, 0.034, 0.066, WOOD_LIGHT, 0, 0, 0, 8);
-    cyl(b, 0.043, 0.041, 0.01, IRON, 0, 0.042, 0, 8);
-    cyl(b, 0.035, 0.035, 0.004, full ? WATER : '#4a2a12', 0, 0.065, 0, 8);
-    for (const q of [-1, 1]) strut(b, q * 0.04, 0.06, 0, 0, 0.115, 0, 0.008, IRON);
-  };
   // Liten kantig blomma, lättare än en kula
   const bloom = (g, r, c, x, y, z) => mesh(g, geo(`bloom${r}`, () => new THREE.OctahedronGeometry(r)), c, x, y, z);
   const tuft = (g, x, z, h = 0.05) => {
@@ -29,91 +20,61 @@
       tag(cone(g, 0.011, h * k, '#7fb648', x + a, 0.012, z + b, 4), { snow: 0.6 });
   };
 
+  // Trähink med järnband och bygel
+  const pail = (g, x, y, z) => {
+    cyl(g, 0.043, 0.034, 0.06, '#a8743f', x, y, z, 8);
+    cyl(g, 0.0425, 0.041, 0.01, IRON, x, y + 0.038, z, 8).scale.set(1.06, 1, 1.06);
+    cyl(g, 0.034, 0.034, 0.002, WATER, x, y + 0.06, z, 8);
+    for (const s of [-1, 1]) strut(g, x + s * 0.04, y + 0.055, z, x, y + 0.092, z, 0.007, IRON);
+  };
+
   /* ---------- Brunn (1×1) ----------
-     Vippbrunn: stenkar, klykstolpe och en lång svängel med motvikt. Karet står mitt i rutan, för dit går de som släcker eld. */
+     Vanlig bybrunn: rund brunn av gråsten med litet spåntak på två stolpar, vev och hink. Karet står mitt i rutan, för dit går de
+     som släcker eld. Håll den enkel: lång svängel såg ut som industri och figurer, sköldar och spira blev för mycket. */
   MODELS.well = g => {
-    const rand = seeded(61);
-    box(g, 1, 0.012, 1, '#a9b56a');
-    cyl(g, 0.47, 0.49, 0.006, '#c3b089', 0, 0.012, 0, 11);
-    // Kullersten runt karet, glesare utåt
-    for (const [r, n] of [
-      [0.23, 13],
-      [0.315, 17],
-      [0.4, 20]
-    ])
-      for (let i = 0; i < n; i++) {
-        if (r > 0.35 && rand() < 0.35) continue;
-        const a = ((i + rand() * 0.3) / n) * PI * 2;
-        box(g, 0.075 + rand() * 0.02, 0.012, 0.062, tone('#bdb8aa', (rand() - 0.5) * 0.12), sin(a) * r, 0.014, cos(a) * r).rotation.y = a + (rand() - 0.5) * 0.3;
+    const OAK = BARK[0],
+      GREY = [STONE, STONE_MID, tone(STONE, -0.07), tone(STONE_MID, 0.06)];
+    // Upptrampad jord med några flata stenar
+    box(g, 1, 0.012, 1, '#7fae4c');
+    cyl(g, 0.34, 0.35, 0.006, '#b99a69', 0, 0.012, 0, 12);
+    for (const [x, z, r] of [[0.04, 0.23, 0.055], [-0.1, 0.27, 0.04], [0.08, 0.34, 0.045], [0.26, 0.1, 0.04], [-0.27, -0.08, 0.04], [0.02, 0.44, 0.05]])
+      cyl(g, r, r, 0.008, '#a5a49a', x, 0.013, z, 6);
+    for (const [x, z] of [[-0.4, 0.38], [0.41, -0.36], [-0.38, -0.4], [0.42, 0.36], [0.3, 0.42], [-0.43, 0.02]]) tuft(g, x, z);
+    // Själva brunnen ritas stor och krymps, så att kanten når en bybo till midjan
+    const w = group3(g, 0, 0.004, 0);
+    w.scale.setScalar(0.66);
+    // Murad ring: två varv sten i förband och ett varv täckstenar
+    lathe(w, [[0.205, 0], [0.205, 0.112], [0.15, 0.112], [0.15, 0.02]], STONE_DARK, 0, 0.012, 0, 12);
+    cyl(w, 0.152, 0.152, 0.008, WATER, 0, 0.075, 0, 12);
+    for (let row = 0; row < 2; row++)
+      for (let i = 0; i < 12; i++) {
+        const t = ((i + (row % 2) / 2) * PI) / 6;
+        box(w, 0.1, 0.048, 0.03, GREY[(i * 3 + row * 5) % 4], sin(t) * 0.202, 0.014 + row * 0.053, cos(t) * 0.202).rotation.y = t;
       }
-    // Karet: ihåligt, med stenar i tre skift, täckstenar och mossa
-    lathe(g, [[0.185, 0], [0.17, 0.15], [0.118, 0.15], [0.112, 0.03]], STONE_DARK, 0, 0.012, 0, 12);
-    cyl(g, 0.114, 0.114, 0.01, '#2f7fae', 0, 0.075, 0, 12);
-    for (let k = 0; k < 3; k++)
-      for (let i = 0; i < 11; i++) {
-        const a = ((i + (k % 2) / 2) / 11) * PI * 2,
-          r = 0.18 - k * 0.005;
-        box(g, 0.088, 0.038, 0.022, tone(STONE_MID, (rand() - 0.5) * 0.12), sin(a) * r, 0.022 + k * 0.045, cos(a) * r).rotation.y = a;
-      }
-    for (let i = 0; i < 10; i++) {
-      const a = (i / 10) * PI * 2;
-      tag(box(g, 0.1, 0.028, 0.078, tone(STONE_LIGHT, -0.02 - (i % 3) * 0.025), sin(a) * 0.148, 0.155, cos(a) * 0.148), { snow: 0.85 }).rotation.y = a;
+    for (let i = 0; i < 12; i++) {
+      const t = ((i + 0.5) * PI) / 6;
+      const m = box(w, 0.103, 0.028, 0.082, tone(STONE_LIGHT, (i % 3) * -0.035), sin(t) * 0.188, 0.122, cos(t) * 0.188);
+      m.rotation.y = t;
+      tag(m, { snow: 0.7 });
     }
-    for (const a of [0.9, 1.25, 3.9, 4.2]) ball(g, 0.026, MOSS, sin(a) * 0.188, 0.04 + (a % 1) * 0.05, cos(a) * 0.188).scale.y = 0.7;
-    // Klykstolpen med stenar vid foten
-    const P = -0.25;
-    cyl(g, 0.036, 0.048, 0.54, BARK[2], P, 0.012, P, 7);
-    for (const q of [-1, 1]) strut(g, P + q * 0.008, 0.52, P - q * 0.008, P + q * 0.045, 0.7, P - q * 0.045, 0.034, BARK[0]);
-    strut(g, P - 0.06, 0.625, P + 0.06, P + 0.06, 0.625, P - 0.06, 0.014, IRON);
-    cyl(g, 0.043, 0.043, 0.02, HEMP, P, 0.49, P, 7);
-    for (let i = 0; i < 6; i++) ball(g, 0.036, tone(STONE_DARK, (i % 3) * 0.04), P + sin(i * 1.05) * 0.062, 0.022, P + cos(i * 1.05) * 0.062);
-    // Svängeln, grov vid motvikten och smal över karet
-    const at = t => [-0.44 + 0.44 * t, 0.36 + 0.6 * t, -0.44 + 0.44 * t];
-    strut(g, ...at(0), ...at(0.5), 0.046, BARK[3]);
-    strut(g, ...at(0.42), ...at(1.03), 0.03, BARK[1]);
-    tag(ball(g, 0.068, STONE_MID, -0.415, 0.365, -0.415), { snow: 0.8 });
-    tag(ball(g, 0.045, STONE_DARK, -0.375, 0.375, -0.42), { snow: 0.8 });
-    for (const t of [0.05, 0.14]) strut(g, ...at(t - 0.012), ...at(t + 0.03), 0.06, HEMP);
-    // Stången och ämbaret som hänger över vattnet
-    cyl(g, 0.017, 0.017, 0.024, HEMP, 0, 0.935, 0, 6);
-    box(g, 0.012, 0.61, 0.012, WOOD, 0, 0.345, 0);
-    bucket(g, 0, 0.235, 0, 1);
-    // Vattenho av en urholkad stock, på två klossar
-    const h = group3(g, 0.12, 0.012, 0.385, -0.05);
-    for (const x of [-0.15, 0.15]) box(h, 0.045, 0.03, 0.14, BARK[2], x);
-    box(h, 0.44, 0.03, 0.12, BARK[0], 0, 0.028);
-    for (const q of [-1, 1]) {
-      tag(box(h, 0.44, 0.07, 0.024, BARK[q > 0 ? 1 : 3], 0, 0.04, q * 0.055), { snow: 0.6 });
-      box(h, 0.03, 0.066, 0.1, CUT, q * 0.205, 0.04);
+    // Två stolpar med strävor, och taket
+    for (const s of [-1, 1]) {
+      box(w, 0.042, 0.52, 0.042, OAK, s * 0.252, 0.012);
+      box(w, 0.044, 0.034, 0.3, BARK[2], s * 0.252, 0.515);
+      for (const q of [-1, 1]) strut(w, s * 0.252, 0.42, 0, s * 0.252, 0.52, q * 0.11, 0.024, BARK[2]);
     }
-    box(h, 0.385, 0.01, 0.09, WATER, 0, 0.085);
-    // Blöta fläckar, hinkar med ok, och gräs i hörnen
-    cyl(g, 0.07, 0.07, 0.003, '#7fa9b8', -0.2, 0.024, 0.27, 8);
-    bucket(g, -0.33, 0.014, 0.2, 1.05);
-    bucket(g, -0.24, 0.014, 0.33, 1.05, false);
-    strut(g, -0.41, 0.016, 0.3, -0.16, 0.016, 0.42, 0.022, CUT);
-    for (const [x, z, k] of [
-      [0.42, -0.42, 0.07],
-      [0.36, -0.44, 0.05],
-      [0.45, -0.34, 0.05],
-      [-0.45, 0.43, 0.06],
-      [0.45, 0.45, 0.05],
-      [-0.46, -0.2, 0.05],
-      [-0.2, -0.46, 0.06]
-    ])
-      tuft(g, x, z, k);
-    // Två änder som letar efter spill
-    for (const [x, z, r, c] of [
-      [0.32, -0.02, 2.2, '#f6f1e2'],
-      [0.36, 0.13, -0.6, '#a8713d']
-    ]) {
-      const d = group3(g, x, 0.02, z, r);
-      ball(d, 0.03, c, 0, 0.028, 0).scale.set(1.35, 0.85, 0.9);
-      cone(d, 0.014, 0.035, c, -0.042, 0.026, 0, 4).rotation.z = 0.9;
-      box(d, 0.014, 0.034, 0.014, c, 0.034, 0.034);
-      ball(d, 0.016, c === '#a8713d' ? '#2e7d4f' : c, 0.036, 0.072, 0);
-      box(d, 0.02, 0.007, 0.013, '#f0a030', 0.056, 0.066);
-    }
+    shingleRoof(w, 0.56, 0.34, 0.19, 0.545, '#8a5f3c', '#a87a4a', 0, 0, { over: 0.04, rows: 4, cols: 6 });
+    // Stock med rep, vev på ena sidan och hink över vattnet
+    const log = group3(w, 0, 0.345, 0, PI / 2);
+    disc(log, 0.03, 0.5, BARK[3], 0, 0, 0, 8);
+    disc(log, 0.038, 0.09, HEMP, 0, 0, 0, 8);
+    strut(w, 0.24, 0.345, 0, 0.31, 0.345, 0, 0.018, IRON);
+    strut(w, 0.306, 0.353, 0, 0.306, 0.27, 0.03, 0.018, IRON);
+    strut(w, 0.3, 0.273, 0.03, 0.365, 0.273, 0.03, 0.022, BARK[3]);
+    strut(w, 0, 0.355, 0.036, 0, 0.245, 0.036, 0.01, HEMP);
+    pail(w, 0, 0.16, 0.036);
+    // En hink till på marken
+    pail(w, -0.33, 0.018, 0.2);
   };
 
   /* ---------- Park (1×1) ----------
@@ -381,7 +342,7 @@
     });
   };
 
-  Object.assign(HEIGHT, { well: 1.0, park: 1.0, woodwall: 0.65 });
+  Object.assign(HEIGHT, { well: 0.52, park: 1.0, woodwall: 0.65 });
   Object.assign(VARIANTS, { park: 2, woodwall: 3 });
   for (const type of ['well', 'park']) BUILD_LOOK[type] = { ownGround: true };
 }
