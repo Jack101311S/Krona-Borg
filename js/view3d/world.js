@@ -1051,7 +1051,7 @@ for (const [dx, dz, w, d] of [[0, -0.47, 1, 0.06], [0, 0.47, 1, 0.06], [-0.47, 0
 scene.add(selectFrame);
 const markColor = new THREE.Color();
 
-/* ---------- Räckvidd: en enda linje runt ytterkanten ---------- */
+/* ---------- Räckvidd: en hel färgad yta med en linje runt ytterkanten, inga linjer mellan rutorna ---------- */
 const EDGE_W = 0.09;
 const rangeEdge = new THREE.InstancedMesh(
   new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
@@ -1061,14 +1061,42 @@ const rangeEdge = new THREE.InstancedMesh(
 rangeEdge.frustumCulled = false;
 rangeEdge.visible = false;
 scene.add(rangeEdge);
+const rangeFill = new THREE.Mesh(
+  new THREE.BufferGeometry(),
+  new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.52, depthWrite: false })
+);
+rangeFill.frustumCulled = false;
+rangeFill.visible = false;
+rangeFill.renderOrder = 2; // ovanpå byggzonen
+scene.add(rangeFill);
+// Rutorna delar hörn med varandra, så att inga skarvar syns i den genomskinliga ytan
+function fillGeometry(tiles) {
+  const at = new Map(), pos = [], index = [];
+  const corner = (x, y) => {
+    const key = `${x},${y}`;
+    if (!at.has(key)) { at.set(key, pos.length / 3); pos.push(W(x), TOP + 0.08, W(y)); }
+    return at.get(key);
+  };
+  for (const { x, y } of tiles) {
+    const a = corner(x, y), b = corner(x + 1, y), c = corner(x + 1, y + 1), d = corner(x, y + 1);
+    index.push(a, d, c, a, c, b);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setIndex(index);
+  return geo;
+}
 let rangeKey = '';
-function syncRangeEdge() {
+function syncRange() {
   const range = getActiveTowerRangeInfo();
-  rangeEdge.visible = Boolean(range);
+  rangeEdge.visible = rangeFill.visible = Boolean(range);
   if (!range || range.key === rangeKey) return;
   rangeKey = range.key;
   rangeEdge.material.color.set(range.color);
+  rangeFill.material.color.set(range.color);
   const tiles = range.tiles();
+  rangeFill.geometry.dispose();
+  rangeFill.geometry = fillGeometry(tiles);
   const inside = new Set(tiles.map(t => `${t.x},${t.y}`));
   let n = 0;
   for (const t of tiles) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
@@ -1096,8 +1124,7 @@ function syncMarks(threats, t) {
     marks.setColorAt(n, markColor.set(color));
     n++;
   };
-  const selDef = selectedBuildId ? BUILD_DEFS[selectedBuildId] : null;
-  syncRangeEdge();
+  syncRange();
   const selectedUnits = getSelectedUnits();
   for (const sel of selectedUnits) {
     if (sel.dest) mark(sel.dest.x, sel.dest.y, '#2563eb', 0.01);
@@ -1106,7 +1133,9 @@ function syncMarks(threats, t) {
   const liveTiles = boxPreview
     ? (boxPreview.buildingTiles.length ? boxPreview.buildingTiles : boxPreview.terrainTiles)
     : selectedTiles;
-  for (const t of liveTiles) mark(t.x, t.y, '#ffe566', 0.012);
+  // En ensam vald byggnad markeras inte, men väljer man flera på en gång syns vilka som är med
+  const single = !boxPreview && liveTiles.length === 1 && state.tiles[liveTiles[0].y][liveTiles[0].x].building;
+  if (!single) for (const t of liveTiles) mark(t.x, t.y, '#ffe566', 0.012);
   for (const th of threats) {
     if (!th.urgent && Math.sin(t * 6) > -0.2) mark(th.x, th.y, '#f59e0b', 0.015);
   }
@@ -1114,13 +1143,8 @@ function syncMarks(threats, t) {
   marks.instanceMatrix.needsUpdate = true;
   if (marks.instanceColor) marks.instanceColor.needsUpdate = true;
 
-  const focus = selDef ? pendingBuildTile : selectedInspectTile;
-  selectFrame.visible = Boolean(focus);
-  if (focus) {
-    const validBuild = !selDef || (canBuildOn(selDef, state.tiles[focus.y][focus.x]) && canAfford(selDef.cost));
-    frameMat.color.set(validBuild ? '#ffe566' : '#ef4444');
-    selectFrame.position.set(W(focus.x + 0.5), TOP + 0.09 + Math.sin(t * 5) * 0.015, W(focus.y + 0.5));
-  } else {
-    frameMat.color.set('#ffe566');
-  }
+  // Ramen visar vald skog, berg och mark. Byggnader får ingen ram.
+  const focus = selectedBuildId ? null : selectedInspectTile;
+  selectFrame.visible = Boolean(focus && !state.tiles[focus.y][focus.x].building);
+  if (selectFrame.visible) selectFrame.position.set(W(focus.x + 0.5), TOP + 0.09 + Math.sin(t * 5) * 0.015, W(focus.y + 0.5));
 }

@@ -1,4 +1,4 @@
-// Kontrollerar räckvidden: en enda linje runt ytterkanten, och väderkvarnens kvadrat i både bild och regler.
+// Kontrollerar räckvidden: en hel färgad yta med en linje runt ytterkanten, ingen ram runt byggnaden, och väderkvarnens kvadrat i både bild och regler.
 // Kör: node tests/range-check.js [--shots mapp]
 // Kräver Playwright och Chromium. Sätt THREE_DIR till en lokal three@0.160.0 om webbläsaren inte når CDN:en.
 const fs = require('fs');
@@ -55,6 +55,8 @@ const shots = shotIdx >= 0 ? process.argv[shotIdx + 1] : null;
         View3D.render(0.05);
       };
       const edge = () => rangeEdge.visible ? rangeEdge.count : 0;
+      // Färgade rutor: två trianglar var
+      const filled = () => rangeFill.visible ? rangeFill.geometry.index.count / 6 : 0;
       // Antalet sidor som gränsar till en ruta utanför
       const outline = has => {
         let n = 0;
@@ -73,6 +75,9 @@ const shots = shotIdx >= 0 ? process.argv[shotIdx + 1] : null;
       look(at(M, M));
       ok('kvarnens linje går runt 3 × 3 rutor', edge() === 12, edge());
       ok('inga rutor inuti är markerade', marks.count === 0, marks.count);
+      ok('hela kvadraten är färgad', filled() === 9, filled());
+      ok('ytan har inga skarvar', rangeFill.geometry.attributes.position.count === 16);
+      ok('byggnaden har ingen gul ram', !selectFrame.visible);
       snap('vaderkvarn');
       const mills = (x, y) => millReach(x, y).filter(t => builtNear(t, 'mill')).length;
       ok('åkern kant i kant får bonus', mills(M + 1, M) === 1);
@@ -85,6 +90,17 @@ const shots = shotIdx >= 0 ? process.argv[shotIdx + 1] : null;
 
       look(at(M + 6, M), 'mill');
       ok('linjen syns också innan kvarnen byggs', edge() === 12, edge());
+
+      ok('ytan syns också innan kvarnen byggs', filled() === 9 && !selectFrame.visible, filled());
+      snap('fore-bygget');
+      selectTileGroup([at(M, M)]);
+      View3D.render(0.05);
+      ok('en ensam vald byggnad får ingen gul ruta', marks.count === 0 && !selectFrame.visible, marks.count);
+      selectTileGroup([at(M, M), at(M + 1, M)]);
+      View3D.render(0.05);
+      ok('flera valda byggnader syns', marks.count === 2, marks.count);
+      look(at(M + 10, M));
+      ok('en tom ruta har kvar sin ram', selectFrame.visible && filled() === 0);
 
       put('tower', M, M + 12);
       look(at(M, M + 12));
@@ -108,7 +124,7 @@ const shots = shotIdx >= 0 ? process.argv[shotIdx + 1] : null;
       look(at(M + 30, M + 30));
       ok('katedralen har bara ytterkant', edge() === outline(circle(M + 30, M + 30, 'cathedral', auraRangeOf('cathedral'))), edge());
       look(at(M + 1, M));
-      ok('åkern visar ingen räckvidd', edge() === 0, edge());
+      ok('åkern visar ingen räckvidd', edge() === 0 && filled() === 0, edge());
       return { results, images };
     }, Boolean(shots));
     for (const [name, ok, info] of results) check(name, ok, info);
