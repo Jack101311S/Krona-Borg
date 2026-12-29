@@ -1063,7 +1063,7 @@ rangeEdge.visible = false;
 scene.add(rangeEdge);
 const rangeFill = new THREE.Mesh(
   new THREE.BufferGeometry(),
-  new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.38, depthWrite: false })
+  new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.52, depthWrite: false })
 );
 rangeFill.frustumCulled = false;
 rangeFill.visible = false;
